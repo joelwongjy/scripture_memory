@@ -12,7 +12,7 @@ Commands
              the reference lists. Read-only.
     patch    Apply the reconciliation to Resources/verseData*.json: insert
              verses the source has and we don't, fix the known title typo, and
-             pin the two verses whose printed card is KJV.
+             pin the verses whose printed card uses another translation.
     dump     Emit a single canonical catalog JSON (all packs, all versions) on
              stdout — the seed input for the Supabase catalog.
 
@@ -75,11 +75,13 @@ PACK_MAP = {
 # ranges (max bundled id is 10176) so insertion never collides or renumbers.
 INSERT_ID_BASE = 20001
 
-# Verses whose printed card in the physical pack is KJV regardless of which NIV
-# edition the rest of the pack uses. Keyed (pack, book, reference).
-KJV_PINNED = [
-    ("DEP 4: Prayer", "1 Thessalonians", "5:17"),
-    ("DEP 2: Quiet Time", "Psalm", "27:8"),
+# Verses whose printed card in the physical pack uses another translation
+# regardless of which NIV edition the rest of the pack uses.
+# Keyed (pack, book, reference, version).
+PINNED_VERSIONS = [
+    ("DEP 4: Prayer", "1 Thessalonians", "5:17", "KJV"),
+    ("DEP 2: Quiet Time", "Psalm", "27:8", "KJV"),
+    ("DEP 6: Witnessing", "Colossians", "2:8", "NASB"),
 ]
 
 # Cover colours, read off photographs of the printed packs.
@@ -397,22 +399,22 @@ def cmd_patch(args) -> int:
                 pack["verses"] = resequenced
                 changes.append(f"> {pack['name']}: resequenced {', '.join(moved)}")
 
-            # Pin the KJV-only cards to their KJV text.
-            for pin_pack, book, reference in KJV_PINNED:
+            # Pin cards printed in another translation to that translation's text.
+            for pin_pack, book, reference, version in PINNED_VERSIONS:
                 if pack["name"] != pin_pack:
                     continue
                 key = ref_key({"book": book, "reference": reference})
-                kjv = {ref_key(v): v for v in source_pack(pack["name"], "KJV")}.get(key)
-                if kjv is None:
-                    print(f"  !! no KJV text for {key} in {pin_pack}", file=sys.stderr)
+                pinned = {ref_key(v): v for v in source_pack(pack["name"], version)}.get(key)
+                if pinned is None:
+                    print(f"  !! no {version} text for {key} in {pin_pack}", file=sys.stderr)
                     continue
                 for verse in pack["verses"]:
                     if ref_key(verse) != key:
                         continue
-                    if verse.get("verse") != kjv["verse"] or verse.get("version") != "KJV":
-                        verse["verse"] = kjv["verse"]
-                        verse["version"] = "KJV"
-                        changes.append(f"~ {pack['name']}: {key} pinned to KJV")
+                    if verse.get("verse") != pinned["verse"] or verse.get("version") != version:
+                        verse["verse"] = pinned["verse"]
+                        verse["version"] = version
+                        changes.append(f"~ {pack['name']}: {key} pinned to {version}")
 
             # Invisible characters that the tokenizer nonetheless sees.
             for verse in pack["verses"]:
