@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -97,7 +97,6 @@ import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleVersion
-import joel.scripturememory.ui.study.CapsuleShape
 import joel.scripturememory.model.FavoritesStore
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
@@ -105,8 +104,8 @@ import joel.scripturememory.model.PackCloseMethod
 import joel.scripturememory.model.PackListLayout
 import joel.scripturememory.model.PackPositions
 import joel.scripturememory.model.PracticeEntry
-import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.TestSession
+import joel.scripturememory.model.UserPackStore
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseActionSource
 import joel.scripturememory.system.Analytics
@@ -119,18 +118,18 @@ import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.JumpToCurrentButton
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.MenuAction
+import joel.scripturememory.ui.components.PillButton
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.UndoToastHost
 import joel.scripturememory.ui.components.UndoToastState
 import joel.scripturememory.ui.components.VerseFastScrollOverlay
 import joel.scripturememory.ui.components.pressable
-import joel.scripturememory.model.UserPackStore
-import joel.scripturememory.ui.components.PillButton
 import joel.scripturememory.ui.packs.PackCover
 import joel.scripturememory.ui.packs.PackEditorSheet
 import joel.scripturememory.ui.packs.seriesCode
 import joel.scripturememory.ui.packs.shortName
+import joel.scripturememory.ui.study.CapsuleShape
 import joel.scripturememory.ui.study.TestSessionScreen
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
@@ -216,11 +215,6 @@ fun PouchScreen(
     var sceneOrigin by remember { mutableStateOf(Offset.Zero) }
     var screenSize by remember { mutableStateOf(IntSize.Zero) }
     var screenOrigin by remember { mutableStateOf(Offset.Zero) }
-    val reviews = SRSStore.shared
-    val hasActivity = remember(verses, reviews.states, reviews.lastPractised) {
-        verses.any { reviews.state(it)?.lastReviewed != null || it.srsKey in reviews.lastPractised }
-    }
-
     var lastPractised by remember { mutableStateOf<Verse?>(null) }
 
     fun returnToPractisedCard() {
@@ -332,7 +326,7 @@ fun PouchScreen(
                     .onGloballyPositioned { sceneOrigin = it.positionInRoot() },
             ) {
                 val sceneHeight = maxHeight - below
-                val geometry = remember(maxWidth, maxHeight, density, below, verses.size, hasActivity) {
+                val geometry = remember(maxWidth, maxHeight, density, below, verses.size) {
                     val layout = PackListLayout(
                         maxWidth.value - 2 * AppLayout.screenMargin.value,
                         AppLayout.spacing.value,
@@ -344,7 +338,6 @@ fun PouchScreen(
                             sceneWidth = maxWidth.roundToPx(),
                             cardWidth = w.roundToInt(),
                             cardHeight = h,
-                            captionHeight = if (hasActivity) 22.sp.roundToPx() else 0,
                             spacing = AppLayout.spacing.roundToPx(),
                             below = below.roundToPx(),
                             viewport = maxHeight.roundToPx(),
@@ -422,7 +415,7 @@ fun PouchScreen(
         } else {
             PackRecallScreen(
                 expanded, c.expandedSource.translate(-screenOrigin),
-                onReveal = c::heldVerse, onClose = { c.expandedVerse = null },
+                onReveal = c::revealedVerse, onClose = { c.expandedVerse = null },
             )
         }
     }
@@ -839,8 +832,8 @@ private fun CardAccessory(verse: Verse, onComplete: ((Verse, VerseActionSource) 
             )
         }
     }
-    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-        FavoriteStarButton(verse, Modifier.requiredSize(44.dp), alignment = Alignment.CenterEnd, enabled = onComplete != null)
+    Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+        FavoriteStarButton(verse, Modifier.requiredSize(44.dp), enabled = onComplete != null)
     }
 }
 
@@ -856,7 +849,6 @@ private fun FannedList(
     onComplete: (Verse, VerseActionSource) -> Unit,
 ) {
     val verses = c.verses
-    val caption = with(LocalDensity.current) { geometry.captionHeight.toDp() }
     val listState = remember {
         val s = geometry.scrollFor(c.index)
         LazyListState(s / geometry.pitch, s % geometry.pitch).also { c.listState = it }
@@ -919,7 +911,6 @@ private fun FannedList(
                                 verses[i],
                                 width,
                                 height,
-                                caption,
                                 c,
                                 onPractice = { onPracticeVerse(verses[i]) },
                                 onComplete = onComplete,
@@ -940,7 +931,6 @@ private fun FannedCard(
     verse: Verse,
     width: Dp,
     height: Dp,
-    caption: Dp,
     c: PouchController,
     onPractice: () -> Unit,
     onComplete: (Verse, VerseActionSource) -> Unit,
@@ -950,7 +940,7 @@ private fun FannedCard(
     var showsMenu by remember(verse.id) { mutableStateOf(false) }
     val isFavorite = favorites.isFavorite(verse)
     val isLearnt = learning.isLearnt(verse)
-    val activity = SRSStore.shared.activityLabel(verse)
+    val activity = verseActivity(verse)
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
     fun expand() {
         placed[0]?.takeIf { it.isAttached }?.let { c.expand(verse, Rect(it.positionInRoot(), it.size.toSize())) }
@@ -971,10 +961,9 @@ private fun FannedCard(
         }
     }
 
-    Column(
-        Modifier.size(width, height + caption)
+    Box(
+        Modifier.size(width, height)
             .graphicsLayer { alpha = if (c.expandedVerse?.id == verse.id) 0f else 1f },
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
@@ -983,7 +972,7 @@ private fun FannedCard(
                 .listCardShadow()
                 .clearAndSetSemantics {
                     contentDescription = "${verse.spokenHeading}. ${verse.verse}"
-                    if (activity != null) stateDescription = activity
+                    if (activity != null) stateDescription = activity.label
                     role = Role.Button
                     onClick("Open reference for recall") {
                         expand()
@@ -1027,14 +1016,7 @@ private fun FannedCard(
                 )
             }
         }
-        if (activity != null) {
-            Box(Modifier.height(caption), contentAlignment = Alignment.BottomCenter) {
-                Text(
-                    activity, Modifier.clearAndSetSemantics {},
-                    style = AppType.caption, color = AppTheme.colors.secondaryLabel, maxLines = 1,
-                )
-            }
-        }
+        if (activity != null) ActivityBadge(activity, Modifier.align(Alignment.TopEnd).clearAndSetSemantics {})
     }
 }
 

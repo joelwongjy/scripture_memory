@@ -146,7 +146,7 @@ struct HomeView: View {
                 .accessibilityLabel("Dismiss Flashcards tip")
                 .padding(.trailing, -12)
             }
-            Text("In Daily Review, rate from memory or tap the card to check the verse. In Packs, tap to expand, then hold to reveal.")
+            Text(StudyMode.flashcards.instructions)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

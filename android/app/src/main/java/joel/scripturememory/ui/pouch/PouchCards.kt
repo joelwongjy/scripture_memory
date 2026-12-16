@@ -4,25 +4,33 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -31,17 +39,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import joel.scripturememory.R
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.CardFooter
+import joel.scripturememory.model.Date
 import joel.scripturememory.model.PackListLayout
+import joel.scripturememory.model.SRSCardState
+import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.Verse
+import joel.scripturememory.model.VerseCatalog
 import joel.scripturememory.model.VerseNumbering
 import joel.scripturememory.ui.components.FittedVerseText
 import joel.scripturememory.ui.components.Icon
@@ -59,8 +78,9 @@ import joel.scripturememory.ui.theme.LocalAppColors
 import joel.scripturememory.ui.theme.LocalContentColor
 import joel.scripturememory.ui.theme.PouchInk
 import joel.scripturememory.ui.theme.sizeInDp
+import kotlin.math.ceil
 import kotlin.math.max
-import kotlin.math.min
+import kotlinx.coroutines.delay
 
 private const val cardAppearanceKey = "cardAppearance.v1"
 private const val matchSystemAppearance = "matchSystem"
@@ -75,6 +95,49 @@ internal fun Modifier.listCardShadow(amount: () -> Float = { 1f }): Modifier =
         alpha = 0.08f * max(amount(), shadowWarmup)
         offset = Offset(0f, 4.dp.toPx())
     }
+
+@Composable
+internal fun verseActivity(verse: Verse): SRSCardState.Activity? {
+    val store = SRSStore.shared
+    val key = verse.srsKey
+    var now by remember(key, store.states[key]?.lastReviewed, store.lastPractised[key]) { mutableStateOf(Date.now()) }
+    val activity = store.activity(verse, now) ?: return null
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, activity.nextChange) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            delay(ceil(activity.nextChange.timeIntervalSince(Date.now()) * 1000).toLong())
+            now = Date.now()
+        }
+    }
+    return activity
+}
+
+@Composable
+internal fun ActivityBadge(activity: SRSCardState.Activity, modifier: Modifier = Modifier) {
+    PaperAppearance {
+        val ink = PouchInk.activityInk(AppTheme.isDark)
+        val density = LocalDensity.current
+        Box(
+            modifier.padding(horizontal = 10.dp).offset(y = (-9).dp)
+                .height(19.dp)
+                .background(PouchInk.activityFill(AppTheme.isDark), CircleShape)
+                .border(0.5.dp, ink.copy(alpha = 0.22f), CircleShape)
+                .padding(horizontal = 8.dp)
+                .clearAndSetSemantics { contentDescription = activity.label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                activity.timestamp,
+                style = AppType.caption2.copy(
+                    fontSize = with(density) { 11.dp.toSp() },
+                    lineHeight = with(density) { 14.dp.toSp() },
+                ),
+                color = ink,
+                maxLines = 1,
+            )
+        }
+    }
+}
 
 @Composable
 internal fun PaperAppearance(content: @Composable () -> Unit) {
@@ -129,20 +192,23 @@ internal fun PouchVerseCard(
         Column(
             Modifier
                 .matchParentSize()
-                .padding(horizontal = (7 * u).dp, vertical = (4.4f * u).dp),
+                .padding(horizontal = (7.5f * u).dp)
+                .padding(top = (3.8f * u).dp, bottom = (4.4f * u).dp),
         ) {
             val body = PouchInk.body(dark)
             val reference = "${verse.book} ${verse.reference}"
             if (isPrintedDEP) {
+                val printReference = reference.replace(", ", ",")
+                val referenceSize = width.value * PackListLayout.printedVerseShare
                 Row(Modifier.fillMaxWidth()) {
                     val title = VerseNumbering.numberedTitle(verse)
                     Text(
                         title,
                         Modifier.weight(1f).alignBy(FirstBaseline),
-                        style = CardFont.style(CardFontStyle.PrintTitle, sp(4.4f)),
+                        style = CardFont.style(CardFontStyle.PrintTitle, sp(4.65f)),
                         color = body,
                         maxLines = 2,
-                        autoSize = TextAutoSize.StepBased(sp(3.52f), sp(4.4f), sp(0.1f)),
+                        autoSize = TextAutoSize.StepBased(sp(3.72f), sp(4.65f), sp(0.1f)),
                     )
                     Spacer(Modifier.size((2 * u).dp, 0.dp))
                     VerseNumbering.printedNumber(verse)?.let { number ->
@@ -154,35 +220,34 @@ internal fun PouchVerseCard(
                         )
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = (1.2f * u).dp)) {
-                    Text(
-                        reference,
-                        Modifier.weight(1f).alignBy(FirstBaseline),
-                        style = CardFont.style(
-                            CardFontStyle.PrintBody,
-                            with(density) { min(ceiling(PackListLayout.printedVerseShare), 4.4f * u).dp.toSp() },
-                        ),
-                        color = body,
-                    )
-                    verse.pinnedVersion?.let { version ->
-                        Text(
-                            "($version)",
-                            Modifier.alignBy(FirstBaseline),
-                            style = CardFont.style(CardFontStyle.PrintBody, sp(3.2f)),
-                            color = caption,
-                        )
-                    }
-                }
                 FittedVerseText(
                     verse.verse,
-                    lineSpacing = 0.5f * u,
+                    lineSpacing = 0.15f * u,
                     minSize = 2 * u,
-                    maxSize = ceiling(PackListLayout.verseTextShare),
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (0.6f * u).dp),
+                    maxSize = referenceSize,
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (1.85f * u).dp),
                     kind = CardFontStyle.PrintBody,
-                    closingLine = reference,
+                    reference = printReference,
+                    printedLines = remember(verse) { VerseCatalog.printedLines(verse) },
                     color = body,
-                )
+                ) { style ->
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(
+                            printReference,
+                            Modifier.weight(1f).alignBy(FirstBaseline),
+                            style = style,
+                            color = body,
+                        )
+                        verse.pinnedVersion?.let { version ->
+                            Text(
+                                "($version)",
+                                Modifier.alignBy(FirstBaseline),
+                                style = CardFont.style(CardFontStyle.PrintBody, sp(3.2f)),
+                                color = caption,
+                            )
+                        }
+                    }
+                }
             } else {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
@@ -219,7 +284,7 @@ internal fun PouchVerseCard(
                 )
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = (1.4f * u).dp),
+                Modifier.fillMaxWidth().padding(top = (0.6f * u).dp).heightIn(min = max(16f, 6 * u).dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp),
             ) {
@@ -239,7 +304,7 @@ internal fun PouchVerseCard(
 }
 
 @Composable
-internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean, showTapHint: Boolean = false) {
+internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean) {
     val measuredWidth = with(LocalDensity.current) { width.roundToPx().toDp() }
     key(verse.id) {
         PaperAppearance {
@@ -250,14 +315,14 @@ internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean, showTapH
                 label = "Reveal verse",
             ) { showAnswer ->
                 if (showAnswer) PouchVerseCard(verse, isLearnt = false, width = measuredWidth)
-                else PackReferenceCard(verse, measuredWidth, showTapHint)
+                else PackReferenceCard(verse, measuredWidth)
             }
         }
     }
 }
 
 @Composable
-private fun PackReferenceCard(verse: Verse, width: Dp, showTapHint: Boolean) {
+private fun PackReferenceCard(verse: Verse, width: Dp) {
     val kind = if (verse.isPrintedDEP) CardFontStyle.PrintBody else CardFontStyle.Body
     val size = with(LocalDensity.current) { (width * 0.064f).toSp() }
     Box(Modifier.size(width, width / AppLayout.cardAspect), contentAlignment = Alignment.Center) {
@@ -273,16 +338,14 @@ private fun PackReferenceCard(verse: Verse, width: Dp, showTapHint: Boolean) {
                 color = PouchInk.body(AppTheme.isDark),
                 textAlign = TextAlign.Center,
             )
-            if (showTapHint) {
-                Text(
-                    "Tap to reveal",
-                    style = AppType.footnote.copy(
-                        fontSize = with(LocalDensity.current) { (width * 0.036f).toSp() },
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = PouchInk.caption(AppTheme.isDark),
-                )
-            }
+            Text(
+                "Tap to reveal",
+                style = AppType.footnote.copy(
+                    fontSize = with(LocalDensity.current) { (width * 0.036f).toSp() },
+                    fontWeight = FontWeight.Medium,
+                ),
+                color = PouchInk.caption(AppTheme.isDark),
+            )
         }
     }
 }

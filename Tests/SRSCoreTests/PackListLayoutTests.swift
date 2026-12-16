@@ -96,8 +96,10 @@ final class PackListLayoutTests: XCTestCase {
         XCTAssertEqual(PackListLayout.focalCardWidth(bodyTextSize: 23), 575, accuracy: 0.001)
     }
 
-    func testVerseTextNeverStartsBelowTheReadableSize() {
-        XCTAssertEqual(PackListLayout.verseTextCeiling(cardWidth: 269, share: 0.038, readableSize: 12), 12)
+    func testVerseTextCeilingNeverExceedsThePrintedReference() {
+        XCTAssertEqual(PackListLayout.verseTextCeiling(cardWidth: 256, share: 0.04, readableSize: 24), 10.88, accuracy: 0.001)
+        XCTAssertEqual(PackListLayout.verseTextCeiling(cardWidth: 360, share: 0.0425, readableSize: 24), 15.3, accuracy: 0.001)
+        XCTAssertEqual(PackListLayout.verseTextCeiling(cardWidth: 300, share: 0.038, readableSize: 12), 12)
         XCTAssertEqual(PackListLayout.verseTextCeiling(cardWidth: 402, share: 0.038, readableSize: 12), 15.276, accuracy: 0.001)
     }
 

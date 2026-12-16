@@ -269,7 +269,7 @@ fun SettingsScreen() {
             }
         }
 
-        GroupedSection(title = "Learning", footer = "Verses before this one count as learnt.") {
+        GroupedSection(title = "Learning") {
             ValueRow(
                 title = "Current Verse",
                 icon = R.drawable.ic_bookmark_fill,
@@ -279,10 +279,7 @@ fun SettingsScreen() {
             )
         }
 
-        GroupedSection(
-            title = "Daily Review",
-            footer = "Limits cover all packs. Earlier verses join review a few at a time.",
-        ) {
+        GroupedSection(title = "Daily Review") {
             CapRow(
                 icon = R.drawable.ic_sparkle,
                 title = cap.unit.settingTitle,
@@ -338,7 +335,7 @@ fun SettingsScreen() {
             )
         }
 
-        GroupedSection(title = "Reminders", footer = "Only on days with verses due.") {
+        GroupedSection(title = "Reminders") {
             ToggleRow(
                 "Daily Reminder",
                 reminderEnabled,
@@ -369,7 +366,7 @@ fun SettingsScreen() {
             }
         }
 
-        GroupedSection(title = "Display", footer = "Match Appearance uses dark cards in Dark Mode.") {
+        GroupedSection(title = "Display") {
             ValueRow(
                 title = "Cards",
                 icon = R.drawable.ic_cards,
@@ -379,10 +376,7 @@ fun SettingsScreen() {
             )
         }
 
-        GroupedSection(
-            title = "Privacy",
-            footer = "Shares which features you use, never your verses.",
-        ) {
+        GroupedSection(title = "Privacy") {
             ToggleRow(
                 "Share Anonymous Usage",
                 Analytics.isEnabled,
@@ -391,10 +385,7 @@ fun SettingsScreen() {
             )
         }
 
-        GroupedSection(
-            title = "Your Data",
-            footer = "Export your personal packs, started packs and review schedules as an Anki deck.",
-        ) {
+        GroupedSection(title = "Your Data") {
             Box {
                 ListRow(
                     if (exporting) "Preparing Deck…" else "Export to Anki",

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A reference lifted from its place in the pack. A hold checks the words,
-/// while dragging the card or its backdrop puts it back in the list.
+/// A reference lifted from its place in the pack. Tap to check the words
+/// and swipe the card or its backdrop to return to the list.
 struct PackRecallView<ListCard: View>: View {
     let verse: Verse
     let source: CGRect
@@ -9,15 +9,10 @@ struct PackRecallView<ListCard: View>: View {
     let onClose: () -> Void
     @ViewBuilder let listCard: () -> ListCard
 
-    @ObservedObject private var reviews = SRSStore.shared
-    @AppStorage("pouch.didReveal.v1") private var didReveal = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @GestureState private var holding = false
-    @State private var accessibleAnswer = false
+    @State private var revealed = false
     @State private var lifted = false
     @State private var drag = CGSize.zero
-
-    private var showing: Bool { accessibleAnswer || (holding && drag == .zero) }
 
     var body: some View {
         GeometryReader { geo in
@@ -26,7 +21,6 @@ struct PackRecallView<ListCard: View>: View {
                 listWidth: source.width, focalWidth: AppLayout.studyColumnWidth - 2 * AppLayout.screenMargin,
                 area: area.size, aspect: PouchMetrics.cardAspect, margin: AppLayout.screenMargin)
             let width = max(1, min(fitting, (area.height - 76) * PouchMetrics.cardAspect))
-            let activity = reviews.activityLabel(for: verse)
             let centred = lifted || reduceMotion
             ZStack {
                 Color(.systemGroupedBackground)
@@ -35,7 +29,7 @@ struct PackRecallView<ListCard: View>: View {
                     .onTapGesture { close() }
                     .accessibilityHidden(true)
 
-                PackRecallCard(verse: verse, width: width, revealed: showing)
+                PackRecallCard(verse: verse, width: width, revealed: revealed)
                     .overlay {
                         // The list's controls determine the footer height and the space left for text.
                         // Keep that face at its original layout width even in a multi-column grid.
@@ -47,25 +41,13 @@ struct PackRecallView<ListCard: View>: View {
                                 .transition(.opacity)
                         }
                     }
-                    .gesture(hold)
+                    .onTapGesture(perform: toggleAnswer)
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(showing ? "\(verse.spokenHeading). \(verse.verse)" : "\(verse.book) \(verse.reference)")
-                    .accessibilityValue(activity ?? "")
-                    .accessibilityHint(showing ? "Hide verse" : "Reveal verse")
-                    .accessibilityAction { accessibleAnswer.toggle() }
-                    .overlay(alignment: .bottom) {
-                        VStack(spacing: 4) {
-                            if let activity { Text(activity) }
-                            if !didReveal { Text("Hold the card to reveal the verse") }
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                        .alignmentGuide(.bottom) { _ in -12 }
-                        .opacity(lifted && drag == .zero ? 1 : 0)
-                        .allowsHitTesting(false)
-                    }
+                    .accessibilityLabel(revealed ? "\(verse.spokenHeading). \(verse.verse)" : "\(verse.book) \(verse.reference)")
+                    .accessibilityHint(revealed ? "Hide verse" : "Reveal verse")
+                    .accessibilityAction { toggleAnswer() }
+                    .activityBadge(for: verse)
                     .scaleEffect(centred ? 1 : source.width / width)
                     .scaleEffect(reduceMotion ? 1 : PackListLayout.liftedScale(
                         dragged: hypot(drag.width, drag.height), cardWidth: width))
@@ -90,20 +72,13 @@ struct PackRecallView<ListCard: View>: View {
             }
             .accessibilityAction(.escape) { close() }
             .onAppear { withAnimation(AppMotion.repeated) { lifted = true } }
-            .onChange(of: showing) { _, visible in
-                guard visible, lifted else { return }
-                if !didReveal { didReveal = true }
-                onReveal()
-            }
         }
     }
 
-    private var hold: some Gesture {
-        LongPressGesture(minimumDuration: 0.12, maximumDistance: 10)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-            .updating($holding) { value, held, _ in
-                if case .second(true, _) = value { held = true }
-            }
+    private func toggleAnswer() {
+        guard lifted, drag == .zero else { return }
+        revealed.toggle()
+        if revealed { onReveal() }
     }
 
     private func swipe(in area: CGRect) -> some Gesture {

@@ -64,41 +64,107 @@ enum VerseFit {
     }
 }
 
-/// Renders verse body text at the largest size that fills its allotted space
-/// without truncating, closing up the line spacing before it shrinks the type. Measures its own allocated geometry, so it adapts to
-/// whatever height the surrounding card layout leaves for it.
+/// Fit the two references and the passage at one size, preserving the card's bounds.
 struct FittedVerseText: View {
-    let text:        String
+    let text: String
     let lineSpacing: CGFloat
-    let minSize:     CGFloat
-    let maxSize:     CGFloat
-    var style:       CardFont.Style = .body
-    var closingLine: String? = nil
+    let minSize: CGFloat
+    let maxSize: CGFloat
+    var style: CardFont.Style = .body
+    var reference: String?
+    var version: String?
+    var printedLines: [String]?
 
     var body: some View {
         GeometryReader { geo in
-            let tight = lineSpacing * 0.3
-            let estimate = VerseFit.fontSize(text, width: geo.size.width, height: geo.size.height,
-                                             style: style, lineSpacing: tight,
-                                             minSize: minSize, maxSize: maxSize)
-            ViewThatFits(in: .vertical) {
-                verse(maxSize, lineSpacing).fixedSize(horizontal: false, vertical: true)
-                ForEach(Array(stride(from: min(maxSize, estimate + 2), to: minSize, by: -0.5)), id: \.self) { size in
-                    verse(size, tight).fixedSize(horizontal: false, vertical: true)
+            if let printedLines, let reference {
+                printed(printedLines, reference: reference, in: geo.size)
+            } else {
+                let tight = lineSpacing * 0.3
+                let estimate = VerseFit.fontSize(text, width: geo.size.width, height: geo.size.height,
+                                                 style: style, lineSpacing: tight,
+                                                 minSize: minSize, maxSize: maxSize)
+                ViewThatFits(in: .vertical) {
+                    verse(maxSize, lineSpacing).fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(stride(from: min(maxSize, estimate + 2), to: minSize, by: -0.5)), id: \.self) { size in
+                        verse(size, tight).fixedSize(horizontal: false, vertical: true)
+                    }
+                    verse(minSize, tight).minimumScaleFactor(0.5)
                 }
-                verse(minSize, tight).minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
-    private func verse(_ size: CGFloat, _ spacing: CGFloat) -> some View {
-        VStack(alignment: .trailing, spacing: spacing) {
-            Text(text)
-                .lineSpacing(spacing)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let closingLine { Text(closingLine) }
+    private func referenceRow(_ reference: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(reference)
+            Spacer(minLength: minSize)
+            if let version {
+                Text("(\(version))")
+                    .font(CardFont.font(.printBody, size: 1.6 * minSize))
+                    .foregroundStyle(PouchInk.caption)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func verse(_ size: CGFloat, _ spacing: CGFloat) -> some View {
+        let font = CardFont.font(style, size: size)
+        let passage = Text(text)
+            .lineSpacing(spacing)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        if let reference {
+            // At each size, prefer a separate line to sharing the last line.
+            VStack(alignment: .trailing, spacing: 0) {
+                referenceRow(reference)
+                passage
+                Text(reference).padding(.top, spacing)
+            }
+            .font(font)
+            let unbroken = reference.replacingOccurrences(of: " ", with: "\u{00a0}")
+            let reservation = Text(verbatim: "\u{00a0}" + unbroken).foregroundColor(.clear)
+            VStack(spacing: 0) {
+                referenceRow(reference)
+                Text("\(Text(verbatim: text)) \(reservation)")
+                    .lineSpacing(spacing)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .bottomTrailing) { Text(reference) }
+                    .accessibilityLabel(text)
+            }
+            .font(font)
+        } else {
+            passage.font(font)
+        }
+    }
+
+    private func printed(_ lines: [String], reference: String, in area: CGSize) -> some View {
+        let separate = maxSize * 1.2 * CGFloat(lines.count + 2) <= area.height
+        let rows = lines.count + (separate ? 2 : 1)
+        let pitch = min(maxSize * 1.2, area.height / CGFloat(rows))
+        let size = pitch / 1.2
+        let font = CardFont.uiFont(style, size: size)
+        return VStack(alignment: .leading, spacing: 0) {
+            referenceRow(reference).frame(height: pitch)
+            ForEach(lines.indices, id: \.self) { index in
+                let line = lines[index]
+                let last = index == lines.count - 1
+                let natural = (line as NSString).size(withAttributes: [.font: font]).width
+                let tracking = (area.width - natural) / CGFloat(max(1, line.count))
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text(line).tracking(last ? min(0, tracking) : tracking)
+                    if last && !separate {
+                        Spacer(minLength: minSize)
+                        Text(reference)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: pitch, maxHeight: pitch, alignment: .leading)
+            }
+            if separate {
+                Text(reference).frame(maxWidth: .infinity, minHeight: pitch, maxHeight: pitch, alignment: .trailing)
+            }
+        }
+        .lineLimit(1)
         .font(CardFont.font(style, size: size))
     }
 }

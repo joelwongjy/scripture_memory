@@ -39,9 +39,8 @@ internal class ListGeometry(
     val count: Int,
     val layout: PackListLayout,
     private val density: Float,
-    val captionHeight: Int = 0,
 ) {
-    val pitch = cardHeight + captionHeight + spacing
+    val pitch = cardHeight + spacing
     val columnPitch: Float get() = layout.columnPitch * density
     val rows: Int get() = layout.rows(count)
     private val contentHeight = rows * pitch + spacing + below
@@ -128,7 +127,7 @@ internal class PouchController(
     var expandedSource = Rect.Zero
         private set
     private var expansions = 0
-    private var holdCount = 0
+    private var revealCount = 0
     var listScrolled = false
     var closeCenterY by mutableStateOf<Float?>(null)
     var listState: LazyListState? = null
@@ -206,14 +205,14 @@ internal class PouchController(
         expandedVerse = verse
     }
 
-    fun heldVerse() {
-        holdCount++
+    fun revealedVerse() {
+        revealCount++
     }
 
     fun close(how: PackCloseMethod) {
         if (closing) return
         closing = true
-        Analytics.log(AnalyticsEvent.PackClosed(how, openTime.elapsed(), expansions, holdCount))
+        Analytics.log(AnalyticsEvent.PackClosed(how, openTime.elapsed(), expansions, revealCount))
         if (AppMotion.reduceMotion || !animatesPouch) {
             HapticEngine.light()
             onClosed()

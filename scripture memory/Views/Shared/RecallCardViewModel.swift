@@ -41,17 +41,14 @@ class RecallCardViewModel: ObservableObject {
     }
 
     func toggleAnswer() {
-        guard studyMode == .flashcards, let id = currentVerse?.id else { return }
-        if answerIsVisible(id) { hiddenAnswerID = id }
-        else { showAnswer() }
-    }
-
-    func showAnswer() {
         guard studyMode == .flashcards, let verse = currentVerse else { return }
         let id = verse.id
+        if answerIsVisible(id) {
+            hiddenAnswerID = id
+            return
+        }
         if hiddenAnswerID != nil { hiddenAnswerID = nil }
-        guard !shownAnswers.contains(id) else { return }
-        shownAnswers.insert(id)
+        guard shownAnswers.insert(id).inserted else { return }
         didAnswer(verse)
         progressDidChange()
     }

@@ -64,15 +64,12 @@ import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ReadableList
-import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.groupedRow
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.study.TestSessionScreen
-import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
-import joel.scripturememory.ui.theme.AppType
 
 private const val savedSessionKey = "lastTestSessionVerseIds"
 private const val quizCountKey = "quizSetupCount"
@@ -326,14 +323,6 @@ fun TestSetupScreen() {
                                     },
                                 )
                             }
-                        }
-                        if (selectedVerseIds.isEmpty()) {
-                            Text(
-                                "Tap a circle to select a whole pack, or tap its name to choose individual verses.",
-                                Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 8.dp),
-                                style = AppType.footnote,
-                                color = AppTheme.colors.secondaryLabel,
-                            )
                         }
                     }
                 }

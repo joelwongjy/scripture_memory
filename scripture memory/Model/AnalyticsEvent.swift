@@ -11,7 +11,7 @@ enum AnalyticsEvent: Equatable {
     case openedFromWidget(destination: WidgetDestination)
 
     case packOpened(pack: String, from: PackSource)
-    case packClosed(how: PackCloseMethod, seconds: TimeInterval, expansions: Int, holds: Int)
+    case packClosed(how: PackCloseMethod, seconds: TimeInterval, expansions: Int, reveals: Int)
     case learntChanged(learnt: Bool, from: VerseActionSource)
     case starChanged(starred: Bool, from: VerseActionSource)
     case packsReordered
@@ -79,9 +79,9 @@ enum AnalyticsEvent: Equatable {
             return ["destination": destination.rawValue]
         case .packOpened(let pack, let from):
             return ["pack": pack, "from": from.rawValue]
-        case .packClosed(let how, let seconds, let expansions, let holds):
+        case .packClosed(let how, let seconds, let expansions, let reveals):
             return ["how": how.rawValue, "timeOpen": AnalyticsRange.duration(seconds),
-                    "expansions": AnalyticsRange.count(expansions), "holds": AnalyticsRange.count(holds)]
+                    "expansions": AnalyticsRange.count(expansions), "reveals": AnalyticsRange.count(reveals)]
         case .learntChanged(let learnt, let from):
             return ["learnt": String(learnt), "from": from.rawValue]
         case .starChanged(let starred, let from):

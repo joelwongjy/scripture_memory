@@ -134,11 +134,11 @@ class BibleReferenceVectorTests {
         val graded = updateSRS(imported, SRSGrade.good, now)
         assertEquals(now, graded.lastReviewed)
         assertNull(graded.importedWithoutReviewDate)
-        assertNull(SRSCardState.activityLabel(imported.lastReviewed, null, now))
-        assertEquals("Last reviewed just now", SRSCardState.activityLabel(graded.lastReviewed, null, now))
-        assertEquals("Last reviewed 1 minute ago", SRSCardState.activityLabel(graded.lastReviewed, null, now.addingTimeInterval(60.0)))
-        assertEquals("Last reviewed 3 hours ago", SRSCardState.activityLabel(graded.lastReviewed, null, now.addingTimeInterval(10_800.0)))
-        assertEquals("Last reviewed 12 days ago", SRSCardState.activityLabel(graded.lastReviewed, null, now.addingTimeInterval(12 * 86_400.0)))
+        assertNull(SRSCardState.activity(imported.lastReviewed, null, now))
+        assertEquals("Last reviewed just now", SRSCardState.activity(graded.lastReviewed, null, now)?.label)
+        assertEquals("Last reviewed 1 minute ago", SRSCardState.activity(graded.lastReviewed, null, now.addingTimeInterval(60.0))?.label)
+        assertEquals("Last reviewed 3 hours ago", SRSCardState.activity(graded.lastReviewed, null, now.addingTimeInterval(10_800.0))?.label)
+        assertEquals("Last reviewed 12 days ago", SRSCardState.activity(graded.lastReviewed, null, now.addingTimeInterval(12 * 86_400.0))?.label)
     }
 
     @Test

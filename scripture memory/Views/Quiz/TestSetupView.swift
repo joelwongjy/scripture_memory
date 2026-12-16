@@ -96,14 +96,8 @@ struct TestSetupView: View {
                 }
             }
 
-            Section {
+            Section("Quick Pick") {
                 shortcutRows
-            } header: {
-                Text("Quick Pick")
-            } footer: {
-                if selectedVerseIds.isEmpty {
-                    Text("Tap a circle to select a whole pack, or tap its name to choose individual verses.")
-                }
             }
 
             ForEach(packSeries, id: \.title) { series in

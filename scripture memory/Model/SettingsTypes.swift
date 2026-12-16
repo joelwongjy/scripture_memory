@@ -91,7 +91,7 @@ enum StudyMode: String, CaseIterable {
         case .firstLetter: return "Type the first letter of each word to reveal it."
         case .fullWord:    return "Type each word in full."
         case .submit:      return "Type the whole verse, then tap Submit to check it."
-        case .flashcards:  return "Tap the card to reveal the verse. Tap again to hide it. In Daily Review, you can rate yourself before or after you look."
+        case .flashcards:  return "Think of the verse, then tap the card to check it. Tap again to hide it."
         }
     }
 

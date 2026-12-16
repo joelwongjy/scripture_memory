@@ -32,7 +32,7 @@ class PackListLayout(width: Float, val spacing: Float) {
         const val threeColumnWidth = 960f
         const val pouchCardShare = 0.86f
         const val verseTextShare = 0.04f
-        const val printedVerseShare = 0.038f
+        const val printedVerseShare = 0.0425f
         const val flickProjectionSeconds = 0.998f / (1 - 0.998f) / 1_000
 
         fun columns(width: Float): Int = when {
@@ -47,7 +47,7 @@ class PackListLayout(width: Float, val spacing: Float) {
         fun focalCardWidth(bodyTextSize: Float): Float = bodyTextSize / verseTextShare
 
         fun verseTextCeiling(cardWidth: Float, share: Float, readableSize: Float): Float =
-            max(cardWidth * share, readableSize)
+            min(cardWidth * printedVerseShare, max(cardWidth * share, readableSize))
 
         fun titleSpan(barWidth: Float, leading: Float, trailing: Float, title: Float, gap: Float): Pair<Float, Float> {
             val width = min(title, max(barWidth - leading - trailing - 2 * gap, 0f))

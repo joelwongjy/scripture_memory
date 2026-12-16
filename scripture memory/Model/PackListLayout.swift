@@ -5,7 +5,7 @@ struct PackListLayout: Equatable {
     static let threeColumnWidth: CGFloat = 960
     static let pouchCardShare: CGFloat = 0.86
     static let verseTextShare: CGFloat = 0.04
-    static let printedVerseShare: CGFloat = 0.038
+    static let printedVerseShare: CGFloat = 0.0425
     static let flickProjectionSeconds: CGFloat = 0.998 / (1 - 0.998) / 1_000
 
     let columns: Int
@@ -27,7 +27,7 @@ struct PackListLayout: Equatable {
     }
 
     static func verseTextCeiling(cardWidth: CGFloat, share: CGFloat, readableSize: CGFloat) -> CGFloat {
-        max(cardWidth * share, readableSize)
+        min(cardWidth * printedVerseShare, max(cardWidth * share, readableSize))
     }
 
     static func liftedScale(dragged distance: CGFloat, cardWidth: CGFloat) -> CGFloat {

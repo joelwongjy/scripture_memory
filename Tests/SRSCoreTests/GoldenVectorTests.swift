@@ -128,12 +128,19 @@ final class GoldenVectorTests: XCTestCase {
         var expected: SRSGrade
     }
 
+    private struct ActivityCase: Codable {
+        let elapsed: Double
+        let timestamp: String
+        let next: Double
+    }
+
     private struct SRSVectors: Codable {
         var steps: [StepCase]
         var sequences: [SequenceCase]
         var labels: [LabelCase]
         var initialStates: [InitialCase]
         var suggestedGrades: [SuggestedCase]
+        var activity: [ActivityCase]
     }
 
     private func date(_ t: Double) -> Date { Date(timeIntervalSinceReferenceDate: t) }
@@ -287,6 +294,16 @@ final class GoldenVectorTests: XCTestCase {
                     Section("labels", srsLabels()),
                     Section("initialStates", srsInitial()),
                     Section("suggestedGrades", srsSuggested()),
+                    Section("activity", [
+                        ActivityCase(elapsed: 0, timestamp: "Just now", next: 60),
+                        ActivityCase(elapsed: 59, timestamp: "Just now", next: 60),
+                        ActivityCase(elapsed: 60, timestamp: "1m ago", next: 120),
+                        ActivityCase(elapsed: 3599, timestamp: "59m ago", next: 3600),
+                        ActivityCase(elapsed: 3600, timestamp: "1h ago", next: 7200),
+                        ActivityCase(elapsed: 86_399, timestamp: "23h ago", next: 86_400),
+                        ActivityCase(elapsed: 86_400, timestamp: "1d ago", next: 172_800),
+                        ActivityCase(elapsed: 49 * 86_400, timestamp: "49d ago", next: 50 * 86_400),
+                    ]),
                   ])
         let v = try load(SRSVectors.self, "srs_scheduling.json")
         XCTAssertFalse(v.steps.isEmpty)
@@ -315,6 +332,17 @@ final class GoldenVectorTests: XCTestCase {
         }
         for c in v.suggestedGrades {
             XCTAssertEqual(c.expected, suggestedGrade(isAllCorrect: c.isAllCorrect, mistakes: c.mistakes))
+        }
+    }
+
+    func testActivityChangesAtTheNextMinuteHourOrDay() throws {
+        let v = try load(SRSVectors.self, "srs_scheduling.json")
+        XCTAssertFalse(v.activity.isEmpty)
+        let start = date(123.5)
+        for c in v.activity {
+            let activity = SRSCardState.activity(reviewed: nil, practised: start, now: start.addingTimeInterval(c.elapsed))
+            XCTAssertEqual(activity?.timestamp, c.timestamp)
+            XCTAssertEqual(activity?.nextChange, start.addingTimeInterval(c.next))
         }
     }
 

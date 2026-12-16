@@ -64,11 +64,6 @@ final class SRSStore: ObservableObject {
 
     func state(for verse: Verse) -> SRSCardState? { states[verse.srsKey] }
 
-    func activityLabel(for verse: Verse) -> String? {
-        let key = verse.srsKey
-        return SRSCardState.activityLabel(reviewed: states[key]?.lastReviewed, practised: lastPractised[key])
-    }
-
     func recordPractice(_ dates: [String: Date]) {
         guard !dates.isEmpty else { return }
         lastPractised.merge(dates, uniquingKeysWith: max)

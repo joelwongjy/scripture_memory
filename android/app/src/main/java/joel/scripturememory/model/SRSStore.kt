@@ -29,9 +29,9 @@ class SRSStore(private val storage: ProgressStorage) {
 
     fun state(verse: Verse): SRSCardState? = states[verse.srsKey]
 
-    fun activityLabel(verse: Verse): String? {
+    fun activity(verse: Verse, now: Date = Date.now()): SRSCardState.Activity? {
         val key = verse.srsKey
-        return SRSCardState.activityLabel(states[key]?.lastReviewed, lastPractised[key])
+        return SRSCardState.activity(states[key]?.lastReviewed, lastPractised[key], now)
     }
 
     fun recordPractice(dates: Map<String, Date>) {

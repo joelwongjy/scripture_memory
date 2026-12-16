@@ -148,11 +148,11 @@ class AnalyticsEventTests {
     }
 
     @Test
-    fun closingAPackSaysHowOftenCardsWereHeld() {
+    fun closingAPackSaysHowOftenAnswersWereRevealed() {
         val event = AnalyticsEvent.PackClosed(PackCloseMethod.closeButton, 12.0, 1, 3)
         assertEquals("1", event.parameters["expansions"])
-        assertEquals("2-5", event.parameters["holds"])
-        assertEquals("0", AnalyticsEvent.PackClosed(PackCloseMethod.closeButton, 12.0, 0, 0).parameters["holds"])
+        assertEquals("2-5", event.parameters["reveals"])
+        assertEquals("0", AnalyticsEvent.PackClosed(PackCloseMethod.closeButton, 12.0, 0, 0).parameters["reveals"])
     }
 
     @Test

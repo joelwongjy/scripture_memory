@@ -15,9 +15,9 @@ Memorize Bible verses a few minutes a day. The app shows each verse again just b
 
 - **487 verses in 15 packs** from The Navigators: Topical Memory System (TMS 60 and TMS 180), Design for Discipleship, and 5 Assurances.
 - **A daily review** that picks which verses are due. Rate each one Again, Hard, Good or Easy, like Anki.
-- **Flashcards** for practice without typing. Choose Flashcards in Settings under Study. Tap a card to reveal the verse and tap again to hide it. In Daily Review you can rate yourself before or after checking the answer. The time below each card shows when you last practised or reviewed it. Only ratings change the review schedule.
+- **Flashcards** for practice without typing. Choose Flashcards in Settings under Study. Tap a card to reveal the verse and tap again to hide it. In Daily Review you can rate yourself before or after checking the answer. A badge at the top right of each card shows when you last practised or reviewed it. Only ratings change the review schedule.
 - **Typing and voice practice.** Type initials, full words or the whole verse, or say it out loud.
-- **A quick memory check.** Tap a pack card to open its reference. Hold the card to see the verse. Let go to hide it again and swipe to return to the list. Long-press a card in the pack list to practise that verse or change its learnt status.
+- **A quick memory check.** Tap a pack card to open its reference. Tap the expanded card to reveal the verse, tap again to hide it, and swipe to return to the list. Long-press a card in the pack list to practise that verse or change its learnt status.
 - **On Your Own (OYO) packs.** In Packs, tap + and choose New Pack, or choose Add Verse to start with a verse. Paste a passage with its reference and translation from your Bible app, check the fields and tap Add. Saving your first verse creates an OYO pack if you have no personal packs. Long-press your pack to edit or delete it.
 - **Anki import and export.** Choose which scripture decks to import from an `.apkg` file and whether to carry over supported review schedules. Keep the original file for Anki-specific features and full history.
 - **Search** any verse by reference or words.

@@ -12,6 +12,6 @@ import joel.scripturememory.ui.theme.AppLayout
 @Composable
 internal fun AnswerCard(verse: Verse, revealed: Boolean, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        PackRecallCard(verse, minOf(maxWidth, maxHeight * AppLayout.cardAspect), revealed, showTapHint = true)
+        PackRecallCard(verse, minOf(maxWidth, maxHeight * AppLayout.cardAspect), revealed)
     }
 }

@@ -208,7 +208,7 @@ private fun FlashcardsNotice() {
             }
         }
         Text(
-            "In Daily Review, rate from memory or tap the card to check the verse. In Packs, tap to expand, then hold to reveal.",
+            StudyMode.flashcards.instructions,
             Modifier.padding(end = AppLayout.panelPadding),
             style = AppType.subheadline,
             color = colors.secondaryLabel,

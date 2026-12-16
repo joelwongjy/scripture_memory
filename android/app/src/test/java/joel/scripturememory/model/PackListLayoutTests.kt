@@ -100,8 +100,10 @@ class PackListLayoutTests {
     }
 
     @Test
-    fun testVerseTextNeverStartsBelowTheReadableSize() {
-        assertEquals(12f, PackListLayout.verseTextCeiling(269f, 0.038f, 12f))
+    fun testVerseTextCeilingNeverExceedsThePrintedReference() {
+        assertEquals(10.88f, PackListLayout.verseTextCeiling(256f, 0.04f, 24f), 0.001f)
+        assertEquals(15.3f, PackListLayout.verseTextCeiling(360f, 0.0425f, 24f), 0.001f)
+        assertEquals(12f, PackListLayout.verseTextCeiling(300f, 0.038f, 12f))
         assertEquals(15.276f, PackListLayout.verseTextCeiling(402f, 0.038f, 12f), 0.001f)
     }
 

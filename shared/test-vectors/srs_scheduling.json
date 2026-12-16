@@ -822,5 +822,15 @@
 {"expected":"again","isAllCorrect":false,"mistakes":2},
 {"expected":"again","isAllCorrect":false,"mistakes":5},
 {"expected":"again","isAllCorrect":false,"mistakes":9}
+],
+"activity": [
+{"elapsed":0,"next":60,"timestamp":"Just now"},
+{"elapsed":59,"next":60,"timestamp":"Just now"},
+{"elapsed":60,"next":120,"timestamp":"1m ago"},
+{"elapsed":3599,"next":3600,"timestamp":"59m ago"},
+{"elapsed":3600,"next":7200,"timestamp":"1h ago"},
+{"elapsed":86399,"next":86400,"timestamp":"23h ago"},
+{"elapsed":86400,"next":172800,"timestamp":"1d ago"},
+{"elapsed":4233600,"next":4320000,"timestamp":"49d ago"}
 ]
 }

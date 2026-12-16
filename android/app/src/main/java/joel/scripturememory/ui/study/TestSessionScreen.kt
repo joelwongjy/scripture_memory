@@ -80,7 +80,6 @@ import joel.scripturememory.model.CardSwipeConfig
 import joel.scripturememory.model.Date
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.SRSGrade
-import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.StudyWindow
 import joel.scripturememory.model.TestSession
@@ -96,6 +95,8 @@ import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TopBar
 import joel.scripturememory.ui.components.UndoToastHost
 import joel.scripturememory.ui.components.pressable
+import joel.scripturememory.ui.pouch.ActivityBadge
+import joel.scripturememory.ui.pouch.verseActivity
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
@@ -359,22 +360,10 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
                             .size(cardWidth, cardH)
                             .graphicsLayer { translationY = travel * panned },
                     ) {
-                        CardStack(state)
+                        CardStack(state, showActivity = !state.showSessionSummary && !showsPosition && !pans)
                         PeekLayer(state, cardWidth, cardH)
                     }
                     if (showsPosition) PositionLabel(state, Modifier.align(Alignment.TopEnd))
-                }
-                if (!state.showSessionSummary && room >= cardHeight + 44.dp) {
-                    val label = vm.currentVerse?.let(SRSStore.shared::activityLabel)
-                    if (label != null) {
-                        Text(
-                            label,
-                            Modifier.align(Alignment.TopCenter).padding(top = cardHeight + 28.dp),
-                            style = AppType.footnote,
-                            color = AppTheme.colors.secondaryLabel,
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
 
@@ -459,7 +448,7 @@ private fun Modifier.cardGestures(state: TestSessionState): Modifier = pointerIn
 }
 
 @Composable
-private fun CardStack(state: TestSessionState) {
+private fun CardStack(state: TestSessionState, showActivity: Boolean) {
     val vm = state.vm
     val density = LocalDensity.current.density
     val index = vm.currentIndex
@@ -503,6 +492,9 @@ private fun CardStack(state: TestSessionState) {
                 },
             ) {
                 MakeCard(state, verse, index, interactive = true)
+                if (showActivity) {
+                    verseActivity(verse)?.let { ActivityBadge(it, Modifier.align(Alignment.TopEnd)) }
+                }
             }
         }
         if (showsPrevious) {
@@ -540,7 +532,7 @@ private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, int
         AnswerCard(
             verse, revealed = visible,
             modifier = if (interactive) Modifier.semantics(mergeDescendants = true) {
-                onClick(if (visible) "Hide answer" else "Show answer") {
+                onClick(if (visible) "Hide verse" else "Reveal verse") {
                     vm.toggleAnswer()
                     true
                 }
@@ -637,7 +629,7 @@ private fun BottomControls(state: TestSessionState, isShort: Boolean, compactSum
     }
 }
 
-private enum class BandKind { ShowAnswer, Recall, Next, Grading, SubmitEntry, SubmitRetry }
+private enum class BandKind { Recall, Next, Grading, SubmitEntry, SubmitRetry }
 
 private data class Band(val kind: BandKind, val verse: Verse?)
 
@@ -645,9 +637,8 @@ private fun bandFor(state: TestSessionState): Band {
     val vm = state.vm
     val verse = vm.currentVerse
     val kind = when {
-        state.isReview && state.studyMode == StudyMode.flashcards -> BandKind.Grading
-        state.studyMode == StudyMode.flashcards && (verse == null || !vm.answerIsVisible(verse.id)) -> BandKind.ShowAnswer
-        vm.isCardComplete -> if (state.isReview) BandKind.Grading else BandKind.Next
+        state.studyMode == StudyMode.flashcards || vm.isCardComplete ->
+            if (state.isReview) BandKind.Grading else BandKind.Next
         state.studyMode != StudyMode.submit -> BandKind.Recall
         verse != null && verse.id in vm.submitResults ->
             if (state.isReview) BandKind.Grading else BandKind.SubmitRetry
@@ -681,13 +672,6 @@ private fun CardControlBand(state: TestSessionState) {
             label = "band",
         ) { band ->
             when (band.kind) {
-                BandKind.ShowAnswer -> StudyActionButton(
-                    "Show Answer",
-                    Modifier.fillMaxWidth(),
-                    foreground = AppTheme.colors.onAccent,
-                    background = AppTheme.colors.accent,
-                    onClick = vm::showAnswer,
-                )
                 BandKind.Recall -> RecallInputField(
                     vm = vm,
                     studyMode = state.studyMode,
@@ -728,12 +712,14 @@ private fun GradingButtons(state: TestSessionState, verse: Verse) {
 @Composable
 private fun NextButton(state: TestSessionState) {
     val colors = AppTheme.colors
+    val visible = state.vm.isCardComplete
     StudyActionButton(
         "Next",
+        modifier = if (visible) Modifier else Modifier.clearAndSetSemantics {},
         icon = R.drawable.ic_check_circle_fill,
         iconTint = colors.green,
-        enabled = !state.isLastCard,
-        disabledAlpha = 0.5f,
+        enabled = visible && !state.isLastCard,
+        disabledAlpha = if (visible) 0.5f else 0f,
         verticalPadding = 14.6.dp,
         onClick = state::next,
     )

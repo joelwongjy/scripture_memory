@@ -37,21 +37,25 @@ data class SRSCardState(
 ) {
     val isUngraded: Boolean get() = lastReviewed == null && importedWithoutReviewDate != true
 
+    data class Activity(val timestamp: String, val label: String, val nextChange: Date)
+
     companion object {
-        fun activityLabel(reviewed: Date?, practised: Date?, now: Date = Date.now()): String? {
+        fun activity(reviewed: Date?, practised: Date?, now: Date = Date.now()): Activity? {
             val review = reviewed?.takeIf { it <= now }
             val practice = practised?.takeIf { it <= now }
             val latest = listOfNotNull(review, practice).maxOrNull() ?: return null
             val action = if (latest == review) "Last reviewed" else "Last practised"
             val elapsed = now.timeIntervalSince(latest)
-            if (elapsed < 60) return "$action just now"
             val (seconds, unit) = when {
                 elapsed < 3600 -> 60 to "minute"
                 elapsed < 86_400 -> 3600 to "hour"
                 else -> 86_400 to "day"
             }
             val count = (elapsed / seconds).toInt()
-            return "$action $count $unit" + (if (count == 1) "" else "s") + " ago"
+            val label = if (count == 0) "$action just now"
+                else "$action $count $unit" + (if (count == 1) "" else "s") + " ago"
+            val timestamp = if (count == 0) "Just now" else "$count${unit.first()} ago"
+            return Activity(timestamp, label, latest.addingTimeInterval((count + 1.0) * seconds))
         }
 
         fun newCard(key: String, now: Date): SRSCardState = SRSCardState(

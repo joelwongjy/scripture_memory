@@ -70,7 +70,7 @@ struct SettingsView: View {
                 Text(studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions)
             }
 
-            Section {
+            Section("Learning") {
                 Button {
                     showLearningSetup = true
                 } label: {
@@ -90,13 +90,9 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            } header: {
-                Text("Learning")
-            } footer: {
-                Text("Verses before this one count as learnt.")
             }
 
-            Section {
+            Section("Daily Review") {
                 capRow(icon: "sparkles", title: newCapUnit.settingTitle,
                        binding: $newCapAmount, range: 0...50)
                 // The period the cap above is counted over. Two a week is the
@@ -115,13 +111,9 @@ struct SettingsView: View {
                 Toggle(isOn: $reviewsKnownVerses) {
                     rowLabel("Review Earlier Verses", "checkmark.circle")
                 }
-            } header: {
-                Text("Daily Review")
-            } footer: {
-                Text("Limits cover all packs. Earlier verses join review a few at a time.")
             }
 
-            Section {
+            Section("Reminders") {
                 Toggle(isOn: $reminderEnabled) {
                     rowLabel("Daily Reminder", "bell.badge")
                 }
@@ -130,10 +122,6 @@ struct SettingsView: View {
                                selection: reminderTime,
                                displayedComponents: .hourAndMinute)
                 }
-            } header: {
-                Text("Reminders")
-            } footer: {
-                Text("Only on days with verses due.")
             }
             .onChange(of: reminderEnabled) { _, on in handleReminderToggle(on) }
             .onChange(of: reminderHour)    { _, _ in Task { await NotificationManager.refreshFromSettings() } }
@@ -147,7 +135,7 @@ struct SettingsView: View {
                 Text("Turn on notifications for Scripture Memory in Settings.")
             }
 
-            Section {
+            Section("Display") {
                 Picker(selection: $cardAppearance) {
                     ForEach(CardAppearance.allCases, id: \.self) { mode in
                         Text(mode.displayName).tag(mode)
@@ -156,24 +144,16 @@ struct SettingsView: View {
                     rowLabel("Cards", "rectangle.on.rectangle")
                 }
                 .pickerStyle(.menu)
-            } header: {
-                Text("Display")
-            } footer: {
-                Text("Match Appearance uses dark cards in Dark Mode.")
             }
 
-            Section {
+            Section("Privacy") {
                 Toggle(isOn: $shareUsage) {
                     rowLabel("Share Anonymous Usage", "chart.bar")
                 }
-            } header: {
-                Text("Privacy")
-            } footer: {
-                Text("Shares which features you use, never your verses.")
             }
             .onChange(of: shareUsage) { _, on in Analytics.setEnabled(on) }
 
-            Section {
+            Section("Your Data") {
                 Button(action: exportToAnki) {
                     rowLabel(exporting ? "Preparing Deck…" : "Export to Anki", "square.and.arrow.up")
                 }
@@ -184,10 +164,6 @@ struct SettingsView: View {
                     rowLabel("Reset Review Progress", "arrow.counterclockwise")
                         .foregroundStyle(.red)
                 }
-            } header: {
-                Text("Your Data")
-            } footer: {
-                Text("Export your personal packs, started packs and review schedules as an Anki deck.")
             }
             .alert("Reset Review Progress?", isPresented: $showResetSRSAlert) {
                 Button("Cancel", role: .cancel) { }

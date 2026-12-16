@@ -235,8 +235,9 @@ class TestSessionViewModelTests {
         setMode(StudyMode.flashcards)
         val m = session()
         assertFalse(m.isCardAnswered)
-        m.showAnswer()
-        m.showAnswer()
+        m.toggleAnswer()
+        m.toggleAnswer()
+        assertFalse(m.answerIsVisible(v1.id))
         assertTrue(m.isCardAnswered)
         assertEquals(1, m.completedCount)
         assertFalse(m.isSessionComplete)
@@ -253,11 +254,40 @@ class TestSessionViewModelTests {
         val resumed = session()
         assertEquals(1, resumed.currentIndex)
         assertFalse(resumed.isCardComplete)
-        resumed.showAnswer()
+        resumed.toggleAnswer()
         assertTrue(resumed.isSessionComplete)
         resumed.resetAllProgress()
         assertFalse(resumed.isSessionComplete)
         assertTrue(session().shownAnswers.isEmpty())
+    }
+
+    @Test
+    fun startingOnCardSevenOnlyDatesTheCardsActuallyRevealed() {
+        setMode(StudyMode.flashcards)
+        val deck = (1..9).map { verse(it) }
+        val srs = SRSStore.shared
+        val previous = deck.first().srsKey to Date.now()
+        srs.recordPractice(mapOf(previous))
+        clock.advance(120.0)
+
+        val practice = TestSession.practice(deck, 6, PracticeEntry.titleButton)!!
+        val m = TestSessionViewModel(practice.verses, practice.kind, practice.startIndex)
+        assertEquals(deck[6], m.currentVerse)
+        m.flushProgress()
+        assertEquals(mapOf(previous), srs.lastPractised)
+
+        val seventh = deck[6].srsKey to Date.now()
+        m.toggleAnswer()
+        m.toggleAnswer()
+        m.goBackward()
+        m.goBackward()
+        m.finishProgress()
+        assertEquals(1, m.completedCount)
+        assertEquals(mapOf(previous, seventh), srs.lastPractised)
+        assertEquals("Last practised 2 minutes ago", srs.activity(deck.first())?.label)
+        assertEquals("Last practised just now", srs.activity(deck[6])?.label)
+        assertEquals(srs.lastPractised, SRSStore(ProgressStorage.shared).lastPractised)
+        assertTrue(srs.states.isEmpty())
     }
 
     @Test
@@ -268,30 +298,30 @@ class TestSessionViewModelTests {
         m.goForward()
         m.goBackward()
         m.flushProgress()
-        assertNull(srs.activityLabel(v1))
+        assertNull(srs.activity(v1))
         m.toggleAnswer()
         clock.advance(120.0)
         m.toggleAnswer()
         m.toggleAnswer()
-        assertNull(srs.activityLabel(v1))
+        assertNull(srs.activity(v1))
         m.finishProgress()
-        assertEquals("Last practised 2 minutes ago", srs.activityLabel(v1))
+        assertEquals("Last practised 2 minutes ago", srs.activity(v1)?.label)
         assertNull(srs.state(v1))
         assertEquals(0, srs.newIntroducedToday())
         assertEquals(0, srs.reviewedToday())
-        assertNull(srs.activityLabel(v2))
+        assertNull(srs.activity(v2))
         assertEquals(srs.lastPractised, SRSStore(ProgressStorage.shared).lastPractised)
 
         val review = session(SessionKind.srs)
         review.toggleAnswer()
         review.flushProgress()
-        assertEquals("Last practised 2 minutes ago", srs.activityLabel(v1))
+        assertEquals("Last practised 2 minutes ago", srs.activity(v1)?.label)
         review.grade(SRSGrade.good)
-        assertEquals("Last reviewed just now", srs.activityLabel(v1))
+        assertEquals("Last reviewed just now", srs.activity(v1)?.label)
         review.undoLastGrade()
-        assertEquals("Last practised 2 minutes ago", srs.activityLabel(v1))
+        assertEquals("Last practised 2 minutes ago", srs.activity(v1)?.label)
         srs.resetAll()
-        assertNull(SRSStore(ProgressStorage.shared).activityLabel(v1))
+        assertNull(SRSStore(ProgressStorage.shared).activity(v1))
     }
 
     @Test
@@ -303,11 +333,11 @@ class TestSessionViewModelTests {
         val m = session(SessionKind.pack)
         m.processFirstLetterInput("o")
         m.flushProgress()
-        assertEquals("Last reviewed 1 minute ago", srs.activityLabel(v1))
+        assertEquals("Last reviewed 1 minute ago", srs.activity(v1)?.label)
         m.processFirstLetterInput("a")
         m.processFirstLetterInput("b")
         m.flushProgress()
-        assertEquals("Last practised just now", srs.activityLabel(v1))
+        assertEquals("Last practised just now", srs.activity(v1)?.label)
         assertEquals(scheduled, srs.state(v1))
 
         clock.advance(90.0)
@@ -315,10 +345,10 @@ class TestSessionViewModelTests {
         val quiz = session()
         submit(quiz, "", "")
         quiz.flushProgress()
-        assertEquals("Last practised 1 minute ago", srs.activityLabel(v1))
+        assertEquals("Last practised 1 minute ago", srs.activity(v1)?.label)
         submit(quiz, "One", "alpha")
         quiz.resetAllProgress()
-        assertEquals("Last practised just now", srs.activityLabel(v1))
+        assertEquals("Last practised just now", srs.activity(v1)?.label)
         assertEquals(scheduled, srs.state(v1))
     }
 
@@ -346,7 +376,7 @@ class TestSessionViewModelTests {
     fun flashcardReviewWaitsForAGradeAndUndoRestoresTheSchedule() {
         setMode(StudyMode.flashcards)
         val m = session(SessionKind.srs)
-        m.showAnswer()
+        m.toggleAnswer()
         assertTrue(m.isCardComplete)
         assertNull(SRSStore.shared.state(v1))
         assertNull(m.suggestedGradeFor(v1))

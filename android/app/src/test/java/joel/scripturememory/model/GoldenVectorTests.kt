@@ -130,6 +130,16 @@ class GoldenVectorTests {
     }
 
     @Test
+    fun activityChangesAtTheNextMinuteHourOrDay() {
+        val start = Date(123.5)
+        for (c in load("srs_scheduling.json").cases("activity")) {
+            val activity = SRSCardState.activity(null, start, start.addingTimeInterval(c.d("elapsed")))
+            assertEquals(c.s("timestamp"), activity?.timestamp)
+            assertEquals(start.addingTimeInterval(c.d("next")), activity?.nextChange)
+        }
+    }
+
+    @Test
     fun suggestedGrades() {
         val v = load("srs_scheduling.json")
         for (c in v.cases("suggestedGrades")) {

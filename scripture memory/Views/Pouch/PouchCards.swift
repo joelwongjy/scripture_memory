@@ -16,6 +16,8 @@ enum PouchInk {
     static let title     = adaptive(light: (0.33, 0.33, 0.33), dark: (0.74, 0.74, 0.72))
     static let body      = adaptive(light: (0.14, 0.14, 0.14), dark: (0.90, 0.90, 0.88))
     static let caption   = adaptive(light: (0.30, 0.30, 0.30), dark: (0.62, 0.62, 0.60))
+    static let activityInk  = adaptive(light: (0.20, 0.29, 0.39), dark: (0.86, 0.91, 0.97))
+    static let activityFill = adaptive(light: (0.88, 0.92, 0.96), dark: (0.19, 0.24, 0.31))
     static let green     = adaptive(light: (0.12, 0.55, 0.37), dark: (0.36, 0.78, 0.56))
     static let edgeLine  = adaptive(light: (0, 0, 0), dark: (1, 1, 1)).opacity(0.10)
 
@@ -27,32 +29,29 @@ enum PouchInk {
     }
 }
 
-/// The printed card's typefaces: the title, reference and verse all in
-/// Optima.
+/// The typefaces used on the printed cards.
 enum CardFont {
     enum Style {
         case title, reference, body
-        case printTitle, printBody
+        case printBody
 
         fileprivate var name: String? {
             switch self {
             case .title:     return "Optima-Bold"
             case .reference: return "Optima-Bold"
             case .body:      return "Optima-Regular"
-            case .printTitle, .printBody: return nil
+            case .printBody: return nil
             }
         }
-
-        fileprivate var weight: UIFont.Weight { self == .printTitle ? .medium : .regular }
     }
 
     static func font(_ style: Style, size: CGFloat) -> Font {
-        guard let name = style.name else { return .system(size: size, weight: style == .printTitle ? .medium : .regular) }
+        guard let name = style.name else { return .system(size: size) }
         return .custom(name, size: size)
     }
 
     static func uiFont(_ style: Style, size: CGFloat) -> UIFont {
-        style.name.flatMap { UIFont(name: $0, size: size) } ?? .systemFont(ofSize: size, weight: style.weight)
+        style.name.flatMap { UIFont(name: $0, size: size) } ?? .systemFont(ofSize: size)
     }
 }
 
@@ -74,10 +73,61 @@ enum CardAppearance: String, CaseIterable {
 extension View {
     func paperAppearance() -> some View { modifier(PaperAppearance()) }
 
+    func activityBadge(for verse: Verse?) -> some View { modifier(ActivityBadge(verse: verse)) }
+
     /// The soft drop shadow under each card in the pack's list; `amount` fades
     /// it in as the deck spreads out into that list.
     func listCardShadow(_ amount: Double = 1) -> some View {
         shadow(color: .black.opacity(0.08 * amount), radius: 10, y: 4)
+    }
+}
+
+// A badge has no effect on the paper bounds or the spacing between cards.
+private struct ActivityBadge: ViewModifier {
+    let verse: Verse?
+    @ObservedObject private var reviews = SRSStore.shared
+
+    func body(content: Content) -> some View {
+        let key = verse?.srsKey
+        let schedule = ActivityTimeline(reviewed: key.flatMap { reviews.states[$0]?.lastReviewed },
+                                        practised: key.flatMap { reviews.lastPractised[$0] })
+        TimelineView(schedule) { context in
+            let activity = schedule.activity(at: context.date)
+            content
+                .accessibilityValue(activity?.label ?? "")
+                .overlay(alignment: .topTrailing) {
+                    if let activity {
+                        Text(activity.timestamp)
+                            .font(.system(size: 11, weight: .medium))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .foregroundStyle(PouchInk.activityInk)
+                            .padding(.horizontal, 8)
+                            .frame(height: 19)
+                            .background(PouchInk.activityFill, in: Capsule())
+                            .overlay { Capsule().strokeBorder(PouchInk.activityInk.opacity(0.22), lineWidth: 0.5) }
+                            .paperAppearance()
+                            .padding(.horizontal, 10)
+                            .offset(y: -9)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+    }
+}
+
+// Only update when the displayed minute, hour or day changes.
+private struct ActivityTimeline: TimelineSchedule {
+    let reviewed: Date?
+    let practised: Date?
+
+    func activity(at date: Date) -> SRSCardState.Activity? {
+        SRSCardState.activity(reviewed: reviewed, practised: practised, now: date)
+    }
+
+    func entries(from startDate: Date, mode: Mode) -> some Sequence<Date> {
+        sequence(first: startDate) { activity(at: $0)?.nextChange }
     }
 }
 
@@ -117,6 +167,7 @@ struct PouchVerseCard<Accessory: View>: View {
                 printedHeading(u)
             } else {
                 heading(u)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
             }
             HStack(spacing: 1.6 * u) {
                 ViewThatFits(in: .horizontal) {
@@ -143,10 +194,12 @@ struct PouchVerseCard<Accessory: View>: View {
             }
             .font(.system(size: 2.9 * u))
             .foregroundStyle(PouchInk.caption)
-            .padding(.top, 1.4 * u)
+            .frame(minHeight: max(16, 6 * u))
+            .padding(.top, 0.6 * u)
         }
-        .padding(.horizontal, 7 * u)
-        .padding(.vertical, 4.4 * u)
+        .padding(.horizontal, 7.5 * u)
+        .padding(.top, 3.8 * u)
+        .padding(.bottom, 4.4 * u)
         .frame(width: width, height: width / PouchMetrics.cardAspect)
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
@@ -184,9 +237,11 @@ struct PouchVerseCard<Accessory: View>: View {
 
     @ViewBuilder
     private func printedHeading(_ u: CGFloat) -> some View {
+        let reference = reference.replacingOccurrences(of: ", ", with: ",")
+        let referenceSize = width * PackListLayout.printedVerseShare
         HStack(alignment: .firstTextBaseline) {
             Text(VerseNumbering.numberedTitle(for: verse))
-                .font(CardFont.font(.printTitle, size: 4.4 * u))
+                .font(.system(size: 4.65 * u, weight: .medium))
                 .foregroundStyle(PouchInk.body)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
@@ -197,31 +252,19 @@ struct PouchVerseCard<Accessory: View>: View {
                     .foregroundStyle(PouchInk.caption)
             }
         }
-        HStack(alignment: .firstTextBaseline) {
-            Text(reference)
-                .font(CardFont.font(.printBody, size: min(ceiling(share: PackListLayout.printedVerseShare), 4.4 * u)))
-                .foregroundStyle(PouchInk.body)
-            Spacer(minLength: 2 * u)
-            if let version = verse.pinnedVersion {
-                Text("(\(version))")
-                    .font(CardFont.font(.printBody, size: 3.2 * u))
-                    .foregroundStyle(PouchInk.caption)
-            }
-        }
-        .padding(.top, 1.2 * u)
-        FittedVerseText(text: verse.verse, lineSpacing: 0.5 * u, minSize: 2 * u, maxSize: ceiling(share: PackListLayout.verseTextShare),
-                        style: .printBody, closingLine: reference)
+        FittedVerseText(text: verse.verse, lineSpacing: 0.15 * u, minSize: 2 * u,
+                        maxSize: referenceSize, style: .printBody, reference: reference,
+                        version: verse.pinnedVersion, printedLines: VerseCatalog.printedLines(for: verse))
             .foregroundStyle(PouchInk.body)
-            .padding(.top, 0.6 * u)
+            .padding(.top, 1.85 * u)
     }
 }
 
-/// Packs uses hold-to-check. Study sessions use a tap on the same card.
+/// The same reference and printed answer in Packs and study sessions.
 struct PackRecallCard: View {
     let verse: Verse
     let width: CGFloat
     let revealed: Bool
-    var showTapHint = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -230,11 +273,9 @@ struct PackRecallCard: View {
             Text("\(verse.book) \(verse.reference)")
                 .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
                 .foregroundStyle(PouchInk.body)
-            if showTapHint {
-                Text("Tap to reveal")
-                    .font(.system(size: width * 0.036, weight: .medium))
-                    .foregroundStyle(PouchInk.caption)
-            }
+            Text("Tap to reveal")
+                .font(.system(size: width * 0.036, weight: .medium))
+                .foregroundStyle(PouchInk.caption)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, width * 0.07)

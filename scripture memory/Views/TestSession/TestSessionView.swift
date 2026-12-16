@@ -139,15 +139,6 @@ struct TestSessionView: View {
                     }
                     .padding(.top, 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    if !showSessionSummary, room >= cardHeight + 44, let verse = vm.currentVerse,
-                       let label = SRSStore.shared.activityLabel(for: verse) {
-                        Text(label)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .padding(.top, cardHeight + 28)
-                            .frame(maxWidth: .infinity)
-                    }
                 }
                 .frame(height: showSessionSummary && !compactResult ? cardHeight + 12 : nil)
 
@@ -288,6 +279,7 @@ struct TestSessionView: View {
             if let verse = vm.currentVerse {
                 let goingBack = dragOffset.width > 0
                 let frontCard = makeCard(verse: verse, verseIndex: vm.currentIndex, interactive: true)
+                    .activityBadge(for: showSessionSummary || isShortWindow ? nil : verse)
                     .offset(x: goingBack ? 0 : dragOffset.width,
                             y: goingBack ? backwardDragProgress * 12 : dragOffset.height * 0.1)
                     .scaleEffect(goingBack ? 1.0 - backwardDragProgress * 0.05 : 1.0)
@@ -462,14 +454,11 @@ struct TestSessionView: View {
             Group {
                 if isReview, studyMode == .flashcards || vm.isCardComplete, let verse = vm.currentVerse {
                     gradingButtons(for: verse)
-                } else if studyMode == .flashcards, let verse = vm.currentVerse, !vm.answerIsVisible(verse.id) {
-                    Button(action: vm.showAnswer) {
-                        Text("Show Answer").font(.headline).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
                 } else if vm.isCardComplete {
                     nextButton
+                } else if studyMode == .flashcards {
+                    // Keep the scrubber stationary until the first reveal enables Next.
+                    nextButton.hidden()
                 } else if studyMode == .submit {
                     submitControls
                 } else {

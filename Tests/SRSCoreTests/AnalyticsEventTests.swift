@@ -3,11 +3,11 @@ import XCTest
 
 final class AnalyticsEventTests: XCTestCase {
 
-    func testClosingAPackSaysHowOftenCardsWereHeld() {
-        let event = AnalyticsEvent.packClosed(how: .closeButton, seconds: 12, expansions: 1, holds: 3)
+    func testClosingAPackSaysHowOftenAnswersWereRevealed() {
+        let event = AnalyticsEvent.packClosed(how: .closeButton, seconds: 12, expansions: 1, reveals: 3)
         XCTAssertEqual(event.parameters["expansions"], "1")
-        XCTAssertEqual(event.parameters["holds"], "2-5")
-        XCTAssertEqual(AnalyticsEvent.packClosed(how: .closeButton, seconds: 12, expansions: 0, holds: 0).parameters["holds"], "0")
+        XCTAssertEqual(event.parameters["reveals"], "2-5")
+        XCTAssertEqual(AnalyticsEvent.packClosed(how: .closeButton, seconds: 12, expansions: 0, reveals: 0).parameters["reveals"], "0")
     }
 
     func testCountsAreSentAsRanges() {

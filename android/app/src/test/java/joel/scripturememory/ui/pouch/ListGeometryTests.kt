@@ -7,11 +7,10 @@ import org.junit.Test
 
 class ListGeometryTests {
 
-    private fun geometry(count: Int, viewport: Int = 1000, caption: Int = 0) = ListGeometry(
+    private fun geometry(count: Int, viewport: Int = 1000) = ListGeometry(
         sceneWidth = 400,
         cardWidth = 400,
         cardHeight = 240,
-        captionHeight = caption,
         spacing = 16,
         below = 0,
         viewport = viewport,
@@ -21,12 +20,12 @@ class ListGeometryTests {
     )
 
     @Test
-    fun activityCaptionsChangeRowPitchButNotPaperSizeOrCentre() {
-        val g = geometry(count = 60, caption = 22)
+    fun rowPitchUsesOnlyPaperAndSpacing() {
+        val g = geometry(count = 60)
         assertEquals(240, g.cardHeight)
-        assertEquals(278, g.pitch)
+        assertEquals(256, g.pitch)
         assertEquals(136f, g.midY(0), 0f)
-        assertEquals(60 * 278 + 16 - 1000, g.scrollAt(1.0))
+        assertEquals(60 * 256 + 16 - 1000, g.scrollAt(1.0))
         assertEquals(59, g.cardShown(g.scrollAt(1.0).toFloat(), fallback = 0))
         assertEquals(500f, g.midY(30), 0f)
     }
@@ -34,7 +33,7 @@ class ListGeometryTests {
     @Test
     fun hideScrollControlsWhenThePackOrCurrentCardIsAlreadyInView() {
         assertEquals(false, geometry(count = 2).canScroll)
-        val g = geometry(count = 60, caption = 22)
+        val g = geometry(count = 60)
         assertEquals(true, g.canScroll)
         assertEquals(true, g.isFullyVisible(2, 0.0))
         assertEquals(false, g.isFullyVisible(3, 0.0))

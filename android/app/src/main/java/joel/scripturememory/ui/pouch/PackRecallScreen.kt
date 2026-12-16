@@ -9,11 +9,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -41,21 +39,14 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
-import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.PackListLayout
-import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.Verse
 import joel.scripturememory.ui.components.ChromeIconButton
-import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
-import joel.scripturememory.ui.theme.AppType
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private const val didRevealKey = "pouch.didReveal.v1"
 
 @Composable
 internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, onClose: () -> Unit) {
@@ -67,19 +58,14 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
     var closing by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf(Offset.Zero) }
     var settling by remember { mutableStateOf<Job?>(null) }
-    var holding by remember { mutableStateOf(false) }
-    var accessibleAnswer by remember { mutableStateOf(false) }
-    val showing = holding || accessibleAnswer
-    val activity = SRSStore.shared.activityLabel(verse)
-    var didReveal by remember { mutableStateOf(AppDefaults.standard.getBool(didRevealKey) == true) }
+    var revealed by remember(verse.id) { mutableStateOf(false) }
+    val activity = verseActivity(verse)
     val reduced = AppMotion.reduceMotion
 
-    fun reveal() {
-        if (!didReveal) {
-            didReveal = true
-            AppDefaults.standard.putBool(didRevealKey, true)
-        }
-        onReveal()
+    fun toggleAnswer() {
+        if (closing) return
+        revealed = !revealed
+        if (revealed) onReveal()
     }
 
     fun close(speed: Float? = null) {
@@ -113,7 +99,6 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
                 source.center - Offset((left + maxWidth / 2).toPx(), (insets.calculateTopPadding() + maxHeight / 2).toPx())
             }
             val paperWidth = with(LocalDensity.current) { width.toPx() }
-            val paperHeight = width / AppLayout.cardAspect
 
             Box(
                 Modifier.matchParentSize().pointerInput(verse.id, origin, paperWidth) {
@@ -123,52 +108,41 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         if (closing) return@awaitEachGesture
-                        settling?.cancel()
                         val onPaper = paper.contains(down.position)
                         val tracker = VelocityTracker()
                         tracker.addPosition(down.uptimeMillis, down.position)
                         var moving = false
-                        val check = if (!onPaper) null else scope.launch {
-                            delay(120)
-                            holding = true
-                            reveal()
-                        }
-                        try {
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (change.isConsumed) break
-                                val distance = change.position - down.position
-                                if (!change.pressed) {
-                                    if (!moving && !onPaper) close()
-                                    if (moving) {
-                                        val v = tracker.calculateVelocity()
-                                        val projected = drag + Offset(v.x, v.y) * PackListLayout.flickProjectionSeconds
-                                        if (PackListLayout.putsCardBack(projected.getDistance(), size.width.toFloat(), size.height.toFloat())) {
-                                            close(PackListLayout.springVelocity(v.x, v.y, origin.x - drag.x, origin.y - drag.y))
-                                        } else {
-                                            settling = scope.launch {
-                                                animate(Offset.VectorConverter, drag, Offset.Zero, Offset(v.x, v.y), AppMotion.settle()) { value, _ ->
-                                                    drag = value
-                                                }
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+                            val distance = change.position - down.position
+                            if (!moving && distance.getDistance() > viewConfiguration.touchSlop) {
+                                settling?.cancel()
+                                moving = true
+                            }
+                            if (!change.pressed) {
+                                if (!moving) {
+                                    if (onPaper) toggleAnswer() else close()
+                                } else {
+                                    val v = tracker.calculateVelocity()
+                                    val projected = distance + Offset(v.x, v.y) * PackListLayout.flickProjectionSeconds
+                                    if (PackListLayout.putsCardBack(projected.getDistance(), size.width.toFloat(), size.height.toFloat())) {
+                                        close(PackListLayout.springVelocity(v.x, v.y, origin.x - drag.x, origin.y - drag.y))
+                                    } else {
+                                        settling = scope.launch {
+                                            animate(Offset.VectorConverter, drag, Offset.Zero, Offset(v.x, v.y), AppMotion.settle()) { value, _ ->
+                                                drag = value
                                             }
                                         }
                                     }
-                                    break
                                 }
-                                tracker.addPosition(change.uptimeMillis, change.position)
-                                if (!moving && distance.getDistance() > viewConfiguration.touchSlop) {
-                                    moving = true
-                                    check?.cancel()
-                                    holding = false
-                                }
-                                if (moving) {
-                                    drag = distance
-                                    change.consume()
-                                }
+                                break
                             }
-                        } finally {
-                            check?.cancel()
-                            holding = false
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            if (moving) {
+                                drag = distance
+                                change.consume()
+                            }
                         }
                     }
                 },
@@ -187,17 +161,16 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
                         alpha = if (reduced) progress else 1f
                     }
                     .clearAndSetSemantics {
-                        contentDescription = (if (showing) "${verse.spokenHeading}. ${verse.verse}" else "${verse.book} ${verse.reference}") +
-                            (activity?.let { ". $it" } ?: "")
+                        contentDescription = (if (revealed) "${verse.spokenHeading}. ${verse.verse}" else "${verse.book} ${verse.reference}") +
+                            (activity?.let { ". ${it.label}" } ?: "")
                         role = Role.Button
-                        onClick(if (showing) "Hide verse" else "Reveal verse") {
-                            accessibleAnswer = !accessibleAnswer
-                            if (accessibleAnswer) reveal()
+                        onClick(if (revealed) "Hide verse" else "Reveal verse") {
+                            toggleAnswer()
                             true
                         }
                     },
             ) {
-                PackRecallCard(verse, width, revealed = showing)
+                PackRecallCard(verse, width, revealed = revealed)
                 if (!reduced && inTransit) {
                     // The footer controls affect line fitting. Scale the original list layout
                     // into place so the last frame has exactly the same text and controls.
@@ -215,17 +188,7 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
                         }
                     }
                 }
-            }
-            Column(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = (maxHeight + paperHeight) / 2 + 12.dp)
-                    .graphicsLayer { alpha = if (drag == Offset.Zero) lift.value else 0f }
-                    .clearAndSetSemantics {},
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (activity != null) Text(activity, style = AppType.footnote, color = colors.secondaryLabel)
-                if (!didReveal) Text("Hold the card to reveal the verse", style = AppType.footnote, color = colors.secondaryLabel)
+                if (activity != null) ActivityBadge(activity, Modifier.align(Alignment.TopEnd))
             }
             ChromeIconButton(
                 R.drawable.ic_x, "Close reference",

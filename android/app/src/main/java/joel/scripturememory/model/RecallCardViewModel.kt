@@ -35,15 +35,13 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
     fun answerIsVisible(id: Int) = id in shownAnswers && hiddenAnswerID != id
 
     fun toggleAnswer() {
-        val id = currentVerse?.id ?: return
-        if (studyMode != StudyMode.flashcards) return
-        if (answerIsVisible(id)) hiddenAnswerID = id else showAnswer()
-    }
-
-    fun showAnswer() {
         val verse = currentVerse ?: return
         val id = verse.id
         if (studyMode != StudyMode.flashcards) return
+        if (answerIsVisible(id)) {
+            hiddenAnswerID = id
+            return
+        }
         hiddenAnswerID = null
         if (id in shownAnswers) return
         shownAnswers = shownAnswers + id

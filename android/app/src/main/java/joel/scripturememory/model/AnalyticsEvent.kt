@@ -6,7 +6,7 @@ sealed class AnalyticsEvent {
     data class OpenedFromWidget(val destination: WidgetDestination) : AnalyticsEvent()
 
     data class PackOpened(val pack: String, val from: PackSource) : AnalyticsEvent()
-    data class PackClosed(val how: PackCloseMethod, val seconds: Double, val expansions: Int, val holds: Int) : AnalyticsEvent()
+    data class PackClosed(val how: PackCloseMethod, val seconds: Double, val expansions: Int, val reveals: Int) : AnalyticsEvent()
     data class LearntChanged(val learnt: Boolean, val from: VerseActionSource) : AnalyticsEvent()
     data class StarChanged(val starred: Boolean, val from: VerseActionSource) : AnalyticsEvent()
     data object PacksReordered : AnalyticsEvent()
@@ -67,7 +67,7 @@ sealed class AnalyticsEvent {
                     "how" to how.rawValue,
                     "timeOpen" to AnalyticsRange.duration(seconds),
                     "expansions" to AnalyticsRange.count(expansions),
-                    "holds" to AnalyticsRange.count(holds),
+                    "reveals" to AnalyticsRange.count(reveals),
                 )
             is LearntChanged -> mapOf("learnt" to learnt.toString(), "from" to from.rawValue)
             is StarChanged -> mapOf("starred" to starred.toString(), "from" to from.rawValue)

@@ -49,17 +49,24 @@ struct SRSCardState: Codable, Equatable {
     /// Some imported schedules have no review log. Keep them when unmarking a verse.
     var importedWithoutReviewDate: Bool?
 
-    static func activityLabel(reviewed: Date?, practised: Date?, now: Date = Date()) -> String? {
+    struct Activity: Equatable {
+        let timestamp: String
+        let label: String
+        let nextChange: Date
+    }
+
+    static func activity(reviewed: Date?, practised: Date?, now: Date = Date()) -> Activity? {
         let review = reviewed.flatMap { $0 <= now ? $0 : nil }
         let practice = practised.flatMap { $0 <= now ? $0 : nil }
         guard let latest = [review, practice].compactMap({ $0 }).max() else { return nil }
         let action = latest == review ? "Last reviewed" : "Last practised"
         let elapsed = now.timeIntervalSince(latest)
-        guard elapsed >= 60 else { return "\(action) just now" }
         let (seconds, unit) = elapsed < 3600 ? (60.0, "minute")
             : elapsed < 86_400 ? (3600.0, "hour") : (86_400.0, "day")
         let count = Int(elapsed / seconds)
-        return "\(action) \(count) \(unit)\(count == 1 ? "" : "s") ago"
+        let label = count == 0 ? "\(action) just now" : "\(action) \(count) \(unit)\(count == 1 ? "" : "s") ago"
+        let timestamp = count == 0 ? "Just now" : "\(count)\(unit.prefix(1)) ago"
+        return Activity(timestamp: timestamp, label: label, nextChange: latest.addingTimeInterval(Double(count + 1) * seconds))
     }
 
     /// Initial state for a brand-new card encountered for the first time.
