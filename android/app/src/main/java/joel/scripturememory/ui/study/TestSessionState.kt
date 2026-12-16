@@ -225,9 +225,8 @@ internal class TestSessionState(
     fun drag(translation: Offset) {
         if (abs(translation.x) <= abs(translation.y)) return
         if (isCardFlying) commitSwipe()
-        val swipeNav = session.kind != SessionKind.srs
-        val canNext = swipeNav && vm.currentIndex < vm.verses.size - 1
-        val canPrev = swipeNav && vm.currentIndex > 0
+        val canNext = vm.currentIndex < vm.verses.size - 1
+        val canPrev = vm.currentIndex > 0
         dragJob?.cancel()
         dragOffset = CardSwipeConfig.clampedDragTranslation(translation, canNext, canPrev)
     }
@@ -236,13 +235,12 @@ internal class TestSessionState(
         if (isCardFlying) commitSwipe()
         val isHorizontal = abs(translation.x) > abs(translation.y)
         val predicted = velocity.x * predictedEndSeconds
-        val swipeNav = session.kind != SessionKind.srs
-        if (isHorizontal && swipeNav &&
+        if (isHorizontal &&
             (dragOffset.x < -CardSwipeConfig.threshold || predicted < -CardSwipeConfig.velocityThreshold) &&
             vm.currentIndex < vm.verses.size - 1
         ) {
             swipeForward()
-        } else if (isHorizontal && swipeNav &&
+        } else if (isHorizontal &&
             (dragOffset.x > CardSwipeConfig.threshold || predicted > CardSwipeConfig.velocityThreshold) &&
             vm.currentIndex > 0
         ) {

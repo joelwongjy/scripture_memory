@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TipKit
 
 @main
 struct ScriptureMemoryApp: App {
@@ -30,6 +31,7 @@ struct ScriptureMemoryApp: App {
         WindowGroup {
             ContentView()
                 .task {
+                    try? Tips.configure()
                     // Re-arm the week of daily reminders from saved settings, in
                     // case permission or the time changed while we were closed.
                     await NotificationManager.refreshFromSettings()

@@ -103,6 +103,7 @@ fun VerseFastScrollOverlay(
     val shownAlpha by animateFloatAsState(if (visible || isDragging) 1f else 0f, AppMotion.control(), label = "scrubberAlpha")
     val thumbScale by animateFloatAsState(if (isDragging) 1.12f else 1f, AppMotion.control(), label = "scrubberScale")
     val thumbAlpha by animateFloatAsState(if (isDragging) 1f else 0.9f, AppMotion.control(), label = "scrubberOpacity")
+    if (!visible && !isDragging && shownAlpha == 0f) return
 
     Box(
         modifier

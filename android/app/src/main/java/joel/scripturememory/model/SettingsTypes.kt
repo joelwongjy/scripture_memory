@@ -63,7 +63,7 @@ enum class StudyMode {
             firstLetter -> "Type the first letter of each word to reveal it."
             fullWord -> "Type each word in full."
             submit -> "Type the whole verse, then tap Submit to check it."
-            flashcards -> "Tap the card to reveal the verse. Tap again to hide it. In Daily Review, rate how well you remembered it."
+            flashcards -> "Tap the card to reveal the verse. Tap again to hide it. In Daily Review, you can rate yourself before or after you look."
         }
 
     val inputPlaceholder: String

@@ -79,7 +79,9 @@ class UserPackStore(private val storage: ProgressStorage) {
     }
 
     fun deletePack(id: String) {
+        val removed = pack(id) ?: return
         commit(userPacks.filter { it.id != id })
+        SRSStore.shared.removeDeletedCards(removed.verses.mapTo(mutableSetOf()) { it.id })
     }
 
     fun addVerse(verse: UserVerse, packID: String) {
@@ -94,7 +96,11 @@ class UserPackStore(private val storage: ProgressStorage) {
     }
 
     fun deleteVerses(ids: Set<String>, packID: String) {
-        mutate(packID) { pack -> pack.copy(verses = pack.verses.filterNot { it.id in ids }) }
+        val pack = pack(packID) ?: return
+        val removed = ids.intersect(pack.verses.map { it.id })
+        if (removed.isEmpty()) return
+        mutate(packID) { it.copy(verses = it.verses.filterNot { verse -> verse.id in removed }) }
+        SRSStore.shared.removeDeletedCards(removed)
     }
 
     fun moveVerses(packID: String, source: Set<Int>, destination: Int) {

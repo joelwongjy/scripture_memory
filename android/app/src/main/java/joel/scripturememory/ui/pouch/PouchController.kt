@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Rect
 import joel.scripturememory.model.ActiveTimer
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.PackCloseMethod
@@ -38,13 +39,21 @@ internal class ListGeometry(
     val count: Int,
     val layout: PackListLayout,
     private val density: Float,
+    val captionHeight: Int = 0,
 ) {
-    val pitch = cardHeight + spacing
+    val pitch = cardHeight + captionHeight + spacing
     val columnPitch: Float get() = layout.columnPitch * density
     val rows: Int get() = layout.rows(count)
     private val contentHeight = rows * pitch + spacing + below
     private val rawMost = contentHeight - viewport
     private val most = max(0, rawMost)
+
+    val canScroll: Boolean get() = most > 0
+
+    fun isFullyVisible(i: Int, fraction: Double): Boolean {
+        val top = spacing + layout.row(i) * pitch - scrollAt(fraction)
+        return top >= 0 && top + cardHeight <= viewport - below
+    }
 
     fun scrollFor(i: Int): Int {
         val mid = spacing + layout.row(i) * pitch + cardHeight / 2f
@@ -116,6 +125,8 @@ internal class PouchController(
     var closing by mutableStateOf(false)
     var columns by mutableIntStateOf(1)
     var expandedVerse by mutableStateOf<Verse?>(null)
+    var expandedSource = Rect.Zero
+        private set
     private var expansions = 0
     private var holdCount = 0
     var listScrolled = false
@@ -187,7 +198,10 @@ internal class PouchController(
         }
     }
 
-    fun expand(verse: Verse) {
+    fun expand(verse: Verse, source: Rect) {
+        if (expandedVerse != null || closing) return
+        HapticEngine.light()
+        expandedSource = source
         expansions++
         expandedVerse = verse
     }

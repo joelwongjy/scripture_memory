@@ -530,7 +530,7 @@ fun SettingsScreen() {
     if (showResetAlert) {
         AppAlert(
             title = "Reset Review Progress?",
-            message = "Every card’s review schedule will be cleared. This can’t be undone.",
+            message = "This clears the review schedule and last practice date for every card. This can’t be undone.",
             actions = listOf(
                 AlertAction("Cancel", isCancel = true),
                 AlertAction("Reset", isDestructive = true, onClick = { SRSStore.shared.resetAll() }),

@@ -15,13 +15,7 @@ struct SubmitCardView: View {
     let result:      SubmitResult?
     @FocusState.Binding var focusedField: SubmitField?
     var isCurrentLearning: Bool = false
-    /// See `FlashcardView.showCardLabel` — the pack name is a clue on a card the
-    /// user is being asked to recall.
     var showCardLabel:     Bool = true
-    /// See `FlashcardView.showsFavoriteToggle`. Entire Verse is still review, so
-    /// it gets the same star in the same corner as the other two modes.
-    var showsFavoriteToggle: Bool = false
-
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -36,34 +30,10 @@ struct SubmitCardView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            HStack(spacing: 6) {
-                if showCardLabel {
-                    Text(cardLabel)
-                        .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(Color.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 8)
-                if showsFavoriteToggle { FavoriteStarButton(verse: verse) }
-                if isCurrentLearning { currentBadge }
-            }
-            .padding(.top, 6)
+            StudyCardFooter(label: showCardLabel ? cardLabel : nil, isCurrent: isCurrentLearning)
+                .padding(.top, 6)
         }
         .flashcardStyle()
-    }
-
-    /// "Current" chip marking the learning-cursor verse — matches FlashcardView.
-    private var currentBadge: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "bookmark.fill").font(.system(size: 8, weight: .bold))
-            Text("Current").font(.system(size: 9, weight: .bold))
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(Color.accentColor))
-        .accessibilityLabel("Current verse")
     }
 
     // MARK: - Input View

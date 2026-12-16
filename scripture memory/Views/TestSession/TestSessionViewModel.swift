@@ -60,6 +60,7 @@ final class TestSessionViewModel: RecallCardViewModel {
     // MARK: - Derived State
 
     var isSessionComplete: Bool {
+        if kind == .srs && studyMode == .flashcards { return !verses.isEmpty && allCardsGraded }
         // Most calls happen mid-word. Avoid scanning the pack until this card is complete.
         guard isCardComplete else { return false }
         let mode = studyMode
@@ -85,6 +86,17 @@ final class TestSessionViewModel: RecallCardViewModel {
     }
 
     private var pendingWords = 0
+    private var pendingPractice: [String: Date] = [:]
+
+    override func didAnswer(_ verse: Verse) {
+        if kind != .srs { pendingPractice[verse.srsKey] = Date() }
+    }
+
+    private func savePractice() {
+        guard !pendingPractice.isEmpty else { return }
+        SRSStore.shared.recordPractice(pendingPractice)
+        pendingPractice.removeAll()
+    }
 
     override func progressDidChange() {
         if kind == .srs && studyMode == .flashcards { return }
@@ -100,10 +112,12 @@ final class TestSessionViewModel: RecallCardViewModel {
     }
 
     func flushProgress() {
+        savePractice()
         if pendingWords > 0 { saveProgress() }
     }
 
     func finishProgress() {
+        savePractice()
         pendingWords = 0
         Self.clearPersistedProgress(for: kind)
     }
@@ -145,6 +159,7 @@ final class TestSessionViewModel: RecallCardViewModel {
 
     /// Resets all progress and mistake counts, then saves the clean state.
     func resetAllProgress() {
+        savePractice()
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {
             currentIndex        = 0
@@ -249,7 +264,7 @@ final class TestSessionViewModel: RecallCardViewModel {
 
     private func isComplete(_ verse: Verse, mode: StudyMode) -> Bool {
         switch mode {
-        case .flashcards: return shownAnswers.contains(verse.id)
+        case .flashcards: return kind == .srs ? sessionGrades[verse.id] != nil : shownAnswers.contains(verse.id)
         case .submit: return submitResults[verse.id] != nil
         default:
             return titleRevealedCounts[verse.id, default: 0] >= verse.titleWords.count

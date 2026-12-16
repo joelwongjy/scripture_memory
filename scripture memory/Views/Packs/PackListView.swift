@@ -1,4 +1,11 @@
 import SwiftUI
+import TipKit
+
+private struct NewPersonalPackTip: Tip {
+    var title: Text { Text("You can now add OYO packs") }
+    var message: Text? { Text("Tap + and choose New Pack.") }
+    var options: [TipOption] { MaxDisplayCount(1) }
+}
 
 struct PackListView: View {
     @AppStorage(BibleVersion.storageKey) private var bibleVersion: BibleVersion = .niv84
@@ -14,6 +21,7 @@ struct PackListView: View {
     @State private var tileFrames                       = TileFrames()
     @State private var editing:       EditedPack?       = nil
     @State private var deleting:      UserPack?
+    private let addPackTip = NewPersonalPackTip()
     @State private var addingVerse = false
     @State private var importing:     Bool              = false
     @State private var createdPackID: String?           = nil
@@ -58,6 +66,11 @@ struct PackListView: View {
             ScrollViewReader { scroller in
             ScrollView {
                 if searchText.isEmpty {
+                    // Older popovers swallow the first tap on the + button.
+                    if #unavailable(iOS 26) {
+                        TipView(addPackTip)
+                            .padding(.horizontal, AppLayout.screenMargin)
+                    }
                     packGrid
                 } else {
                     let results = VerseSearch.results(for: searchText, in: visiblePacks)
@@ -101,26 +114,13 @@ struct PackListView: View {
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button {
-                        addingVerse = true
-                    } label: {
-                        Label("Add Verse", systemImage: "plus")
-                    }
-                    Button {
-                        editing = EditedPack(packID: nil)
-                    } label: {
-                        Label("New Pack", systemImage: "rectangle.stack.badge.plus")
-                    }
-                    Button {
-                        importing = true
-                    } label: {
-                        Label("Import from Anki", systemImage: "square.and.arrow.down")
-                    }
-                } label: {
-                    Image(systemName: "plus")
+                if #available(iOS 26, *) {
+                    addMenu
+                        .popoverTip(addPackTip, arrowEdge: .top)
+                        .tipBackgroundInteraction(.enabled)
+                } else {
+                    addMenu
                 }
-                .accessibilityLabel("Add Pack or Verse")
             }
         }
         .alert("Delete \(deleting?.name ?? "this pack")?", isPresented: Binding(
@@ -154,6 +154,32 @@ struct PackListView: View {
                 .presentationBackground(item.origin == nil ? AnyShapeStyle(Color(.systemGroupedBackground))
                                                             : AnyShapeStyle(Color.clear))
         }
+    }
+
+    private var addMenu: some View {
+        Menu {
+            Button {
+                addingVerse = true
+            } label: {
+                Label("Add Verse", systemImage: "plus")
+            }
+            Button {
+                editing = EditedPack(packID: nil)
+            } label: {
+                Label("New Pack", systemImage: "rectangle.stack.badge.plus")
+            }
+            Button {
+                importing = true
+            } label: {
+                Label("Import from Anki", systemImage: "square.and.arrow.down")
+            }
+        } label: {
+            Image(systemName: "plus")
+        }
+        .accessibilityLabel("Add Pack or Verse")
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0).onEnded { _ in
+            addPackTip.invalidate(reason: .actionPerformed)
+        })
     }
 
     /// The pack grid, with the favourites collection leading it when the user has

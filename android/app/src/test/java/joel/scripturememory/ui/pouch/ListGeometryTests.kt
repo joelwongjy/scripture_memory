@@ -7,10 +7,11 @@ import org.junit.Test
 
 class ListGeometryTests {
 
-    private fun geometry(count: Int, viewport: Int = 1000) = ListGeometry(
+    private fun geometry(count: Int, viewport: Int = 1000, caption: Int = 0) = ListGeometry(
         sceneWidth = 400,
         cardWidth = 400,
         cardHeight = 240,
+        captionHeight = caption,
         spacing = 16,
         below = 0,
         viewport = viewport,
@@ -18,6 +19,28 @@ class ListGeometryTests {
         layout = PackListLayout(400f, 16f),
         density = 1f,
     )
+
+    @Test
+    fun activityCaptionsChangeRowPitchButNotPaperSizeOrCentre() {
+        val g = geometry(count = 60, caption = 22)
+        assertEquals(240, g.cardHeight)
+        assertEquals(278, g.pitch)
+        assertEquals(136f, g.midY(0), 0f)
+        assertEquals(60 * 278 + 16 - 1000, g.scrollAt(1.0))
+        assertEquals(59, g.cardShown(g.scrollAt(1.0).toFloat(), fallback = 0))
+        assertEquals(500f, g.midY(30), 0f)
+    }
+
+    @Test
+    fun hideScrollControlsWhenThePackOrCurrentCardIsAlreadyInView() {
+        assertEquals(false, geometry(count = 2).canScroll)
+        val g = geometry(count = 60, caption = 22)
+        assertEquals(true, g.canScroll)
+        assertEquals(true, g.isFullyVisible(2, 0.0))
+        assertEquals(false, g.isFullyVisible(3, 0.0))
+        assertEquals(false, g.isFullyVisible(0, g.fraction(17)!!))
+        assertEquals(true, g.isFullyVisible(59, 1.0))
+    }
 
     @Test
     fun testScrubbingSpansTheWholeScroll() {

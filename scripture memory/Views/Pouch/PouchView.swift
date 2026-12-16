@@ -46,7 +46,9 @@ struct PouchView: View {
     @State private var flight: CGFloat
     @State private var practice: TestSession?
     @State private var lastPractised: Verse?
-    @State private var expandedVerse: Verse?
+    @State private var expanded: (verse: Verse, source: CGRect)?
+    @ObservedObject private var reviews = SRSStore.shared
+    @ScaledMetric(relativeTo: .caption) private var activityHeight: CGFloat = 22
     @State private var expansions = 0
     @State private var holdCount = 0
     @State private var undoToastState: UndoToastState?
@@ -108,10 +110,12 @@ struct PouchView: View {
         }
         .background(Color(.systemGroupedBackground).opacity(Double(1 - flight)).ignoresSafeArea())
         .undoToast($undoToastState)
-        .accessibilityHidden(expandedVerse != nil)
+        .allowsHitTesting(expanded == nil)
+        .accessibilityHidden(expanded != nil)
         .overlay {
-            if let verse = expandedVerse {
-                PackRecallView(verse: verse, onReveal: { holdCount += 1 }, onClose: { expandedVerse = nil })
+            if let expanded {
+                PackRecallView(verse: expanded.verse, source: expanded.source,
+                               onReveal: { holdCount += 1 }, onClose: { self.expanded = nil })
             }
         }
         .fullScreenCover(item: $practice, onDismiss: returnToPractisedCard) { session in
@@ -123,7 +127,7 @@ struct PouchView: View {
             if let id = pack.userPackID { PackEditorView(packID: id) }
         }
         .onChange(of: verses.count) { _, count in
-            expandedVerse = nil
+            expanded = nil
             guard count > 0 else { close(.closeButton); return }
             index = min(index, count - 1)
             if let listIndex { self.listIndex = min(listIndex, count - 1) }
@@ -143,10 +147,18 @@ struct PouchView: View {
         let columns = PackListLayout.columns(forWidth: safeSize.width - 2 * AppLayout.screenMargin)
         let hasRail = max(insets.leading, insets.trailing) >= Self.railWidth
 
+        // Resolve pack-wide state outside the scroll-offset updates in scene.
+        let current = currentIndex
+        let hasActivity = verses.contains { verse in
+            reviews.lastPractised[verse.srsKey] != nil || reviews.state(for: verse)?.lastReviewed != nil
+        }
+        let caption = hasActivity ? activityHeight : 0
+
         return VStack(spacing: 0) {
             topBar(columns: columns, showsButtons: !hasRail)
-            GeometryReader { geo in scene(geo, below: insets.bottom) }
-                .overlay { thumb }
+            GeometryReader { geo in
+                scene(geo, below: insets.bottom, current: current, caption: caption)
+            }
         }
         .padding(insets)
         .overlay(alignment: insets.leading > insets.trailing ? .leading : .trailing) {
@@ -159,25 +171,35 @@ struct PouchView: View {
 
     /// The pouch and the cards out of it.
     @ViewBuilder
-    private func scene(_ geo: GeometryProxy, below: CGFloat) -> some View {
+    private func scene(_ geo: GeometryProxy, below: CGFloat, current: Int?, caption: CGFloat) -> some View {
         let layout = PackListLayout(width: geo.size.width - 2 * AppLayout.screenMargin,
                                     spacing: AppLayout.spacing)
-        let listHeight = (layout.cardWidth / PouchMetrics.cardAspect * displayScale).rounded() / displayScale
+        let paperHeight = (layout.cardWidth / PouchMetrics.cardAspect * displayScale).rounded() / displayScale
+        let listHeight = paperHeight + caption
+        let scrollRange = listContentHeight(layout: layout, cardHeight: listHeight, below: 0) - geo.size.height
+        let showJump = current.map { target in
+            guard scrollRange > 0, layout.row(of: index) != layout.row(of: target) else { return false }
+            guard let listFraction else { return true }
+            let top = AppLayout.spacing + CGFloat(layout.row(of: target)) * (listHeight + AppLayout.spacing)
+                - CGFloat(listFraction) * scrollRange
+            return top < 0 || top + paperHeight > geo.size.height
+        } ?? false
 
         ZStack {
             if fanned {
-                fannedList(layout: layout, height: listHeight, viewport: geo.size.height + below,
+                fannedList(layout: layout, height: listHeight, caption: caption, viewport: geo.size.height + below,
                            below: below)
                     .offset(x: swipeOffset)
                     .opacity(listSettled ? 1 : 0)
             }
             if !fanned || !listSettled {
-                pouchAndDeck(geo, below: below, layout: layout, listHeight: listHeight)
+                pouchAndDeck(geo, below: below, layout: layout, listHeight: listHeight, caption: caption)
             }
         }
+        .overlay { if scrollRange > 0 { thumb } }
         .onChange(of: fanned) { _, out in if !out { listSettled = false } }
         .overlay(alignment: .bottomTrailing) {
-            if fanned, let current = currentIndex, layout.row(of: index) != layout.row(of: current) {
+            if fanned, showJump, let current {
                 JumpToCurrentButton(startExpanded: !jumpLabelShown,
                                     onExpandedShown: { jumpLabelShown = true }) {
                     HapticEngine.light()
@@ -190,13 +212,13 @@ struct PouchView: View {
                 .transition(.opacity.animation(.easeOut(duration: 0.2)))
             }
         }
-        .animation(AppMotion.content, value: index == currentIndex)
+        .animation(AppMotion.content, value: showJump)
     }
 
     /// Only drawn on the way in and out; once fanned, the list replaces it.
     @ViewBuilder
     private func pouchAndDeck(_ geo: GeometryProxy, below: CGFloat, layout: PackListLayout,
-                              listHeight: CGFloat) -> some View {
+                              listHeight: CGFloat, caption: CGFloat) -> some View {
         let m = PouchMetrics(fitting: CGSize(width: geo.size.width, height: geo.size.height - 12),
                              widthLimit: layout.pouchWidthLimit)
         let sceneTop = (geo.size.height - 2 * m.halfHeight) / 2
@@ -232,7 +254,7 @@ struct PouchView: View {
                    pocketCenter: CGPoint(x: geo.size.width / 2, y: sceneTop + m.halfHeight + m.cardFrame.midY),
                    listCenter: CGPoint(x: geo.size.width / 2 + layout.centerOffset(ofCard: index),
                                        y: listMidY(of: index, layout: layout, height: listHeight,
-                                                   viewport: geo.size.height + below, below: below)),
+                                                   viewport: geo.size.height + below, below: below) - caption / 2),
                    pocketWidth: m.cardWidth, listWidth: layout.cardWidth,
                    rowPitch: listHeight + AppLayout.spacing,
                    layout: layout, frontCard: index,
@@ -254,44 +276,65 @@ struct PouchView: View {
     }
 
     @ViewBuilder
-    private func listCards(layout: PackListLayout, height: CGFloat) -> some View {
+    private func listCards(layout: PackListLayout, height: CGFloat, caption: CGFloat) -> some View {
         if layout.columns == 1 {
             LazyVStack(spacing: layout.spacing) {
-                listCells(width: layout.cardWidth, height: height)
+                listCells(width: layout.cardWidth, height: height, caption: caption)
             }
             .scrollTargetLayout()
         } else {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(layout.cardWidth), spacing: layout.spacing),
                                      count: layout.columns),
                       spacing: layout.spacing) {
-                listCells(width: layout.cardWidth, height: height)
+                listCells(width: layout.cardWidth, height: height, caption: caption)
             }
             .scrollTargetLayout()
         }
     }
 
-    private func listCells(width: CGFloat, height: CGFloat) -> some View {
+    private func listCells(width: CGFloat, height: CGFloat, caption: CGFloat) -> some View {
         ForEach(verses.indices, id: \.self) { i in
-            Button {
-                expandedVerse = verses[i]
-                expansions += 1
-            } label: {
-                listCard(i, width: width)
-                    .frame(width: width, height: height)
-                    .listCardShadow()
+            let verse = verses[i]
+            let activity = reviews.activityLabel(for: verse)
+            VStack(spacing: 0) {
+                GeometryReader { cell in
+                    Button {
+                        guard expanded == nil else { return }
+                        HapticEngine.light()
+                        expanded = (verse, cell.frame(in: .global))
+                        expansions += 1
+                    } label: {
+                        listCard(i, width: width)
+                            .frame(width: width, height: height - caption)
+                            .listCardShadow()
+                    }
+                    .buttonStyle(CardButtonStyle())
+                    .accessibilityValue(activity ?? "")
+                    .accessibilityHint("Open the reference to test your recall")
+                    .contextMenu { cardMenu(verse) }
+                }
+                .frame(height: height - caption)
+                if let activity {
+                    Text(activity)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(height: caption, alignment: .bottom)
+                        .accessibilityHidden(true)
+                }
             }
-            .buttonStyle(CardButtonStyle())
-            .accessibilityHint("Open the reference to test your recall")
-            .contextMenu { cardMenu(verses[i]) }
+            .frame(width: width, height: height, alignment: .top)
+            .opacity(expanded?.verse.id == verse.id ? 0 : 1)
             .id(i)
         }
     }
 
-    private func fannedList(layout: PackListLayout, height: CGFloat, viewport: CGFloat,
+    private func fannedList(layout: PackListLayout, height: CGFloat, caption: CGFloat, viewport: CGFloat,
                             below: CGFloat) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                listCards(layout: layout, height: height)
+                listCards(layout: layout, height: height, caption: caption)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, AppLayout.spacing)
                     .padding(.bottom, below)
@@ -633,7 +676,8 @@ struct PouchView: View {
 
     /// Where the learning cursor sits in this pack, if it does.
     private var currentIndex: Int? {
-        verses.firstIndex { learning.isCurrent($0) }
+        guard let key = learning.currentKey, !key.isEmpty else { return nil }
+        return verses.firstIndex { $0.srsKey == key }
     }
 
     // MARK: - Actions
@@ -851,70 +895,6 @@ private struct ListScrollTracking: ViewModifier {
 
         } else {
             content
-        }
-    }
-}
-
-private struct PackRecallView: View {
-    let verse: Verse
-    let onReveal: () -> Void
-    let onClose: () -> Void
-
-    @ObservedObject private var reviews = SRSStore.shared
-    @AppStorage("pouch.didReveal.v1") private var didReveal = false
-    @GestureState private var holding = false
-    @State private var accessibleAnswer = false
-
-    private var showing: Bool { holding || accessibleAnswer }
-    private var reference: String { "\(verse.book) \(verse.reference)" }
-
-    var body: some View {
-        GeometryReader { geo in
-            let width = max(1, min(min(geo.size.width, AppLayout.studyColumnWidth) - 2 * AppLayout.screenMargin,
-                                   (geo.size.height - 76) * PouchMetrics.cardAspect))
-            let lastReview = reviews.state(for: verse)?.lastReviewLabel()
-            ZStack {
-                Color(.systemGroupedBackground)
-                    .ignoresSafeArea()
-                    .onTapGesture(perform: onClose)
-                    .accessibilityHidden(true)
-
-                VStack(spacing: 16) {
-                    PackRecallCard(verse: verse, width: width, revealed: showing)
-
-                    Text(didReveal ? (lastReview ?? " ") : "Hold the card to reveal the verse")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.bottom, 20)
-                .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0).updating($holding) { _, held, _ in held = true })
-                .onChange(of: showing) { _, visible in
-                    if visible {
-                        if !didReveal { didReveal = true }
-                        onReveal()
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(showing ? "\(verse.spokenHeading). \(verse.verse)" : reference)
-                .accessibilityValue(lastReview ?? "")
-                .accessibilityHint(showing ? "Hide verse" : "Reveal verse")
-                .accessibilityAction { accessibleAnswer.toggle() }
-            }
-            .overlay(alignment: .topLeading) {
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.medium))
-                        .frame(width: 30, height: 30)
-                }
-                .buttonBorderShape(.circle)
-                .systemGlassButton()
-                .accessibilityLabel("Close reference")
-                .padding(.horizontal, AppLayout.screenMargin)
-                .padding(.top, 8)
-            }
-            .accessibilityAction(.escape, onClose)
         }
     }
 }

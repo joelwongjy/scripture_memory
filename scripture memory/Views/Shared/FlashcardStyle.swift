@@ -5,16 +5,45 @@ import SwiftUI
 extension View {
     /// The printed card: paper stock with near-square corners, a soft shadow,
     /// on light paper unless the Cards setting says otherwise.
-    func flashcardStyle(compact: Bool = false) -> some View {
+    func flashcardStyle() -> some View {
         let shape = RoundedRectangle(cornerRadius: 2, style: .continuous)
         return self
-            .padding(.horizontal, compact ? 16 : AppLayout.cardPadding)
-            .padding(.vertical, compact ? 12 : AppLayout.cardPadding)
+            .padding(AppLayout.cardPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(PaperFace())
             .clipShape(shape)
             .shadow(color: .black.opacity(0.08), radius: 10, x: 0, y: 4)
             .contentShape(shape)
             .paperAppearance()
+    }
+}
+
+/// The footer shared by the two typing surfaces.
+struct StudyCardFooter: View {
+    let label: String?
+    let isCurrent: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let label {
+                Text(label)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 8)
+            if isCurrent {
+                HStack(spacing: 3) {
+                    Image(systemName: "bookmark.fill").font(.system(size: 8, weight: .bold))
+                    Text("Current").font(.system(size: 9, weight: .bold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.accentColor))
+                .accessibilityLabel("Current verse")
+            }
+        }
     }
 }

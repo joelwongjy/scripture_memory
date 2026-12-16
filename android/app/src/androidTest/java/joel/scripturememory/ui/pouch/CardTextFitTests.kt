@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -15,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -23,7 +25,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import joel.scripturememory.model.CardFooter
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseCatalog
 import joel.scripturememory.ui.study.AnswerCard
@@ -94,7 +95,7 @@ class CardTextFitTests {
                 AppTheme {
                     val height = shown.width / AppLayout.cardAspect
                     Box(Modifier.size(shown.width.dp, height.dp).testTag("card")) {
-                        AnswerCard(shown.verse, CardFooter.label(shown.verse), revealed = true, showCardLabel = true)
+                        AnswerCard(shown.verse, revealed = true)
                     }
                 }
             }
@@ -122,25 +123,64 @@ class CardTextFitTests {
         compose.setContent {
             AppTheme {
                 Box(Modifier.size(330.dp, 198.dp).testTag("card")) {
-                    AnswerCard(verse, CardFooter.label(verse), revealed = revealed, showCardLabel = true)
+                    AnswerCard(verse, revealed = revealed)
                 }
             }
         }
 
         fun count(text: String, n: Int) = compose.onAllNodesWithText(text, useUnmergedTree = true).assertCountEquals(n)
         count(reference, 1)
+        count("Tap to reveal", 1)
         count(verse.verse, 0)
         count("4) ${verse.title}", 0)
         compose.runOnIdle { revealed = true }
         count("4) ${verse.title}", 1)
         count("(2-8)", 1)
         count(reference, 2)
+        count("Tap to reveal", 0)
         count(verse.verse, 1)
         count("II. Quiet Time", 1)
         assertTrue(problems().isEmpty())
         compose.runOnIdle { revealed = false }
+        count("Tap to reveal", 1)
         count(verse.verse, 0)
         count(reference, 1)
+    }
+
+    @Test
+    fun flashcardsMatchThePackFaceAcrossDecksAndKeepTheSameSize() {
+        val samples = listOf(
+            cards.first { it.packName == "5 Assurances" },
+            cards.first { it.packName == "TMS 60" },
+            cards.first { it.packName.startsWith("TMS 180") },
+            cards.first { it.isPrintedDEP && it.pinnedVersion != null },
+            Verse(-1, "", "A verse without a title.", "Jude", "1:3", "", version = "NASB95", packName = "OYO"),
+        )
+        var verse by mutableStateOf(samples.first())
+        var reveal by mutableStateOf(false)
+        var inPack by mutableStateOf(false)
+        compose.setContent {
+            AppTheme {
+                Box(Modifier.size(330.dp, 198.dp).testTag("card")) {
+                    if (inPack) PackRecallCard(verse, 330.dp, revealed = true)
+                    else AnswerCard(verse, revealed = reveal)
+                }
+            }
+        }
+        val card = compose.onNodeWithTag("card", useUnmergedTree = true)
+        val bounds = card.fetchSemanticsNode().boundsInRoot
+        for (sample in samples) {
+            compose.runOnIdle { verse = sample; reveal = false; inPack = false }
+            compose.onAllNodesWithText("Tap to reveal", useUnmergedTree = true).assertCountEquals(1)
+            compose.onAllNodesWithText(sample.verse, useUnmergedTree = true).assertCountEquals(0)
+            compose.runOnIdle { reveal = true }
+            compose.onAllNodesWithText(sample.verse, useUnmergedTree = true).assertCountEquals(1)
+            compose.onAllNodes(hasScrollAction(), useUnmergedTree = true).assertCountEquals(0)
+            assertTrue(card.fetchSemanticsNode().boundsInRoot == bounds)
+            val answer = card.captureToImage().asAndroidBitmap()
+            compose.runOnIdle { inPack = true }
+            assertTrue(sample.packName, answer.sameAs(card.captureToImage().asAndroidBitmap()))
+        }
     }
 
     private fun problems(): List<String> {

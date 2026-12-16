@@ -234,29 +234,44 @@ internal fun PouchVerseCard(
 }
 
 @Composable
-internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean) {
+internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean, showTapHint: Boolean = false) {
     val measuredWidth = with(LocalDensity.current) { width.roundToPx().toDp() }
     Box(Modifier.listCardShadow()) {
         PaperAppearance {
             if (revealed) PouchVerseCard(verse, isLearnt = false, width = measuredWidth)
-            else PackReferenceCard(verse, measuredWidth)
+            else PackReferenceCard(verse, measuredWidth, showTapHint)
         }
     }
 }
 
 @Composable
-private fun PackReferenceCard(verse: Verse, width: Dp) {
+private fun PackReferenceCard(verse: Verse, width: Dp, showTapHint: Boolean) {
     val kind = if (verse.isPrintedDEP) CardFontStyle.PrintBody else CardFontStyle.Body
     val size = with(LocalDensity.current) { (width * 0.064f).toSp() }
     Box(Modifier.size(width, width / AppLayout.cardAspect), contentAlignment = Alignment.Center) {
         PaperFace(Modifier.matchParentSize())
-        Text(
-            "${verse.book} ${verse.reference}",
-            Modifier.padding(horizontal = width * 0.07f),
-            style = CardFont.style(kind, size),
-            color = PouchInk.body(AppTheme.isDark),
-            textAlign = TextAlign.Center,
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(width * 0.024f),
+        ) {
+            Text(
+                "${verse.book} ${verse.reference}",
+                Modifier.padding(horizontal = width * 0.07f),
+                style = CardFont.style(kind, size),
+                color = PouchInk.body(AppTheme.isDark),
+                textAlign = TextAlign.Center,
+            )
+            if (showTapHint) {
+                Text(
+                    "Tap to reveal",
+                    style = AppType.footnote.copy(
+                        fontSize = with(LocalDensity.current) { (width * 0.036f).toSp() },
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    color = PouchInk.caption(AppTheme.isDark),
+                )
+            }
+        }
     }
 }
 

@@ -54,13 +54,11 @@ import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.CardSection
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseTranslation
-import joel.scripturememory.ui.components.FavoriteStarButton
-import joel.scripturememory.ui.components.FittedVerseText
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.VerseFit
-import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.theme.AppMotion
+import joel.scripturememory.ui.pouch.PaperAppearance
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.CardFont
@@ -94,13 +92,11 @@ internal fun masked(word: String): String =
 internal val pinnedVersionStyle = AppType.caption2.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
 private val cardLabelStyle = AppType.caption.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
 private val currentBadgeStyle = AppType.caption2.copy(fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
-private val markCompleteStyle = AppType.caption2.copy(fontWeight = FontWeight.Bold)
 
 @Composable
 fun FlashcardView(
     verse: Verse,
     cardLabel: String,
-    isReviewMode: Boolean,
     titleRevealedCount: Int,
     verseRevealedCount: Int,
     activeSection: CardSection,
@@ -108,8 +104,6 @@ fun FlashcardView(
     onSectionTap: ((CardSection) -> Unit)? = null,
     showCardLabel: Boolean = true,
     isCurrentLearning: Boolean = false,
-    onMarkComplete: (() -> Unit)? = null,
-    showsFavoriteToggle: Boolean = false,
 ) {
     PaperAppearance {
         val hardMode = AppDefaults.standard.getBool("hardMode") ?: false
@@ -117,31 +111,24 @@ fun FlashcardView(
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val cardWidth = maxWidth
                 val cardHeight = maxHeight
-                val hasFooter = showCardLabel || isCurrentLearning || showsFavoriteToggle
+                val hasFooter = showCardLabel || isCurrentLearning
                 Column(Modifier.fillMaxSize()) {
-                    if (isReviewMode) {
-                        ReviewContent(
-                            verse = verse,
-                            cardWidth = cardWidth,
-                            cardHeight = cardHeight,
-                            hasFooter = hasFooter,
-                            titleRevealedCount = titleRevealedCount,
-                            verseRevealedCount = verseRevealedCount,
-                            activeSection = activeSection,
-                            hardMode = hardMode,
-                            onSectionTap = onSectionTap,
-                        )
-                    } else {
-                        ReadContent(verse, cardWidth)
-                    }
+                    ReviewContent(
+                        verse = verse,
+                        cardWidth = cardWidth,
+                        cardHeight = cardHeight,
+                        hasFooter = hasFooter,
+                        titleRevealedCount = titleRevealedCount,
+                        verseRevealedCount = verseRevealedCount,
+                        activeSection = activeSection,
+                        hardMode = hardMode,
+                        onSectionTap = onSectionTap,
+                    )
                     if (hasFooter) Spacer(Modifier.height(16.dp))
                     CardFooterRow(
-                        verse = verse,
                         cardLabel = cardLabel,
                         showCardLabel = showCardLabel,
-                        showsFavoriteToggle = showsFavoriteToggle,
                         isCurrentLearning = isCurrentLearning,
-                        onMarkComplete = onMarkComplete,
                     )
                 }
             }
@@ -151,12 +138,9 @@ fun FlashcardView(
 
 @Composable
 internal fun CardFooterRow(
-    verse: Verse,
     cardLabel: String,
     showCardLabel: Boolean,
-    showsFavoriteToggle: Boolean,
     isCurrentLearning: Boolean,
-    onMarkComplete: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
@@ -170,15 +154,12 @@ internal fun CardFooterRow(
                 Text(cardLabel, style = cardLabelStyle, color = colors.secondaryLabel, maxLines = 1)
             }
         }
-        if (showsFavoriteToggle) FavoriteStarButton(verse)
-        if (isCurrentLearning) {
-            if (onMarkComplete != null) MarkCompletePill(onMarkComplete) else CurrentBadge()
-        }
+        if (isCurrentLearning) CurrentBadge()
     }
 }
 
 @Composable
-internal fun CurrentBadge() {
+private fun CurrentBadge() {
     val colors = AppTheme.colors
     Row(
         Modifier
@@ -191,24 +172,6 @@ internal fun CurrentBadge() {
     ) {
         Icon(R.drawable.ic_bookmark_fill, size = 9.dp, tint = colors.onAccent)
         Text("Current", style = currentBadgeStyle, color = colors.onAccent, maxLines = 1)
-    }
-}
-
-@Composable
-private fun MarkCompletePill(onClick: () -> Unit) {
-    val colors = AppTheme.colors
-    Row(
-        Modifier
-            .semantics(mergeDescendants = true) { contentDescription = "Mark current verse as complete" }
-            .pressable(onClick = onClick)
-            .clip(CapsuleShape)
-            .background(colors.green)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(R.drawable.ic_check_circle_fill, size = 12.dp, tint = colors.onAccent)
-        Text("Complete", style = markCompleteStyle, color = colors.onAccent, maxLines = 1)
     }
 }
 
@@ -238,34 +201,6 @@ internal fun CardReference(verse: Verse, size: Float) {
                 color = colors.secondaryLabel,
             )
         }
-    }
-}
-
-@Composable
-private fun ColumnScope.ReadContent(verse: Verse, cardWidth: Dp) {
-    val colors = AppTheme.colors
-    val density = LocalDensity.current
-    val w = cardWidth.value
-    val lineGap = verseLineSpacing(verse.verseWords.size, w)
-    Column(Modifier.weight(1f).fillMaxWidth()) {
-        if (verse.title.isNotEmpty()) {
-            Text(
-                verse.title,
-                style = VerseFit.style(CardFontStyle.Title, scaledTypeSize(15f, 3.5f, w), 0f, density),
-                color = colors.label,
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-        CardReference(verse, scaledTypeSize(14f, 3f, w))
-        Spacer(Modifier.height(6.dp))
-        FittedVerseText(
-            text = verse.verse,
-            lineSpacing = lineGap,
-            minSize = 11f,
-            maxSize = 15f,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            color = colors.label,
-        )
     }
 }
 

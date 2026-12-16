@@ -39,6 +39,7 @@ class TestSessionViewModel(
 
     val isSessionComplete: Boolean
         get() {
+            if (kind == SessionKind.srs && studyMode == StudyMode.flashcards) return verses.isNotEmpty() && allCardsGraded
             if (!isCardComplete) return false
             val mode = studyMode
             return verses.all { verse ->
@@ -62,6 +63,17 @@ class TestSessionViewModel(
         }
 
     private var pendingWords = 0
+    private val pendingPractice = mutableMapOf<String, Date>()
+
+    override fun didAnswer(verse: Verse) {
+        if (kind != SessionKind.srs) pendingPractice[verse.srsKey] = Date.now()
+    }
+
+    private fun savePractice() {
+        if (pendingPractice.isEmpty()) return
+        SRSStore.shared.recordPractice(pendingPractice)
+        pendingPractice.clear()
+    }
 
     override fun progressDidChange() {
         if (kind == SessionKind.srs && studyMode == StudyMode.flashcards) return
@@ -75,10 +87,12 @@ class TestSessionViewModel(
     }
 
     fun flushProgress() {
+        savePractice()
         if (pendingWords > 0) saveProgress()
     }
 
     fun finishProgress() {
+        savePractice()
         pendingWords = 0
         clearPersistedProgress(kind)
     }
@@ -109,6 +123,7 @@ class TestSessionViewModel(
     }
 
     fun resetAllProgress() {
+        savePractice()
         currentIndex = 0
         mistakeCounts = emptyMap()
         titleRevealedCounts = emptyMap()
@@ -186,7 +201,7 @@ class TestSessionViewModel(
     }
 
     private fun isComplete(verse: Verse, mode: StudyMode): Boolean = when (mode) {
-        StudyMode.flashcards -> verse.id in shownAnswers
+        StudyMode.flashcards -> if (kind == SessionKind.srs) verse.id in sessionGrades else verse.id in shownAnswers
         StudyMode.submit -> submitResults[verse.id] != null
         else -> (titleRevealedCounts[verse.id] ?: 0) >= verse.titleWords.size &&
             (verseRevealedCounts[verse.id] ?: 0) >= verse.verseWords.size

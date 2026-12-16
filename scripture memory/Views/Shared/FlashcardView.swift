@@ -3,31 +3,13 @@ import SwiftUI
 struct FlashcardView: View {
     let verse:               Verse
     let cardLabel:           String
-    let isReviewMode:        Bool
     let titleRevealedCount:  Int
     let verseRevealedCount:  Int
     let activeSection:       CardSection
     var onSectionTap:        ((CardSection) -> Void)? = nil
 
-    /// Whether the footer may name the pack the verse came from. Off wherever the
-    /// card is a question — quiz and review both draw from a set the user chose,
-    /// so "TMS 60" under a masked verse narrows the answer before they've recalled
-    /// anything. Spaced repetition keeps it: there the pack is the context you
-    /// need, not a clue.
     var showCardLabel:       Bool = true
-
-    /// Marks this card as the "current stopped verse" (the learning cursor) with a
-    /// small badge — shown wherever the verse appears: study card and test card.
     var isCurrentLearning:   Bool = false
-
-    /// When set (read mode, on the cursor card) the badge becomes a tappable
-    /// "Mark as Complete" button so the current verse can be marked right on the
-    /// card — read mode has no test-completion event to surface it otherwise.
-    var onMarkComplete:      (() -> Void)? = nil
-
-    /// Whether this card offers the star: on in pack study (every Read card, and
-    /// the front card in Review), off in Quiz and daily review.
-    var showsFavoriteToggle: Bool = false
 
     @AppStorage("hardMode") private var hardMode = false
 
@@ -57,91 +39,13 @@ struct FlashcardView: View {
     var body: some View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                if isReviewMode { reviewContent(cardSize: geo.size) } else { readContent(cardSize: geo.size) }
+                reviewContent(cardSize: geo.size)
                 Spacer(minLength: 16)
-                HStack(spacing: 6) {
-                    if showCardLabel {
-                        // Just under the reference line rather than fine print —
-                        // "A-12 · Live the New Life" is how you find the card in the
-                        // booklet, so it has to be readable at a glance.
-                        Text(cardLabel)
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(Color.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    Spacer(minLength: 8)
-                    if showsFavoriteToggle { FavoriteStarButton(verse: verse) }
-                    if isCurrentLearning {
-                        if let onMarkComplete {
-                            markCompleteButton(onMarkComplete)
-                        } else {
-                            currentBadge
-                        }
-                    }
-                }
+                StudyCardFooter(label: showCardLabel ? cardLabel : nil, isCurrent: isCurrentLearning)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .flashcardStyle()
-    }
-
-    /// Green "Mark as Complete" pill — the on-card action for the current verse in
-    /// read mode. Replaces the badge (which it implies) when an action is provided.
-    private func markCompleteButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 11, weight: .bold))
-                Text("Complete")
-                    .font(.system(size: 11, weight: .bold))
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(Color.green))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Mark current verse as complete")
-    }
-
-    /// Small "Current" chip marking the learning-cursor verse on any flashcard —
-    /// a bookmark (distinct from the pin used for the Home spotlight) so it reads
-    /// as "this is where you stopped."
-    private var currentBadge: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "bookmark.fill")
-                .font(.system(size: 8, weight: .bold))
-            Text("Current")
-                .font(.system(size: 9, weight: .bold))
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 7)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(Color.accentColor))
-        .accessibilityLabel("Current verse")
-    }
-
-    // MARK: - Read Mode
-
-    private func readContent(cardSize: CGSize) -> some View {
-        let cardWidth = cardSize.width
-        let lineGap = verseLineSpacing(cardWidth: cardWidth)
-        let titleSize = Self.scaledTypeSize(base: 15, extra: 3.5, cardWidth: cardWidth)
-        let refSize = Self.scaledTypeSize(base: 14, extra: 3.0, cardWidth: cardWidth)
-        return VStack(alignment: .leading, spacing: 0) {
-            if !verse.title.isEmpty {
-                Text(verse.title)
-                    .font(CardFont.font(.title, size: titleSize))
-                Spacer().frame(height: 8)
-            }
-            CardReference(verse: verse, size: refSize)
-            Spacer().frame(height: 6)
-            // Scales the verse down to fit (never truncates) but stays within a
-            // calm reading range — short verses don't balloon to headline size.
-            FittedVerseText(text: verse.verse, lineSpacing: lineGap, minSize: 11, maxSize: 15)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     // MARK: - Review Mode
@@ -322,7 +226,6 @@ struct FlashcardView: View {
     FlashcardView(
         verse: packsNIV84.first!.verses[0],
         cardLabel: "A-1 · TMS 60",
-        isReviewMode: true,
         titleRevealedCount: 0,
         verseRevealedCount: 0,
         activeSection: .verse

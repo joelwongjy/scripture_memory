@@ -123,12 +123,11 @@ struct TestSessionView: View {
                         cardStack
                             .frame(width: cardWidth, height: cardH)
                         if isPeeking, let verse = vm.currentVerse {
-                            AnswerCard(verse: verse, cardLabel: vm.cardLabel(for: verse),
-                                       revealed: true, showCardLabel: showsCardLabel, peeking: true)
-                            .frame(width: cardWidth, height: cardH)
-                            .allowsHitTesting(false)
-                            .transition(.opacity)
-                            .zIndex(100)
+                            AnswerCard(verse: verse, revealed: true)
+                                .frame(width: cardWidth, height: cardH)
+                                .allowsHitTesting(false)
+                                .transition(.opacity)
+                                .zIndex(100)
                         }
                     }
                     .offset(y: pans ? (room - cardHeight) * typingProgress : 0)
@@ -141,7 +140,7 @@ struct TestSessionView: View {
                     .padding(.top, 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     if !showSessionSummary, room >= cardHeight + 44, let verse = vm.currentVerse,
-                       let label = vm.displayState(for: verse).lastReviewLabel() {
+                       let label = SRSStore.shared.activityLabel(for: verse) {
                         Text(label)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -294,8 +293,8 @@ struct TestSessionView: View {
                     .scaleEffect(goingBack ? 1.0 - backwardDragProgress * 0.05 : 1.0)
                     .rotationEffect(goingBack ? .zero : .degrees(Double(dragOffset.width) * 0.03))
                     .zIndex(2)
-                // The swipe gesture ignores vertical drags, so text editing still works.
-                let swipingCard = frontCard.simultaneousGesture(swipeGesture)
+                // In Review a rating advances the queue and Undo goes back.
+                let swipingCard = frontCard.simultaneousGesture(swipeGesture, including: isReview ? .subviews : .all)
                 if studyMode == .submit {
                     // The card is two text inputs here; a card-wide tap would
                     // steal focus from the verse editor.
@@ -347,9 +346,10 @@ struct TestSessionView: View {
             && (interactive || (isDirectNext && !hasResult) || (isDirectPrev && !hasResult))
 
         if studyMode == .flashcards {
-            AnswerCard(verse: verse, cardLabel: vm.cardLabel(for: verse),
-                       revealed: vm.answerIsVisible(verse.id), showCardLabel: showsCardLabel)
+            AnswerCard(verse: verse, revealed: vm.answerIsVisible(verse.id))
                 .accessibilityHidden(!interactive)
+        } else if interactive, studyMode != .submit, vm.isCardComplete {
+            AnswerCard(verse: verse, revealed: true)
         } else if showSubmitSurface {
             SubmitCardView(
                 verse: verse,
@@ -371,7 +371,6 @@ struct TestSessionView: View {
             FlashcardView(
                 verse: verse,
                 cardLabel: vm.cardLabel(for: verse),
-                isReviewMode: true,
                 titleRevealedCount: titleRev,
                 verseRevealedCount: verseRev,
                 activeSection: vm.activeSection,
@@ -461,18 +460,16 @@ struct TestSessionView: View {
                     .transition(.opacity)
             }
             Group {
-                if studyMode == .flashcards, let verse = vm.currentVerse, !vm.answerIsVisible(verse.id) {
+                if isReview, studyMode == .flashcards || vm.isCardComplete, let verse = vm.currentVerse {
+                    gradingButtons(for: verse)
+                } else if studyMode == .flashcards, let verse = vm.currentVerse, !vm.answerIsVisible(verse.id) {
                     Button(action: vm.showAnswer) {
                         Text("Show Answer").font(.headline).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                 } else if vm.isCardComplete {
-                    if isReview, let verse = vm.currentVerse {
-                        gradingButtons(for: verse)
-                    } else {
-                        nextButton
-                    }
+                    nextButton
                 } else if studyMode == .submit {
                     submitControls
                 } else {
@@ -574,11 +571,8 @@ struct TestSessionView: View {
                 // Skip predominantly-vertical drags so TextEditor scroll/selection in submit mode survives.
                 guard abs(value.translation.width) > abs(value.translation.height) else { return }
                 if isCardFlying { commitSwipe() }
-                // Forward-only SRS review: no swipe navigation (advance by grading,
-                // step back via Undo). Quiz keeps free swiping.
-                let swipeNav = sessionKind != .srs
-                let canNext = swipeNav && vm.currentIndex < vm.verses.count - 1
-                let canPrev = swipeNav && vm.currentIndex > 0
+                let canNext = vm.currentIndex < vm.verses.count - 1
+                let canPrev = vm.currentIndex > 0
                 dragOffset = CardSwipeConfig.clampedDragTranslation(
                     value.translation,
                     canGoNext: canNext,
@@ -589,12 +583,11 @@ struct TestSessionView: View {
                 if isCardFlying { commitSwipe() }
                 let isHorizontal = abs(value.translation.width) > abs(value.translation.height)
                 let vx = value.predictedEndTranslation.width
-                let swipeNav = sessionKind != .srs
-                if isHorizontal, swipeNav,
+                if isHorizontal,
                    (dragOffset.width < -CardSwipeConfig.threshold || vx < -CardSwipeConfig.velocityThreshold),
                    vm.currentIndex < vm.verses.count - 1 {
                     swipeForward()
-                } else if isHorizontal, swipeNav,
+                } else if isHorizontal,
                           (dragOffset.width > CardSwipeConfig.threshold || vx > CardSwipeConfig.velocityThreshold),
                           vm.currentIndex > 0 {
                     swipeBackward()

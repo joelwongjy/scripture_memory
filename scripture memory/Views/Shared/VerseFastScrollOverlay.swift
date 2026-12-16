@@ -56,7 +56,7 @@ struct VerseFastScrollOverlay: View {
                height: containerHeight, alignment: .topTrailing)
         .opacity(visible || isDragging ? 1 : 0)
         .animation(AppMotion.control, value: visible)
-        .allowsHitTesting(verseCount >= 2)
+        .allowsHitTesting(visible || isDragging)
         .onAppear { flash() }
         .onChange(of: shownIndex) { _, _ in if isDragging { HapticEngine.light() } else { flash() } }
         .onDisappear { hideTask?.cancel() }

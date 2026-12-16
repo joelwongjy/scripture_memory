@@ -11,6 +11,9 @@ class SRSStore(private val storage: ProgressStorage) {
     var states: Map<String, SRSCardState> by mutableStateOf(emptyMap())
         private set
 
+    var lastPractised: Map<String, Date> by mutableStateOf(emptyMap())
+        private set
+
     var dailyNewByDate: Map<String, Map<String, Int>> by mutableStateOf(emptyMap())
         private set
 
@@ -25,6 +28,19 @@ class SRSStore(private val storage: ProgressStorage) {
     }
 
     fun state(verse: Verse): SRSCardState? = states[verse.srsKey]
+
+    fun activityLabel(verse: Verse): String? {
+        val key = verse.srsKey
+        return SRSCardState.activityLabel(states[key]?.lastReviewed, lastPractised[key])
+    }
+
+    fun recordPractice(dates: Map<String, Date>) {
+        if (dates.isEmpty()) return
+        val updated = lastPractised.toMutableMap()
+        for ((key, date) in dates) updated[key] = maxOf(updated[key] ?: date, date)
+        lastPractised = updated
+        storage.encode(lastPractised, practiceKey)
+    }
 
     fun dueCards(verses: List<Verse>, now: Date = Date.now()): List<Verse> =
         verses.filter { v ->
@@ -139,7 +155,24 @@ class SRSStore(private val storage: ProgressStorage) {
         persist()
     }
 
+    fun removeDeletedCards(ids: Set<String>) {
+        val removed = ids.toMutableSet()
+        for (pack in packsNIV84 + packsNIV11 + UserPackStore.packs) {
+            for (verse in pack.verses) removed.remove(verse.srsKey)
+        }
+        if (removed.any { it in lastPractised }) {
+            lastPractised = lastPractised - removed
+            storage.encode(lastPractised, practiceKey)
+        }
+        if (removed.none { it in states }) return
+        states = states - removed
+        reviewedByDate = reviewedByDate.mapValues { it.value - removed }
+        persist()
+    }
+
     fun resetAll() {
+        lastPractised = emptyMap()
+        storage.encode(lastPractised, practiceKey)
         states = emptyMap()
         dailyNewByDate = emptyMap()
         reviewedByDate = emptyMap()
@@ -176,6 +209,7 @@ class SRSStore(private val storage: ProgressStorage) {
     }
 
     private fun load() {
+        lastPractised = storage.decode<Map<String, Date>>(practiceKey).orEmpty()
         storage.decode<Map<String, SRSCardState>>(statesKey)?.let { states = it }
         storage.decode<Map<String, Map<String, Int>>>(dailyNewKey)?.let { dailyNewByDate = it }
         storage.decode<List<String>>(inactivePacksKey)?.let { inactivePackNames = it.toSet() }
@@ -188,6 +222,7 @@ class SRSStore(private val storage: ProgressStorage) {
 
         const val secondsPerDay = 86_400.0
 
+        private const val practiceKey = "study.lastPractised.v1"
         private const val statesKey = "srs.cardStates.v1"
         private const val dailyNewKey = "srs.dailyNewByDate.v1"
         private const val inactivePacksKey = "srs.inactivePackNames.v1"

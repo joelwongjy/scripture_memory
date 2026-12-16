@@ -167,7 +167,9 @@ final class UserPackStore: ObservableObject {
     }
 
     func deletePack(id: String) {
+        guard let removed = pack(id: id) else { return }
         commit(userPacks.filter { $0.id != id })
+        SRSStore.shared.removeDeletedCards(Set(removed.verses.map(\.id)))
     }
 
     // MARK: - Verses
@@ -184,7 +186,11 @@ final class UserPackStore: ObservableObject {
     }
 
     func deleteVerses(_ ids: Set<String>, in packID: String) {
-        mutate(packID) { $0.verses.removeAll { ids.contains($0.id) } }
+        guard let pack = pack(id: packID) else { return }
+        let removed = ids.intersection(pack.verses.map(\.id))
+        guard !removed.isEmpty else { return }
+        mutate(packID) { $0.verses.removeAll { removed.contains($0.id) } }
+        SRSStore.shared.removeDeletedCards(removed)
     }
 
     func moveVerses(in packID: String, from source: IndexSet, to destination: Int) {

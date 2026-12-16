@@ -261,6 +261,88 @@ class TestSessionViewModelTests {
     }
 
     @Test
+    fun practisingOnlyRecordsTheFirstCheckAndDoesNotReschedule() {
+        setMode(StudyMode.flashcards)
+        val srs = SRSStore.shared
+        val m = session(SessionKind.pack)
+        m.goForward()
+        m.goBackward()
+        m.flushProgress()
+        assertNull(srs.activityLabel(v1))
+        m.toggleAnswer()
+        clock.advance(120.0)
+        m.toggleAnswer()
+        m.toggleAnswer()
+        assertNull(srs.activityLabel(v1))
+        m.finishProgress()
+        assertEquals("Last practised 2 minutes ago", srs.activityLabel(v1))
+        assertNull(srs.state(v1))
+        assertEquals(0, srs.newIntroducedToday())
+        assertEquals(0, srs.reviewedToday())
+        assertNull(srs.activityLabel(v2))
+        assertEquals(srs.lastPractised, SRSStore(ProgressStorage.shared).lastPractised)
+
+        val review = session(SessionKind.srs)
+        review.toggleAnswer()
+        review.flushProgress()
+        assertEquals("Last practised 2 minutes ago", srs.activityLabel(v1))
+        review.grade(SRSGrade.good)
+        assertEquals("Last reviewed just now", srs.activityLabel(v1))
+        review.undoLastGrade()
+        assertEquals("Last practised 2 minutes ago", srs.activityLabel(v1))
+        srs.resetAll()
+        assertNull(SRSStore(ProgressStorage.shared).activityLabel(v1))
+    }
+
+    @Test
+    fun typedPracticeAndScoredQuizRecordAttemptsWithoutChangingTheDueDate() {
+        val srs = SRSStore.shared
+        val scheduled = srs.grade(v1, SRSGrade.easy)
+        clock.advance(60.0)
+        setMode(StudyMode.firstLetter)
+        val m = session(SessionKind.pack)
+        m.processFirstLetterInput("o")
+        m.flushProgress()
+        assertEquals("Last reviewed 1 minute ago", srs.activityLabel(v1))
+        m.processFirstLetterInput("a")
+        m.processFirstLetterInput("b")
+        m.flushProgress()
+        assertEquals("Last practised just now", srs.activityLabel(v1))
+        assertEquals(scheduled, srs.state(v1))
+
+        clock.advance(90.0)
+        setMode(StudyMode.submit)
+        val quiz = session()
+        submit(quiz, "", "")
+        quiz.flushProgress()
+        assertEquals("Last practised 1 minute ago", srs.activityLabel(v1))
+        submit(quiz, "One", "alpha")
+        quiz.resetAllProgress()
+        assertEquals("Last practised just now", srs.activityLabel(v1))
+        assertEquals(scheduled, srs.state(v1))
+    }
+
+    @Test
+    fun flashcardReviewCanGradeFromTheReferenceAndUndoWithoutRevealing() {
+        setMode(StudyMode.flashcards)
+        for (grade in SRSGrade.entries) {
+            val m = session(SessionKind.srs, listOf(v1))
+            m.grade(grade)
+            assertFalse(m.answerIsVisible(v1.id))
+            assertEquals(1, m.completedCount)
+            assertTrue(m.isSessionComplete)
+            assertEquals(mapOf(v1.id to grade), m.sessionGrades)
+            assertNotNull(SRSStore.shared.state(v1))
+
+            assertEquals(0, m.undoLastGrade())
+            assertNull(SRSStore.shared.state(v1))
+            assertFalse(m.answerIsVisible(v1.id))
+            assertFalse(m.isSessionComplete)
+            assertEquals(0, m.completedCount)
+        }
+    }
+
+    @Test
     fun flashcardReviewWaitsForAGradeAndUndoRestoresTheSchedule() {
         setMode(StudyMode.flashcards)
         val m = session(SessionKind.srs)

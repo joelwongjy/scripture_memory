@@ -44,6 +44,7 @@ import joel.scripturememory.model.Verse
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.theme.AppColors
+import joel.scripturememory.ui.pouch.PaperAppearance
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.CardFont
 import joel.scripturememory.ui.theme.CardFontStyle
@@ -68,7 +69,6 @@ fun SubmitCardView(
     modifier: Modifier = Modifier,
     isCurrentLearning: Boolean = false,
     showCardLabel: Boolean = true,
-    showsFavoriteToggle: Boolean = false,
 ) {
     PaperAppearance {
         Box(modifier.fillMaxSize().flashcardStyle()) {
@@ -86,10 +86,8 @@ fun SubmitCardView(
                     }
                 }
                 CardFooterRow(
-                    verse = verse,
                     cardLabel = cardLabel,
                     showCardLabel = showCardLabel,
-                    showsFavoriteToggle = showsFavoriteToggle,
                     isCurrentLearning = isCurrentLearning,
                     modifier = Modifier.padding(top = 6.dp),
                 )

@@ -284,14 +284,15 @@ data class MenuAction(
     val onClick: () -> Unit,
 )
 
-private class BelowAnchor(private val margin: Int) : PopupPositionProvider {
+internal class BelowAnchor(private val margin: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        val x = (anchorBounds.right - popupContentSize.width).coerceIn(margin, windowSize.width - popupContentSize.width - margin)
+        val right = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+        val x = (anchorBounds.right - popupContentSize.width).coerceIn(margin, right)
         val below = anchorBounds.bottom + margin
         val y = if (below + popupContentSize.height <= windowSize.height - margin) below
         else (anchorBounds.top - popupContentSize.height - margin).coerceAtLeast(margin)

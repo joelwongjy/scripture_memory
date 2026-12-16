@@ -167,9 +167,15 @@ struct PastedVerse: Equatable {
         }
         t = t.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
-        if t.count >= 2, t.first == "\"", t.last == "\"", t.dropFirst().dropLast().contains("\"") == false {
-            t = String(t.dropFirst().dropLast())
-        } else if t.filter({ $0 == "\"" }).count == 1, t.first == "\"" || t.last == "\"" {
+        // A copied passage can wrap a quotation, e.g. “It is written: “…””.
+        // Keep the inner quote, and leave separate passages of dialogue alone.
+        let quotes = t.filter { $0 == "\"" }.count
+        if quotes > 0, quotes.isMultiple(of: 2), t.first == "\"", t.last == "\"" {
+            let inner = t.dropFirst().dropLast()
+            if let first = inner.firstIndex(of: "\""), first != inner.startIndex,
+               !inner[inner.index(before: first)].isWhitespace, inner.last != "\"" { return t }
+            t = inner.trimmingCharacters(in: .whitespaces)
+        } else if quotes == 1, t.first == "\"" || t.last == "\"" {
             t = t.replacingOccurrences(of: "\"", with: "").trimmingCharacters(in: .whitespaces)
         }
         return t

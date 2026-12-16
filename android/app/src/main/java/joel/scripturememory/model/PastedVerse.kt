@@ -197,9 +197,13 @@ data class PastedVerse(
                 t = t.replace(verseMarks, "")
             }
             t = t.replace(runsOfSpace, " ").trimmingWhitespaces()
-            if (t.length >= 2 && t.first() == '"' && t.last() == '"' && '"' !in t.substring(1, t.length - 1)) {
-                t = t.substring(1, t.length - 1)
-            } else if (t.count { it == '"' } == 1 && (t.first() == '"' || t.last() == '"')) {
+            val quotes = t.count { it == '"' }
+            if (quotes > 0 && quotes % 2 == 0 && t.first() == '"' && t.last() == '"') {
+                val inner = t.substring(1, t.length - 1)
+                val first = inner.indexOf('"')
+                if (first > 0 && !inner[first - 1].isWhitespace() && !inner.endsWith('"')) return t
+                t = inner.trimmingWhitespaces()
+            } else if (quotes == 1 && (t.first() == '"' || t.last() == '"')) {
                 t = t.replace("\"", "").trimmingWhitespaces()
             }
             return t

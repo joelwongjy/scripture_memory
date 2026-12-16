@@ -1,8 +1,14 @@
 package joel.scripturememory.ui.packs
 
+import androidx.compose.foundation.BasicTooltipBox
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.rememberBasicTooltipState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,7 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -40,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
+import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.FavoritesStore
 import joel.scripturememory.model.LearningStore
@@ -53,6 +62,11 @@ import joel.scripturememory.system.Analytics
 import joel.scripturememory.R
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AppMenu
+import joel.scripturememory.ui.components.BelowAnchor
+import joel.scripturememory.ui.components.Icon
+import joel.scripturememory.ui.components.PanelShape
+import joel.scripturememory.ui.components.groupedPanel
+import joel.scripturememory.ui.components.softShadow
 import joel.scripturememory.ui.components.ChromeIconButton
 import joel.scripturememory.ui.components.ChromeTextButton
 import joel.scripturememory.ui.components.MenuAction
@@ -85,6 +99,46 @@ private class TileFrames {
 
 internal fun adaptiveColumns(width: Dp, minimum: Dp, spacing: Dp): Int =
     max(1, floor((width + spacing) / (minimum + spacing)).toInt())
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AddPackButton(onClick: () -> Unit) {
+    val seenKey = "packs.oyoTipSeen.v1"
+    val initial = remember { AppDefaults.standard.getBool(seenKey) != true }
+    val tip = rememberBasicTooltipState(initialIsVisible = initial, isPersistent = true)
+    val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    BasicTooltipBox(
+        positionProvider = remember(gap) { BelowAnchor(gap) },
+        state = tip,
+        focusable = false,
+        enableUserInput = false,
+        tooltip = {
+            LaunchedEffect(Unit) { AppDefaults.standard.putBool(seenKey, true) }
+            val colors = AppTheme.colors
+            Row(
+                Modifier.widthIn(max = 304.dp).softShadow(PanelShape).groupedPanel().padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f, fill = false).padding(vertical = 14.dp)) {
+                    Text("You can now add OYO packs", style = AppType.headline, color = colors.label)
+                    Text("Tap + and choose New Pack.", style = AppType.subheadline, color = colors.secondaryLabel)
+                }
+                Box(
+                    Modifier.size(48.dp).semantics { contentDescription = "Dismiss OYO tip" }
+                        .pressable { tip.dismiss() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(R.drawable.ic_x, size = 16.dp, tint = colors.secondaryLabel)
+                }
+            }
+        },
+    ) {
+        ChromeIconButton(R.drawable.ic_plus, "Add Pack or Verse", iconSize = 16.dp) {
+            tip.dismiss()
+            onClick()
+        }
+    }
+}
 
 @Composable
 fun PackListScreen() {
@@ -250,7 +304,7 @@ fun PackListScreen() {
                     onClick = { showOrganizer = true },
                 )
                 Box {
-                    ChromeIconButton(R.drawable.ic_plus, "Add Pack or Verse", iconSize = 16.dp, onClick = { showsAddMenu = true })
+                    AddPackButton { showsAddMenu = true }
                     if (showsAddMenu) {
                         AppMenu(
                             actions = listOf(

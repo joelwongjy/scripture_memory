@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct VerseEditorView: View {
     let packID: String?
@@ -19,6 +20,8 @@ struct VerseEditorView: View {
     @State private var selectedID: String?
     @State private var pastedText: String?
     @State private var pasteFailed = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var clipboardRevision = 0
     @State private var confirmDelete = false
     @State private var confirmDiscard = false
     @State private var addedToast: UndoToastState?
@@ -88,11 +91,11 @@ struct VerseEditorView: View {
                     detailsSection
                     verseSection
                     Section {
-                        TextField("Title", text: $title, prompt: Text("Title, like Christ the Center"), axis: .vertical)
-                            .lineLimit(1...3)
+                        TextField("Title", text: $title, prompt: Text("Title, like Christ the Center"))
                             .focused($focus, equals: .title)
                             .textInputAutocapitalization(.words)
                             .submitLabel(.done)
+                            .onSubmit { focus = nil }
                     } footer: {
                         Text("Optional. Shown on the front of the card.")
                     }
@@ -238,11 +241,28 @@ struct VerseEditorView: View {
                 .buttonStyle(.bordered)
                 .disabled(bibleAppURL == nil)
                 .accessibilityLabel(reference.map { "Find \($0.display) in the Bible app" } ?? "Find in the Bible app")
-                PasteButton(payloadType: String.self) { strings in
-                    guard let first = strings.first else { return }
-                    Task { @MainActor in applyPaste(PastedVerse.parse(first)) }
+                PasteButton(supportedContentTypes: [.text, .rtf, .html]) { providers in
+                    guard let item = providers.first else { return }
+                    // A Bible app may provide rich text without a plain string.
+                    if item.canLoadObject(ofClass: NSString.self) {
+                        item.loadObject(ofClass: NSString.self) { value, _ in
+                            let text = value as? String ?? ""
+                            Task { @MainActor in applyPaste(PastedVerse.parse(text)) }
+                        }
+                    } else {
+                        item.loadObject(ofClass: NSAttributedString.self) { value, _ in
+                            let text = (value as? NSAttributedString)?.string ?? ""
+                            Task { @MainActor in applyPaste(PastedVerse.parse(text)) }
+                        }
+                    }
                 }
                 .labelStyle(.titleAndIcon)
+                // Recheck the available types when returning from Open in Bible.
+                // The system reads the contents only when the user taps Paste.
+                .id(clipboardRevision)
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { clipboardRevision += 1 }
+                }
             }
             .buttonBorderShape(.capsule)
             .controlSize(.regular)
@@ -274,6 +294,7 @@ struct VerseEditorView: View {
         }
         ToolbarItem(placement: .confirmationAction) {
             Button(editing == nil ? "Add" : "Save", action: save)
+                .tint(.blue)
                 .disabled(!canSave)
         }
     }

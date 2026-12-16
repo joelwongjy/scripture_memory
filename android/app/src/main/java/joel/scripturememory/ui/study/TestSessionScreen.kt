@@ -80,6 +80,7 @@ import joel.scripturememory.model.CardSwipeConfig
 import joel.scripturememory.model.Date
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.SRSGrade
+import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.StudyWindow
 import joel.scripturememory.model.TestSession
@@ -364,8 +365,7 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
                     if (showsPosition) PositionLabel(state, Modifier.align(Alignment.TopEnd))
                 }
                 if (!state.showSessionSummary && room >= cardHeight + 44.dp) {
-                    val card = vm.currentVerse?.let { vm.displayState(it) }
-                    val label = remember(card?.key, card?.lastReviewed) { card?.lastReviewLabel() }
+                    val label = vm.currentVerse?.let(SRSStore.shared::activityLabel)
                     if (label != null) {
                         Text(
                             label,
@@ -405,10 +405,7 @@ private fun PeekLayer(state: TestSessionState, width: Dp, height: Dp) {
         exit = fadeOut(AppMotion.control()),
     ) {
         if (verse != null) {
-            AnswerCard(
-                verse, state.vm.cardLabel(verse), revealed = true, showCardLabel = state.showsCardLabel,
-                modifier = Modifier.size(width, height), peeking = true,
-            )
+            AnswerCard(verse, revealed = true, modifier = Modifier.size(width, height))
         }
     }
 }
@@ -429,8 +426,8 @@ private fun Modifier.cardGestures(state: TestSessionState): Modifier = pointerIn
     val dpPerPx = 1f / density
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        val tracker = VelocityTracker()
-        tracker.addPointerInputChange(down)
+        val tracker = if (state.isReview) null else VelocityTracker()
+        tracker?.addPointerInputChange(down)
         var dragging = false
         var wandered = false
         var taken = false
@@ -439,7 +436,7 @@ private fun Modifier.cardGestures(state: TestSessionState): Modifier = pointerIn
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
             val translation = (change.position - down.position) * dpPerPx
             if (!change.pressed) {
-                if (dragging) {
+                if (dragging && tracker != null) {
                     val velocity = tracker.calculateVelocity()
                     state.dragEnded(translation, Offset(velocity.x, velocity.y) * dpPerPx)
                 } else if (!wandered && !taken && !change.isConsumed) {
@@ -448,11 +445,11 @@ private fun Modifier.cardGestures(state: TestSessionState): Modifier = pointerIn
                 }
                 break
             }
-            tracker.addPointerInputChange(change)
+            tracker?.addPointerInputChange(change)
             if (change.isConsumed && !dragging) taken = true
             val moved = change.position - down.position
             if (abs(moved.x) > slop || abs(moved.y) > slop) wandered = true
-            if (!dragging && !taken && abs(moved.x) > slop && abs(moved.x) > abs(moved.y)) dragging = true
+            if (tracker != null && !dragging && !taken && abs(moved.x) > slop && abs(moved.x) > abs(moved.y)) dragging = true
             if (dragging) {
                 change.consume()
                 state.drag(translation)
@@ -541,7 +538,7 @@ private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, int
     if (studyMode == StudyMode.flashcards) {
         val visible = vm.answerIsVisible(verse.id)
         AnswerCard(
-            verse, vm.cardLabel(verse), revealed = visible, showCardLabel = state.showsCardLabel,
+            verse, revealed = visible,
             modifier = if (interactive) Modifier.semantics(mergeDescendants = true) {
                 onClick(if (visible) "Hide answer" else "Show answer") {
                     vm.toggleAnswer()
@@ -549,6 +546,8 @@ private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, int
                 }
             } else Modifier.clearAndSetSemantics {},
         )
+    } else if (interactive && studyMode != StudyMode.submit && vm.isCardComplete) {
+        AnswerCard(verse, revealed = true)
     } else if (showSubmitSurface) {
         SubmitCardView(
             verse = verse,
@@ -570,7 +569,6 @@ private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, int
         FlashcardView(
             verse = verse,
             cardLabel = vm.cardLabel(verse),
-            isReviewMode = true,
             titleRevealedCount = if (forceMasked) 0 else vm.revealedCount(verse.id, CardSection.title),
             verseRevealedCount = if (forceMasked) 0 else vm.revealedCount(verse.id, CardSection.verse),
             activeSection = vm.activeSection,
@@ -647,6 +645,7 @@ private fun bandFor(state: TestSessionState): Band {
     val vm = state.vm
     val verse = vm.currentVerse
     val kind = when {
+        state.isReview && state.studyMode == StudyMode.flashcards -> BandKind.Grading
         state.studyMode == StudyMode.flashcards && (verse == null || !vm.answerIsVisible(verse.id)) -> BandKind.ShowAnswer
         vm.isCardComplete -> if (state.isReview) BandKind.Grading else BandKind.Next
         state.studyMode != StudyMode.submit -> BandKind.Recall

@@ -47,10 +47,12 @@ class RecallCardViewModel: ObservableObject {
     }
 
     func showAnswer() {
-        guard studyMode == .flashcards, let id = currentVerse?.id else { return }
+        guard studyMode == .flashcards, let verse = currentVerse else { return }
+        let id = verse.id
         if hiddenAnswerID != nil { hiddenAnswerID = nil }
         guard !shownAnswers.contains(id) else { return }
         shownAnswers.insert(id)
+        didAnswer(verse)
         progressDidChange()
     }
 
@@ -61,6 +63,8 @@ class RecallCardViewModel: ObservableObject {
 
     /// Called after any change to progress that's worth keeping. No-op here.
     func progressDidChange() {}
+
+    func didAnswer(_ verse: Verse) {}
 
     func wordRevealed(first: Bool, last: Bool) { progressDidChange() }
 
@@ -185,6 +189,7 @@ class RecallCardViewModel: ObservableObject {
         withAnimation(AppMotion.content) {
             submitResults[verse.id] = result
         }
+        didAnswer(verse)
         StreakStore.shared.recordToday()   // submitting a verse counts toward the streak
         titleInput = ""
         verseInput = ""
@@ -334,6 +339,7 @@ class RecallCardViewModel: ObservableObject {
         if newCount >= sectionWords.count {
             switchSectionIfNeeded(verse: verse)
             if isCardComplete {
+                didAnswer(verse)
                 StreakStore.shared.recordToday()   // finishing a verse counts toward the streak
             }
         }

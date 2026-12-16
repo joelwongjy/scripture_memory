@@ -117,6 +117,31 @@ class UserPackStoreTests {
     }
 
     @Test
+    fun deletingCardsForgetsOnlyTheirOwnHistoryEvenWithIdenticalReferences() {
+        val original = packsNIV84.first().verses.first()
+        val a = UserVerse(UserVerse.newID(), "", "Text", original.book, original.reference)
+        val b = a.copy(id = UserVerse.newID())
+        val pack = packs.createPack("Test", UserPack.colors.first(), listOf(a, b))
+        val srs = SRSStore.shared
+        val cards = pack.pack.verses + original
+        for (card in cards) srs.grade(card, SRSGrade.good, alreadyKnew = true)
+        srs.recordPractice(cards.associate { it.srsKey to Date.now() })
+
+        packs.deleteVerses(setOf(a.id, original.srsKey), pack.id)
+        assertNull(srs.states[a.id])
+        assertNull(srs.lastPractised[a.id])
+        assertTrue(b.id in srs.states && b.id in srs.lastPractised)
+        assertTrue(original.srsKey in srs.states && original.srsKey in srs.lastPractised)
+        assertTrue(srs.reviewedByDate.values.none { a.id in it })
+
+        packs.deletePack(pack.id)
+        val reloaded = SRSStore(ProgressStorage.shared)
+        assertEquals(setOf(original.srsKey), reloaded.states.keys)
+        assertEquals(setOf(original.srsKey), reloaded.lastPractised.keys)
+        assertTrue(reloaded.reviewedByDate.values.none { b.id in it })
+    }
+
+    @Test
     fun movesVersesLikeSwiftUIOnMove() {
         val pack = packs.createPack("Order", UserPack.colors[0], listOf("a", "b", "c", "d").map {
             UserVerse(it, "", it, "John", "1:1")

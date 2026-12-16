@@ -35,22 +35,25 @@ data class SRSCardState(
     // Keep imported schedules without a review log when unmarking a verse.
     val importedWithoutReviewDate: Boolean? = null,
 ) {
-    fun lastReviewLabel(now: Date = Date.now()): String? {
-        val elapsed = now.timeIntervalSince(lastReviewed ?: return null)
-        if (elapsed < 0) return null
-        if (elapsed < 60) return "Last reviewed just now"
-        val (seconds, unit) = when {
-            elapsed < 3600 -> 60 to "minute"
-            elapsed < 86_400 -> 3600 to "hour"
-            else -> 86_400 to "day"
-        }
-        val count = (elapsed / seconds).toInt()
-        return "Last reviewed $count $unit" + (if (count == 1) "" else "s") + " ago"
-    }
-
     val isUngraded: Boolean get() = lastReviewed == null && importedWithoutReviewDate != true
 
     companion object {
+        fun activityLabel(reviewed: Date?, practised: Date?, now: Date = Date.now()): String? {
+            val review = reviewed?.takeIf { it <= now }
+            val practice = practised?.takeIf { it <= now }
+            val latest = listOfNotNull(review, practice).maxOrNull() ?: return null
+            val action = if (latest == review) "Last reviewed" else "Last practised"
+            val elapsed = now.timeIntervalSince(latest)
+            if (elapsed < 60) return "$action just now"
+            val (seconds, unit) = when {
+                elapsed < 3600 -> 60 to "minute"
+                elapsed < 86_400 -> 3600 to "hour"
+                else -> 86_400 to "day"
+            }
+            val count = (elapsed / seconds).toInt()
+            return "$action $count $unit" + (if (count == 1) "" else "s") + " ago"
+        }
+
         fun newCard(key: String, now: Date): SRSCardState = SRSCardState(
             key = key,
             phase = SRSPhase.learning,
@@ -96,6 +99,22 @@ data class SRSConfig(
     val knownCardInterval: Double = 3.0,
 ) {
     companion object {
+        fun activityLabel(reviewed: Date?, practised: Date?, now: Date = Date.now()): String? {
+            val review = reviewed?.takeIf { it <= now }
+            val practice = practised?.takeIf { it <= now }
+            val latest = listOfNotNull(review, practice).maxOrNull() ?: return null
+            val action = if (latest == review) "Last reviewed" else "Last practised"
+            val elapsed = now.timeIntervalSince(latest)
+            if (elapsed < 60) return "$action just now"
+            val (seconds, unit) = when {
+                elapsed < 3600 -> 60 to "minute"
+                elapsed < 86_400 -> 3600 to "hour"
+                else -> 86_400 to "day"
+            }
+            val count = (elapsed / seconds).toInt()
+            return "$action $count $unit" + (if (count == 1) "" else "s") + " ago"
+        }
+
         val default = SRSConfig()
     }
 }

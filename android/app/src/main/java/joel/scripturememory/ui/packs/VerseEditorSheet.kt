@@ -466,11 +466,11 @@ fun VerseEditorSheet(
                             onValueChange = { title = it },
                             modifier = Modifier.semantics { contentDescription = "Title" },
                             placeholder = "Title, like Christ the Center",
-                            singleLine = false,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Words,
                                 imeAction = ImeAction.Done,
                             ),
+                            keyboardActions = KeyboardActions(onDone = { keyboard.close() }),
                         )
                     }
 

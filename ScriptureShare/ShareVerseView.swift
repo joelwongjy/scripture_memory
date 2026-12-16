@@ -99,6 +99,7 @@ struct ShareVerseView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add", action: add)
+                        .tint(.blue)
                         .disabled(reference == nil || trimmedText.isEmpty)
                 }
             }

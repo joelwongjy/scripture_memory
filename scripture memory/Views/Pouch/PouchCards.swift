@@ -216,24 +216,33 @@ struct PouchVerseCard<Accessory: View>: View {
     }
 }
 
-/// Use the same printed face when checking a pack and studying DEP Flashcards.
+/// Packs uses hold-to-check. Study sessions use a tap on the same card.
 struct PackRecallCard: View {
     let verse: Verse
     let width: CGFloat
     let revealed: Bool
+    var showTapHint = false
 
     var body: some View {
-        Group {
+        // Keep the gesture target alive when the face changes during a hold.
+        ZStack {
             if revealed {
                 PouchVerseCard(verse: verse, isLearnt: false, width: width) { EmptyView() }
             } else {
-                Text("\(verse.book) \(verse.reference)")
-                    .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
-                    .foregroundStyle(PouchInk.body)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, width * 0.07)
-                    .frame(width: width, height: width / PouchMetrics.cardAspect)
-                    .background(PaperFace())
+                VStack(spacing: width * 0.024) {
+                    Text("\(verse.book) \(verse.reference)")
+                        .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
+                        .foregroundStyle(PouchInk.body)
+                    if showTapHint {
+                        Text("Tap to reveal")
+                            .font(.system(size: width * 0.036, weight: .medium))
+                            .foregroundStyle(PouchInk.caption)
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, width * 0.07)
+                .frame(width: width, height: width / PouchMetrics.cardAspect)
+                .background(PaperFace())
             }
         }
         .paperAppearance()

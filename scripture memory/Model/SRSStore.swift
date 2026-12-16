@@ -30,11 +30,14 @@ final class SRSStore: ObservableObject {
 
     private let storage: ProgressStorage
 
+    // A practice date is independent of the schedule. Unrated verses stay new.
+    @Published private(set) var lastPractised: [String: Date] = [:]
+    private static let practiceKey = "study.lastPractised.v1"
     private static let statesKey        = "srs.cardStates.v1"
     private static let dailyNewKey      = "srs.dailyNewByDate.v1"
     private static let inactivePacksKey = "srs.inactivePackNames.v1"
     private static let reviewedKey      = "srs.reviewedByDate.v1"
-    private static let allKeys = [statesKey, dailyNewKey, inactivePacksKey, reviewedKey]
+    private static let allKeys = [practiceKey, statesKey, dailyNewKey, inactivePacksKey, reviewedKey]
 
     private init(storage: ProgressStorage) {
         self.storage = storage
@@ -60,6 +63,17 @@ final class SRSStore: ObservableObject {
     // MARK: - Public Queries
 
     func state(for verse: Verse) -> SRSCardState? { states[verse.srsKey] }
+
+    func activityLabel(for verse: Verse) -> String? {
+        let key = verse.srsKey
+        return SRSCardState.activityLabel(reviewed: states[key]?.lastReviewed, practised: lastPractised[key])
+    }
+
+    func recordPractice(_ dates: [String: Date]) {
+        guard !dates.isEmpty else { return }
+        lastPractised.merge(dates, uniquingKeysWith: max)
+        storage.encode(lastPractised, forKey: Self.practiceKey)
+    }
 
     /// Cards among `verses` that are due now (or earlier).
     func dueCards(in verses: [Verse], now: Date = Date()) -> [Verse] {
@@ -225,9 +239,26 @@ final class SRSStore: ObservableObject {
         persist()
     }
 
+    /// Only forget the deleted personal IDs. A reference can belong to several cards.
+    func removeDeletedCards(_ ids: Set<String>) {
+        var removed = ids.subtracting(Self.bundledKeys)
+        for pack in UserPackStore.packs { removed.subtract(pack.verses.map(\.srsKey)) }
+        guard !removed.isEmpty else { return }
+        if removed.contains(where: { lastPractised[$0] != nil }) {
+            lastPractised = lastPractised.filter { !removed.contains($0.key) }
+            storage.encode(lastPractised, forKey: Self.practiceKey)
+        }
+        guard removed.contains(where: { states[$0] != nil }) else { return }
+        states = states.filter { !removed.contains($0.key) }
+        reviewedByDate = reviewedByDate.mapValues { $0.subtracting(removed) }
+        persist()
+    }
+
     /// Wipe all SRS state.
     /// Inactive-pack choices are preserved — they're a UI preference, not progress.
     func resetAll() {
+        lastPractised = [:]
+        storage.encode(lastPractised, forKey: Self.practiceKey)
         states = [:]
         dailyNewByDate = [:]
         reviewedByDate = [:]
@@ -279,6 +310,7 @@ final class SRSStore: ObservableObject {
     }
 
     private func load() {
+        lastPractised = storage.decode([String: Date].self, forKey: Self.practiceKey) ?? [:]
         var merged = storage.decode([String: SRSCardState].self, forKey: Self.statesKey) ?? [:]
         for (key, state) in OwnPackFile.shared.document?.states ?? [:] { merged[key] = state }
         states = merged

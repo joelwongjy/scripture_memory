@@ -195,7 +195,7 @@ struct SettingsView: View {
                     SRSStore.shared.resetAll()
                 }
             } message: {
-                Text("Every card’s review schedule will be cleared. This can’t be undone.")
+                Text("This clears the review schedule and last practice date for every card. This can’t be undone.")
             }
 
             Section {

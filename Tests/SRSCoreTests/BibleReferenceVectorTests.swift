@@ -206,12 +206,35 @@ final class BibleReferenceVectorTests: XCTestCase {
             let graded = updateSRS(state: imported, grade: .good, now: now)
             XCTAssertEqual(graded.lastReviewed, now)
             XCTAssertNil(graded.importedWithoutReviewDate)
-            XCTAssertNil(imported.lastReviewLabel(now: now))
-            XCTAssertEqual(graded.lastReviewLabel(now: now), "Last reviewed just now")
-            XCTAssertEqual(graded.lastReviewLabel(now: now.addingTimeInterval(60)), "Last reviewed 1 minute ago")
-            XCTAssertEqual(graded.lastReviewLabel(now: now.addingTimeInterval(10_800)), "Last reviewed 3 hours ago")
-            XCTAssertEqual(graded.lastReviewLabel(now: now.addingTimeInterval(12 * 86_400)), "Last reviewed 12 days ago")
+            XCTAssertNil(SRSCardState.activityLabel(reviewed: imported.lastReviewed, practised: nil, now: now))
+            XCTAssertEqual(SRSCardState.activityLabel(reviewed: graded.lastReviewed, practised: nil, now: now), "Last reviewed just now")
+            XCTAssertEqual(SRSCardState.activityLabel(reviewed: graded.lastReviewed, practised: nil, now: now.addingTimeInterval(60)), "Last reviewed 1 minute ago")
+            XCTAssertEqual(SRSCardState.activityLabel(reviewed: graded.lastReviewed, practised: nil, now: now.addingTimeInterval(10_800)), "Last reviewed 3 hours ago")
+            XCTAssertEqual(SRSCardState.activityLabel(reviewed: graded.lastReviewed, practised: nil, now: now.addingTimeInterval(12 * 86_400)), "Last reviewed 12 days ago")
         }
+    }
+
+    func testMostRecentPracticeOrReviewWins() {
+        let now = Date()
+        let past = now.addingTimeInterval(-120)
+        let future = now.addingTimeInterval(10)
+        XCTAssertNil(SRSCardState.activityLabel(reviewed: nil, practised: nil, now: now))
+        XCTAssertNil(SRSCardState.activityLabel(reviewed: future, practised: nil, now: now))
+        XCTAssertEqual(SRSCardState.activityLabel(reviewed: nil, practised: past, now: now), "Last practised 2 minutes ago")
+        XCTAssertEqual(SRSCardState.activityLabel(reviewed: future, practised: past, now: now), "Last practised 2 minutes ago")
+        XCTAssertEqual(SRSCardState.activityLabel(reviewed: past, practised: now, now: now), "Last practised just now")
+        XCTAssertEqual(SRSCardState.activityLabel(reviewed: now, practised: past, now: now), "Last reviewed just now")
+        XCTAssertEqual(SRSCardState.activityLabel(reviewed: now, practised: now, now: now), "Last reviewed just now")
+    }
+
+    func testBibleShareRemovesOnlyTheQuotationAroundTheWholeVerse() {
+        let parsed = PastedVerse.share(in: "“For it is written: “The righteous will live by faith.””\nRomans 1:17 NIV")
+        XCTAssertEqual(parsed?.text, #"For it is written: "The righteous will live by faith.""#)
+        XCTAssertEqual(parsed?.reference?.display, "Romans 1:17")
+        XCTAssertEqual(parsed?.version, "NIV")
+        XCTAssertEqual(PastedVerse.parse("“He said, “Go,” and left.”").text, #"He said, "Go," and left."#)
+        XCTAssertEqual(PastedVerse.parse("“Go,” he said, “in peace.”").text, #""Go," he said, "in peace.""#)
+        XCTAssertEqual(PastedVerse.parse("He said, “Go.”").text, #"He said, "Go.""#)
     }
 
     func testAnkiPlanReadsVersionFieldsAndReferencesWithVersions() {

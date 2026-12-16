@@ -41,11 +41,13 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
     }
 
     fun showAnswer() {
-        val id = currentVerse?.id ?: return
+        val verse = currentVerse ?: return
+        val id = verse.id
         if (studyMode != StudyMode.flashcards) return
         hiddenAnswerID = null
         if (id in shownAnswers) return
         shownAnswers = shownAnswers + id
+        didAnswer(verse)
         progressDidChange()
     }
 
@@ -60,6 +62,8 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
     }
 
     open fun progressDidChange() {}
+
+    protected open fun didAnswer(verse: Verse) {}
 
     protected open fun wordRevealed(first: Boolean, last: Boolean) = progressDidChange()
 
@@ -163,6 +167,7 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
             verseDiffs = DiffEngine.buildDiffs(typedVerse, verse.verseWords),
         )
         submitResults = submitResults + (verse.id to result)
+        didAnswer(verse)
         StreakStore.shared.recordToday()
         titleInput = ""
         verseInput = ""
@@ -275,6 +280,7 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
         if (newCount >= sectionWords.size) {
             switchSectionIfNeeded(verse)
             if (isCardComplete) {
+                didAnswer(verse)
                 StreakStore.shared.recordToday()
             }
         }

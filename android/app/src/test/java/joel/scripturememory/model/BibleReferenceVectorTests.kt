@@ -28,6 +28,17 @@ class BibleReferenceVectorTests {
     private fun JsonObject.optional(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 
     @Test
+    fun bibleShareRemovesOnlyTheQuotationAroundTheWholeVerse() {
+        val parsed = PastedVerse.share("“For it is written: “The righteous will live by faith.””\nRomans 1:17 NIV")
+        assertEquals("For it is written: \"The righteous will live by faith.\"", parsed?.text)
+        assertEquals("Romans 1:17", parsed?.reference?.display)
+        assertEquals("NIV", parsed?.version)
+        assertEquals("He said, \"Go,\" and left.", PastedVerse.parse("“He said, “Go,” and left.”").text)
+        assertEquals("\"Go,\" he said, \"in peace.\"", PastedVerse.parse("“Go,” he said, “in peace.”").text)
+        assertEquals("He said, \"Go.\"", PastedVerse.parse("He said, “Go.”").text)
+    }
+
+    @Test
     fun testVectors() {
         for (case in vectors.cases("references")) {
             val input = case.getValue("input").jsonPrimitive.content
@@ -123,11 +134,11 @@ class BibleReferenceVectorTests {
         val graded = updateSRS(imported, SRSGrade.good, now)
         assertEquals(now, graded.lastReviewed)
         assertNull(graded.importedWithoutReviewDate)
-        assertNull(imported.lastReviewLabel(now))
-        assertEquals("Last reviewed just now", graded.lastReviewLabel(now))
-        assertEquals("Last reviewed 1 minute ago", graded.lastReviewLabel(now.addingTimeInterval(60.0)))
-        assertEquals("Last reviewed 3 hours ago", graded.lastReviewLabel(now.addingTimeInterval(10_800.0)))
-        assertEquals("Last reviewed 12 days ago", graded.lastReviewLabel(now.addingTimeInterval(12 * 86_400.0)))
+        assertNull(SRSCardState.activityLabel(imported.lastReviewed, null, now))
+        assertEquals("Last reviewed just now", SRSCardState.activityLabel(graded.lastReviewed, null, now))
+        assertEquals("Last reviewed 1 minute ago", SRSCardState.activityLabel(graded.lastReviewed, null, now.addingTimeInterval(60.0)))
+        assertEquals("Last reviewed 3 hours ago", SRSCardState.activityLabel(graded.lastReviewed, null, now.addingTimeInterval(10_800.0)))
+        assertEquals("Last reviewed 12 days ago", SRSCardState.activityLabel(graded.lastReviewed, null, now.addingTimeInterval(12 * 86_400.0)))
     }
 
     @Test
