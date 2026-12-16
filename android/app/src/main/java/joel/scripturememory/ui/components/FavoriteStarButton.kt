@@ -37,7 +37,7 @@ fun FavoriteStarButton(
     Box(
         modifier
             .size(44.dp)
-            .semantics { contentDescription = if (isFavorite) "Remove from favourites" else "Add to favourites" }
+            .semantics { contentDescription = if (isFavorite) "Remove from favourites" else "Favourite" }
             .pressable(enabled = enabled, pressedScale = 0.86f) {
                 HapticEngine.light()
                 Analytics.log(AnalyticsEvent.StarChanged(!isFavorite, VerseActionSource.card))

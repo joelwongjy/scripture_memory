@@ -79,8 +79,10 @@ final class DiffEngineTests: XCTestCase {
         XCTAssertTrue(SubmitResult(titleDiffs: ok, verseDiffs: ok).isAllCorrect)
         XCTAssertFalse(SubmitResult(titleDiffs: ok, verseDiffs: bad).isAllCorrect)
         XCTAssertFalse(SubmitResult(titleDiffs: bad, verseDiffs: ok).isAllCorrect)
-        // An empty section is never "all correct".
-        XCTAssertFalse(SubmitResult(titleDiffs: [], verseDiffs: ok).isAllCorrect)
+        XCTAssertTrue(SubmitResult(titleDiffs: [], verseDiffs: ok).isAllCorrect)
+        let unanswered = DiffEngine.buildDiffs(typed: [], target: ["Title"])
+        XCTAssertFalse(SubmitResult(titleDiffs: unanswered, verseDiffs: ok).isAllCorrect)
+        XCTAssertFalse(SubmitResult(titleDiffs: [], verseDiffs: []).isAllCorrect)
         XCTAssertFalse(SubmitResult(titleDiffs: ok, verseDiffs: []).isAllCorrect)
     }
 

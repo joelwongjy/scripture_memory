@@ -11,7 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.ui.components.GroupedSection
@@ -127,9 +127,9 @@ private fun LicenseRow(license: License) {
 @Composable
 private fun LicenseScreen(license: License) {
     val navigator = LocalNavigator.current
-    val context = LocalContext.current
-    val text = remember(license.text) {
-        context.resources.openRawResource(license.text).bufferedReader().use { it.readText() }
+    val resources = LocalResources.current
+    val text = remember(license.text, resources) {
+        resources.openRawResource(license.text).bufferedReader().use { it.readText() }
     }
     InlineScreen(license.name, onBack = navigator::pop) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

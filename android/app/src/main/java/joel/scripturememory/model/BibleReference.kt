@@ -106,8 +106,6 @@ object BibleBooks {
         return byKey[k]
     }
 
-    fun bookForUsfm(usfm: String): BibleBook? = all.firstOrNull { it.usfm == usfm.uppercase() }
-
     fun nearest(text: String, limit: Int = 3): List<BibleBook> {
         val k = key(text)
         if (k.isEmpty()) return emptyList()

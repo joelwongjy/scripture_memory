@@ -77,6 +77,10 @@ struct TestSessionView: View {
 
     private var positionLabel: String { "Card \(vm.currentIndex + 1) of \(vm.verses.count)" }
 
+    private var firstSubmitField: SubmitField {
+        vm.currentVerse?.titleWords.isEmpty == true ? .verse : .title
+    }
+
     private var isEditing: Bool { isInputFocused || submitFocus != nil }
 
     private var isLastCard: Bool { vm.currentIndex >= vm.verses.count - 1 }
@@ -105,25 +109,23 @@ struct TestSessionView: View {
             // Full width on a phone; a centred column on a wide window.
             let columnWidth = min(geo.size.width, AppLayout.studyColumnWidth)
             let cardWidth   = columnWidth - 2 * AppLayout.screenMargin
-            let cardHeight  = cardWidth / AppLayout.cardAspect
+            let cardHeight = max(cardWidth / AppLayout.cardAspect, studyMode == .flashcards ? 280 : 0)
             let isShort     = geo.size.height < AppLayout.shortStudyHeight
 
+            // Reserve the same card footprint when the keyboard gives way to the result.
+            let compactResult = geo.size.height < cardHeight + 280
             VStack(spacing: 0) {
                 GeometryReader { area in
                     let room  = max(72, area.size.height - 12)
-                    let pans  = isShort && room < cardHeight
+                    let pans  = studyMode != .flashcards && isShort && room < cardHeight
                     let cardH = pans ? cardHeight : min(cardHeight, room)
                     ZStack {
                         cardStack
                             .frame(width: cardWidth, height: cardH)
                         if isPeeking, let verse = vm.currentVerse {
-                            PeekOverlayCard(
-                                verse: verse,
-                                cardLabel: vm.cardLabel(for: verse),
-                                width: cardWidth,
-                                height: cardH,
-                                showCardLabel: showsCardLabel
-                            )
+                            AnswerCard(verse: verse, cardLabel: vm.cardLabel(for: verse),
+                                       revealed: true, showCardLabel: showsCardLabel, peeking: true)
+                            .frame(width: cardWidth, height: cardH)
                             .allowsHitTesting(false)
                             .transition(.opacity)
                             .zIndex(100)
@@ -139,6 +141,7 @@ struct TestSessionView: View {
                     .padding(.top, 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
+                .frame(height: showSessionSummary && !compactResult ? cardHeight + 12 : nil)
 
                 // Review is forward-only (you advance by rating; Undo goes back),
                 // so only Quiz gets the scrubber.
@@ -148,10 +151,10 @@ struct TestSessionView: View {
                         .padding(.bottom, 6)
                 }
 
-                bottomControls(isShort: isShort)
+                bottomControls(isShort: isShort, compactResult: compactResult)
             }
             .frame(width: columnWidth)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color(.systemGroupedBackground))
         .onGeometryChange(for: Bool.self) {
@@ -160,9 +163,17 @@ struct TestSessionView: View {
         .undoToast($undoToastState)
         .speechErrorAlert(speech)
         .onAppear(perform: logStart)
-        .onDisappear { logEnd(finished: false) }
+        .onDisappear {
+            vm.flushProgress()
+            logEnd(finished: showSessionSummary)
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { activeTime.resume() } else { activeTime.pause() }
+            if phase == .active {
+                activeTime.resume()
+            } else {
+                activeTime.pause()
+                vm.flushProgress()
+            }
         }
         .onChange(of: vm.currentIndex) { _, _ in
             if let verse = vm.currentVerse { onCardShown?(verse) }
@@ -172,7 +183,7 @@ struct TestSessionView: View {
             if isScrubbing {
                 // A programmatic move keeps the keyboard as it was; just point
                 // Entire Verse's focus at the new card's title.
-                if submitFocus != nil { submitFocus = .title }
+                if submitFocus != nil { submitFocus = firstSubmitField }
             } else {
                 refocusIfNeeded()
             }
@@ -216,7 +227,7 @@ struct TestSessionView: View {
         ToolbarItem(placement: .topBarLeading) {
             Button("Close", systemImage: "xmark") {
                 if speech.isListening { speech.stopListening() }
-                dismiss()
+                if showSessionSummary { finishSession() } else { dismiss() }
             }
         }
         if isReview {
@@ -231,10 +242,12 @@ struct TestSessionView: View {
                 VStack(spacing: 1) {
                     Text(sessionTitle)
                         .font(.headline)
-                    Text(positionLabel)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                    if vm.verses.count > 1 {
+                        Text(positionLabel)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
                 }
                 .lineLimit(1)
                 .accessibilityElement(children: .combine)
@@ -278,6 +291,8 @@ struct TestSessionView: View {
                     // The card is two text inputs here; a card-wide tap would
                     // steal focus from the verse editor.
                     swipingCard
+                } else if studyMode == .flashcards {
+                    swipingCard.onTapGesture { vm.showAnswer() }
                 } else {
                     swipingCard
                         // Tap anywhere on the card to bring the keyboard back.
@@ -319,7 +334,11 @@ struct TestSessionView: View {
         let showSubmitSurface = studyMode == .submit
             && (interactive || (isDirectNext && !hasResult) || (isDirectPrev && !hasResult))
 
-        if showSubmitSurface {
+        if studyMode == .flashcards {
+            AnswerCard(verse: verse, cardLabel: vm.cardLabel(for: verse),
+                       revealed: vm.shownAnswers.contains(verse.id), showCardLabel: showsCardLabel)
+                .accessibilityHidden(!interactive)
+        } else if showSubmitSurface {
             SubmitCardView(
                 verse: verse,
                 cardLabel: vm.cardLabel(for: verse),
@@ -381,10 +400,10 @@ struct TestSessionView: View {
         isReview ? vm.allCardsGraded : vm.isSessionComplete
     }
 
-    private func bottomControls(isShort: Bool) -> some View {
+    private func bottomControls(isShort: Bool, compactResult: Bool) -> some View {
         VStack(spacing: 12) {
             if showSessionSummary {
-                SessionCompletePanel(vm: vm, studyMode: studyMode, onDone: finishSession)
+                SessionCompletePanel(vm: vm, studyMode: studyMode, compact: compactResult, onRetry: retrySession, onDone: finishSession)
             } else {
                 cardControlBand
             }
@@ -402,7 +421,9 @@ struct TestSessionView: View {
                 .transition(.scale.combined(with: .opacity))
             }
 
-            if !showSessionSummary, !isReview, vm.completedCount == vm.verses.count {
+            // A submission with errors can finish without a perfect score.
+            if studyMode == .submit, !isReview, !showSessionSummary, vm.isCardAnswered,
+               vm.verses.allSatisfy({ vm.submitResults[$0.id] != nil }) {
                 Button(action: finishSession) {
                     Text("End Session").font(.headline).frame(maxWidth: .infinity)
                 }
@@ -417,14 +438,13 @@ struct TestSessionView: View {
         .animation(AppMotion.content, value: vm.isCardComplete)
         .animation(AppMotion.content, value: vm.isCardAnswered)
         .animation(AppMotion.content, value: vm.isSessionComplete)
-        .animation(AppMotion.content, value: vm.completedCount)
     }
 
     /// The current card's controls. Hold-to-peek sits on the leading edge until
     /// the card is answered.
     private var cardControlBand: some View {
         HStack(alignment: .center, spacing: StudyControlMetrics.rowSpacing) {
-            if !vm.isCardAnswered {
+            if studyMode != .flashcards, !vm.isCardAnswered {
                 PeekHoldButton(isPeeking: $isPeeking)
                     .transition(.opacity)
             }
@@ -435,6 +455,12 @@ struct TestSessionView: View {
                     } else {
                         nextButton
                     }
+                } else if studyMode == .flashcards {
+                    Button(action: vm.showAnswer) {
+                        Text("Show Answer").font(.headline).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                 } else if studyMode == .submit {
                     submitControls
                 } else {
@@ -623,8 +649,14 @@ struct TestSessionView: View {
         }
     }
 
+    private func retrySession() {
+        let staysOnFirstCard = vm.currentIndex == 0
+        vm.resetAllProgress()
+        if staysOnFirstCard { refocusIfNeeded() }
+    }
+
     private func refocusIfNeeded() {
-        guard !vm.isCardComplete else { return }
+        guard studyMode != .flashcards, !vm.isCardComplete else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { focusInput() }
     }
 
@@ -632,7 +664,8 @@ struct TestSessionView: View {
     /// Finishing a card unmounts the input, and focusing a field that's still
     /// animating in gets dropped; retrying costs nothing when the first attempt lands.
     private func focusInput(retriesLeft: Int = 4) {
-        studyMode == .submit ? (submitFocus = .title) : (isInputFocused = true)
+        guard studyMode != .flashcards, !vm.isCardComplete else { return }
+        studyMode == .submit ? (submitFocus = firstSubmitField) : (isInputFocused = true)
         guard retriesLeft > 0 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             guard !vm.isCardComplete else { return }
@@ -645,7 +678,7 @@ struct TestSessionView: View {
         if speech.isListening {
             speech.stopListening()
         } else {
-            speechTarget = submitFocus ?? .title
+            speechTarget = submitFocus ?? firstSubmitField
             // The recognizer restarts its transcript from empty, so the matched
             // word count starts over with it.
             vm.resetDictation()
@@ -659,7 +692,7 @@ struct TestSessionView: View {
     /// Clears saved progress and closes the session.
     private func finishSession() {
         logEnd(finished: true)
-        TestSessionViewModel.clearPersistedProgress(for: sessionKind)
+        vm.finishProgress()
         onSessionEnded?()
         dismiss()
     }
@@ -670,7 +703,7 @@ struct TestSessionView: View {
         if isLastCard {
             if let onRoundEnded {
                 logEnd(finished: true)
-                TestSessionViewModel.clearPersistedProgress(for: sessionKind)
+                vm.finishProgress()
                 onRoundEnded(vm.verses.compactMap { vm.sessionGrades[$0.id] }, missedCards())
             } else {
                 finishSession()
@@ -701,13 +734,13 @@ struct TestSessionView: View {
     }
 
     private func logStart() {
-        guard !loggedStart else { return }
+        guard !loggedStart, Analytics.isEnabled else { return }
         loggedStart = true
         activeTime = ActiveTimer()
         Analytics.log(.screenViewed(isReview ? .dailyReview : sessionKind == .pack ? .practice : .quizSession))
         var start = StudySessionStart(kind: analyticsKind, cards: vm.verses.count,
                                       studyMode: studyMode.rawValue,
-                                      hardMode: UserDefaults.standard.bool(forKey: "hardMode"))
+                                      hardMode: studyMode.usesWordBlanks && UserDefaults.standard.bool(forKey: "hardMode"))
         if isReview {
             start.reviewedToday = SRSStore.shared.reviewedToday()
             for verse in vm.verses {
@@ -727,7 +760,7 @@ struct TestSessionView: View {
     }
 
     private func logEnd(finished: Bool) {
-        guard loggedStart, !loggedEnd else { return }
+        guard loggedStart, !loggedEnd, Analytics.isEnabled else { return }
         loggedEnd = true
         let grades = vm.verses.compactMap { vm.sessionGrades[$0.id] }
         var summary = StudySessionSummary(kind: analyticsKind, finished: finished,
@@ -740,9 +773,12 @@ struct TestSessionView: View {
         summary.easy  = grades.filter { $0 == .easy }.count
         summary.peeks = vm.peekedVerseIds.count
         summary.undos = undoCount
-        summary.mistakes = -vm.sessionScore
         summary.usedVoice = usedVoice
-        if studyMode != .submit { summary.misses = vm.misses }
+        if studyMode == .submit {
+            summary.mistakes = -vm.sessionScore
+        } else if studyMode.usesWordBlanks {
+            summary.misses = vm.misses
+        }
         Analytics.log(.sessionEnded(summary))
     }
 

@@ -5,6 +5,9 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -20,12 +23,14 @@ object VerseCatalog {
     )
 
     const val currentSchema = 4
+    const val bundledThrough = 45
 
     private const val cacheFilename = "verseCatalog.json"
 
     private var openAsset: ((String) -> InputStream)? = null
     private var cacheFile: File? = null
     private var client: CatalogClient? = null
+    private var lastAttempt: TimeMark? = null
     private var cachedDocumentLoaded = false
     private var cachedDocumentValue: Document? = null
 
@@ -44,6 +49,7 @@ object VerseCatalog {
         cachedDocumentLoaded = false
         cachedDocumentValue = null
         downloadedVersion = null
+        lastAttempt = null
     }
 
     fun packs(edition: String, bundledFile: String): List<Pack> {
@@ -99,7 +105,7 @@ object VerseCatalog {
             file.delete()
             return null
         }
-        if (document.schema != currentSchema) {
+        if (document.schema != currentSchema || document.catalogVersion <= bundledThrough) {
             file.delete()
             return null
         }
@@ -110,11 +116,16 @@ object VerseCatalog {
         get() = downloadedVersion ?: cachedDocument()?.catalogVersion ?: 0
 
     suspend fun refreshIfNeeded() {
-        val client = synchronized(this) { client } ?: return
+        val client = synchronized(this) {
+            val current = client ?: return
+            if (lastAttempt?.let { it.elapsedNow() < 5.minutes } == true) return
+            lastAttempt = TimeSource.Monotonic.markNow()
+            current
+        }
         withContext(Dispatchers.IO) {
             try {
                 val remoteVersion = client.catalogVersion() ?: return@withContext
-                if (remoteVersion == installedVersion) return@withContext
+                if (remoteVersion <= bundledThrough || remoteVersion == installedVersion) return@withContext
                 val document = client.fetchCatalog(remoteVersion)
                 if (!isComplete(document)) return@withContext
                 val file = cacheFile ?: return@withContext

@@ -4,31 +4,37 @@ struct VerseLookupResult: Equatable {
     let text: String
     let title: String
     let pack: String
-}
-
-extension VerseTranslation {
-
-    static func bundledPacks(for code: String) -> [Pack]? {
-        switch code.uppercased() {
-        case niv:   return packsNIV11
-        case niv84: return packsNIV84
-        default:    return nil
-        }
-    }
+    let translation: String
 }
 
 enum VerseLookup {
-
-    static func bundled(_ reference: BibleReference, translation: String) -> VerseLookupResult? {
-        guard let packs = VerseTranslation.bundledPacks(for: translation) else { return nil }
-        let wanted = SRSKey.normalizedReference(reference.reference)
-        for pack in packs {
-            for verse in pack.verses where verse.pinnedVersion == nil {
-                guard SRSKey.normalizedReference(verse.reference) == wanted,
-                      BibleBooks.book(named: verse.book) == reference.book else { continue }
-                return VerseLookupResult(text: verse.verse, title: verse.title, pack: pack.name)
+    private static let index: [String: [String: VerseLookupResult]] = {
+        var results: [String: [String: VerseLookupResult]] = [:]
+        for (packs, edition) in [(packsNIV84, VerseTranslation.niv84), (packsNIV11, VerseTranslation.niv)] {
+            for pack in packs {
+                for verse in pack.verses {
+                    guard let book = BibleBooks.book(named: verse.book) else { continue }
+                    let key = book.usfm + "|" + SRSKey.normalizedReference(verse.reference)
+                    let code = verse.pinnedVersion ?? edition
+                    guard results[key]?[code] == nil else { continue }
+                    results[key, default: [:]][code] = VerseLookupResult(
+                        text: verse.verse, title: verse.title, pack: pack.name, translation: code)
+                }
             }
         }
-        return nil
+        return results
+    }()
+
+    private static func entries(_ reference: BibleReference) -> [String: VerseLookupResult]? {
+        index[reference.book.usfm + "|" + SRSKey.normalizedReference(reference.reference)]
+    }
+
+    static func bundled(_ reference: BibleReference, translation: String) -> VerseLookupResult? {
+        entries(reference)?[translation.uppercased()]
+    }
+
+    static func alternative(_ reference: BibleReference, translation: String) -> VerseLookupResult? {
+        guard let options = entries(reference), options[translation] == nil else { return nil }
+        return VerseTranslation.choices.lazy.compactMap { options[$0] }.first
     }
 }

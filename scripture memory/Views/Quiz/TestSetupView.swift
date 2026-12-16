@@ -96,8 +96,14 @@ struct TestSetupView: View {
                 }
             }
 
-            Section("Quick Pick") {
+            Section {
                 shortcutRows
+            } header: {
+                Text("Quick Pick")
+            } footer: {
+                if selectedVerseIds.isEmpty {
+                    Text("Tap a circle to select a whole pack, or tap its name to choose individual verses.")
+                }
             }
 
             ForEach(packSeries, id: \.title) { series in
@@ -337,7 +343,7 @@ struct TestSetupView: View {
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) { upToHereButton(verse) }
         .dragSelectRow(id: verse.id, in: dragFrames)
-        .accessibilityLabel("\(verse.title), \(verse.book) \(verse.reference)")
+        .accessibilityLabel("\(verse.spokenHeading)")
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
@@ -386,7 +392,7 @@ struct TestSetupView: View {
                 .minimumTapTarget(visibleSize: 30)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Select all verses up to \(verse.title)")
+        .accessibilityLabel("Select all verses up to \(verse.spokenHeading)")
     }
 
     /// Applies a two-finger drag to whichever verse row is under the finger. The
@@ -418,8 +424,10 @@ struct TestSetupView: View {
 
     private var bottomBarContent: some View {
         VStack(spacing: 12) {
-            QuizCountPicker(count: $quizCount, maximum: selectedCount)
-            PrimaryActionButton(title: "Start") {
+            if selectedCount > 1 {
+                QuizCountPicker(count: $quizCount, maximum: selectedCount)
+            }
+            PrimaryActionButton(title: selectedCount == 1 ? "Quiz 1 Verse" : "Start") {
                 if savedSession != nil { showOverwriteAlert = true }
                 else                   { launchNewSession() }
             }

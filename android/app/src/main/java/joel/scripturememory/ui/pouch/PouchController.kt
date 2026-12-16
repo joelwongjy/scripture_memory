@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.geometry.Rect
 import joel.scripturememory.model.ActiveTimer
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.PackCloseMethod
@@ -115,13 +114,8 @@ internal class PouchController(
     var fanned by mutableStateOf(reduce)
     var listSettled by mutableStateOf(false)
     var closing by mutableStateOf(false)
-    var lifted by mutableStateOf<LiftedCard?>(null)
-    val liftAmount = Animatable(0f)
-    val liftedAngle = Animatable(0f)
-    val liftedDragX = Animatable(0f)
-    val liftedDragY = Animatable(0f)
     var columns by mutableIntStateOf(1)
-    private var flipCount = 0
+    private var holdCount = 0
     var listScrolled = false
     var closeCenterY by mutableStateOf<Float?>(null)
     var listState: LazyListState? = null
@@ -191,69 +185,15 @@ internal class PouchController(
         }
     }
 
-    private fun cardMotion(): AnimationSpec<Float> = AppMotion.repeated()
-
-    fun liftCard(i: Int, source: Rect) {
-        if (lifted != null) return
+    fun heldVerse() {
+        holdCount++
         HapticEngine.light()
-        flipCount += 1
-        lifted = LiftedCard(i, source)
-        scope.launch { liftAmount.animateTo(1f, cardMotion()) }
-        scope.launch { liftedAngle.animateTo(180f, cardMotion()) }
-    }
-
-    fun flipLiftedCard() {
-        HapticEngine.light()
-        val to = if (liftedAngle.targetValue > 90f) 0f else 180f
-        scope.launch { liftedAngle.animateTo(to, cardMotion()) }
-    }
-
-    fun followCardSwipe(x: Float, y: Float) {
-        scope.launch {
-            liftedDragX.snapTo(x)
-            liftedDragY.snapTo(y)
-        }
-    }
-
-    fun releaseCardSwipe(putBack: Boolean, speed: Float) {
-        if (putBack) {
-            putCardBack(AppMotion.release(withMomentum = speed > 0f), speed)
-            return
-        }
-        val settle = AppMotion.settle<Float>()
-        scope.launch { liftedDragX.animateTo(0f, settle, -liftedDragX.value * speed) }
-        scope.launch { liftedDragY.animateTo(0f, settle, -liftedDragY.value * speed) }
-    }
-
-    fun putCardBack() = putCardBack(cardMotion(), 0f)
-
-    private fun putCardBack(motion: AnimationSpec<Float>, speed: Float) {
-        if (lifted == null || liftAmount.targetValue != 1f) return
-        scope.launch {
-            listOf(
-                launch { liftAmount.animateTo(0f, motion, -speed) },
-                launch { liftedAngle.animateTo(0f, motion, -liftedAngle.value * speed) },
-                launch { liftedDragX.animateTo(0f, motion, -liftedDragX.value * speed) },
-                launch { liftedDragY.animateTo(0f, motion, -liftedDragY.value * speed) },
-            ).forEach { it.join() }
-            lifted = null
-        }
-    }
-
-    fun dropLiftedCard() {
-        lifted = null
-        scope.launch {
-            liftAmount.snapTo(0f)
-            liftedAngle.snapTo(0f)
-            liftedDragX.snapTo(0f)
-            liftedDragY.snapTo(0f)
-        }
     }
 
     fun close(how: PackCloseMethod) {
         if (closing) return
         closing = true
-        Analytics.log(AnalyticsEvent.PackClosed(how, openTime.elapsed(), flipCount))
+        Analytics.log(AnalyticsEvent.PackClosed(how, openTime.elapsed(), holdCount))
         if (AppMotion.reduceMotion || !animatesPouch) {
             HapticEngine.light()
             onClosed()

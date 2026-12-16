@@ -103,6 +103,9 @@ internal class TestSessionState(
 
     val positionLabel: String get() = "Card ${vm.currentIndex + 1} of ${vm.verses.size}"
 
+    private val firstSubmitField: SubmitField
+        get() = if (vm.currentVerse?.titleWords?.isEmpty() == true) SubmitField.verse else SubmitField.title
+
     val isEditing: Boolean get() = isInputFocused || submitFocus != null
 
     val isLastCard: Boolean get() = vm.currentIndex >= vm.verses.size - 1
@@ -130,7 +133,7 @@ internal class TestSessionState(
     fun close() {
         if (speech.isListening) speech.stopListening()
         dropFocus()
-        closeScreen()
+        if (showSessionSummary) finishSession() else closeScreen()
     }
 
     fun indexChanged() {
@@ -138,7 +141,7 @@ internal class TestSessionState(
         vm.resetDictation()
         if (speech.isListening) speech.stopListening()
         if (isScrubbing) {
-            if (submitFocus != null) focusSubmit(SubmitField.title)
+            if (submitFocus != null) focusSubmit(firstSubmitField)
         } else {
             refocusIfNeeded()
         }
@@ -167,7 +170,7 @@ internal class TestSessionState(
         if (speech.isListening) {
             speech.stopListening()
         } else {
-            speechTarget = submitFocus ?: SubmitField.title
+            speechTarget = submitFocus ?: firstSubmitField
             vm.resetDictation()
             speech.startListening()
             usedVoice = true
@@ -328,8 +331,14 @@ internal class TestSessionState(
         }
     }
 
+    fun retrySession() {
+        val staysOnFirstCard = vm.currentIndex == 0
+        vm.resetAllProgress()
+        if (staysOnFirstCard) refocusIfNeeded()
+    }
+
     private fun refocusIfNeeded() {
-        if (vm.isCardComplete) return
+        if (studyMode == StudyMode.flashcards || vm.isCardComplete) return
         scope.launch {
             delay(refocusDelayMillis)
             focusInput()
@@ -347,8 +356,9 @@ internal class TestSessionState(
     }
 
     fun focusInput(retriesLeft: Int = 4) {
+        if (studyMode == StudyMode.flashcards || vm.isCardComplete) return
         val submits = studyMode == StudyMode.submit
-        if (submits) focusSubmit(SubmitField.title) else request(inputFocus)
+        if (submits) focusSubmit(firstSubmitField) else request(inputFocus)
         if (retriesLeft <= 0) return
         scope.launch {
             delay(focusRetryMillis)
@@ -360,7 +370,7 @@ internal class TestSessionState(
 
     fun finishSession() {
         logEnd(finished = true)
-        TestSessionViewModel.clearPersistedProgress(session.kind)
+        vm.finishProgress()
         onSessionEnded()
         closeScreen()
     }
@@ -371,7 +381,7 @@ internal class TestSessionState(
             val roundEnded = onRoundEnded
             if (roundEnded != null) {
                 logEnd(finished = true)
-                TestSessionViewModel.clearPersistedProgress(session.kind)
+                vm.finishProgress()
                 roundEnded(vm.verses.mapNotNull { vm.sessionGrades[it.id] }, missedCards())
             } else {
                 finishSession()
@@ -404,7 +414,7 @@ internal class TestSessionState(
         }
 
     fun logStart() {
-        if (loggedStart) return
+        if (loggedStart || !Analytics.isEnabled) return
         loggedStart = true
         activeTime = ActiveTimer()
         val screen = when {
@@ -432,7 +442,7 @@ internal class TestSessionState(
                     kind = analyticsKind,
                     cards = vm.verses.size,
                     studyMode = studyMode.rawValue,
-                    hardMode = AppDefaults.standard.getBool("hardMode") ?: false,
+                    hardMode = studyMode.usesWordBlanks && AppDefaults.standard.getBool("hardMode") == true,
                     newCards = newCards,
                     learningCards = learningCards,
                     dueCards = dueCards,
@@ -446,7 +456,7 @@ internal class TestSessionState(
     }
 
     fun logEnd(finished: Boolean) {
-        if (!loggedStart || loggedEnd) return
+        if (!loggedStart || loggedEnd || !Analytics.isEnabled) return
         loggedEnd = true
         val grades = vm.verses.mapNotNull { vm.sessionGrades[it.id] }
         Analytics.log(
@@ -463,9 +473,9 @@ internal class TestSessionState(
                     easy = grades.count { it == SRSGrade.easy },
                     peeks = vm.peekedVerseIds.size,
                     undos = undoCount,
-                    mistakes = -vm.sessionScore,
+                    mistakes = if (studyMode == StudyMode.submit) -vm.sessionScore else null,
                     usedVoice = usedVoice,
-                    misses = if (studyMode == StudyMode.submit) null else vm.misses,
+                    misses = if (studyMode.usesWordBlanks) vm.misses else null,
                 ),
             ),
         )

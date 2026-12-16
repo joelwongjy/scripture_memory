@@ -6,7 +6,6 @@ struct PackListLayout: Equatable {
     static let pouchCardShare: CGFloat = 0.86
     static let verseTextShare: CGFloat = 0.04
     static let printedVerseShare: CGFloat = 0.038
-    static let flickProjectionSeconds: CGFloat = 0.998 / (1 - 0.998) / 1_000
 
     let columns: Int
     let cardWidth: CGFloat
@@ -30,23 +29,6 @@ struct PackListLayout: Equatable {
         max(cardWidth * share, readableSize)
     }
 
-    static func liftedScale(dragged distance: CGFloat, cardWidth: CGFloat) -> CGFloat {
-        guard cardWidth > 0 else { return 1 }
-        return 1 - 0.25 * min(distance / cardWidth, 1)
-    }
-
-    static func putsCardBack(projected distance: CGFloat, area: CGSize) -> Bool {
-        distance > min(area.width, area.height) * 0.25
-    }
-
-    static func springVelocity(_ velocity: CGSize, from start: CGPoint, to end: CGPoint) -> Double {
-        let dx = end.x - start.x, dy = end.y - start.y
-        let span = hypot(dx, dy)
-        guard span > 1 else { return 0 }
-        let toward = (velocity.width * dx + velocity.height * dy) / span
-        return Double(min(max(toward / span, 0), 20))
-    }
-
     static func titleSpan(barWidth: CGFloat, leading: CGFloat, trailing: CGFloat,
                           title: CGFloat, gap: CGFloat) -> (x: CGFloat, width: CGFloat) {
         let width = min(title, max(barWidth - leading - trailing - 2 * gap, 0))
@@ -68,12 +50,6 @@ struct PackListLayout: Equatable {
         let first = card / columns * columns
         let last = min(first + columns, count)
         return last > first + 1 ? "Cards \(first + 1)–\(last) of \(count)" : "Card \(first + 1) of \(count)"
-    }
-
-    static func liftedWidth(listWidth: CGFloat, focalWidth: CGFloat, area: CGSize, aspect: CGFloat,
-                            margin: CGFloat) -> CGFloat {
-        let fitting = min(area.width - 2 * margin, (area.height - 2 * margin) * aspect)
-        return min(fitting, max(listWidth, focalWidth))
     }
 
     static func columns(forWidth width: CGFloat) -> Int {

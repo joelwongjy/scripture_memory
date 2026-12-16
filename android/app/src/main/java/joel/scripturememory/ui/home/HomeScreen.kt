@@ -1,12 +1,14 @@
 package joel.scripturememory.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
+import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.Catalogue
 import joel.scripturememory.model.LearningStore
@@ -32,6 +35,7 @@ import joel.scripturememory.model.PackListLayout
 import joel.scripturememory.model.PackPreferencesStore
 import joel.scripturememory.model.PackSource
 import joel.scripturememory.model.SRSStore
+import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.Verse
 import joel.scripturememory.system.Analytics
@@ -43,6 +47,8 @@ import joel.scripturememory.ui.components.LocalNavigator
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.dimOnPress
+import joel.scripturememory.ui.components.groupedPanel
+import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.pouch.PouchScreen
 import joel.scripturememory.ui.study.DailyReviewScreen
 import joel.scripturememory.ui.theme.AppLayout
@@ -99,6 +105,9 @@ fun HomeScreen() {
                 ) { navigator.push("packsReview") { PacksReviewScreen() } }
             }
             DailyReviewCard(activePacks) { presentReview(covers, it) }
+            if (AppDefaults.standard.getBool(StudyMode.flashcardsNoticeKey) != true && StudyMode.saved() != StudyMode.flashcards) {
+                FlashcardsNotice()
+            }
         }
     }
     val learningSection: @Composable (Modifier) -> Unit = { modifier ->
@@ -174,6 +183,46 @@ private fun LearningSection(
         } else if (hasVerses) {
             AllLearntCard()
         }
+    }
+}
+
+@Composable
+private fun FlashcardsNotice() {
+    val colors = AppTheme.colors
+    val defaults = AppDefaults.standard
+    Column(Modifier.fillMaxWidth().groupedPanel().padding(vertical = 4.dp).padding(start = AppLayout.panelPadding)) {
+        Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(R.drawable.ic_cards, size = 20.dp, tint = colors.accent)
+            Text(
+                "Review without typing",
+                Modifier.weight(1f).padding(start = 8.dp),
+                style = AppType.headline,
+                color = colors.label,
+            )
+            Box(
+                Modifier.size(48.dp).semantics { contentDescription = "Dismiss Flashcards tip" }
+                    .pressable { defaults.putBool(StudyMode.flashcardsNoticeKey, true) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(R.drawable.ic_x, size = 16.dp, tint = colors.secondaryLabel)
+            }
+        }
+        Text(
+            "Tap to reveal a verse, then rate your recall in Daily Review. In Packs, hold a card to hide the words.",
+            Modifier.padding(end = AppLayout.panelPadding),
+            style = AppType.subheadline,
+            color = colors.secondaryLabel,
+        )
+        Text(
+            "Use Flashcards",
+            Modifier.pressable {
+                defaults.putBool(StudyMode.flashcardsNoticeKey, true)
+                defaults.putString(StudyMode.storageKey, StudyMode.flashcards.rawValue)
+                Analytics.log(AnalyticsEvent.SettingChanged("studyMode", StudyMode.flashcards.rawValue))
+            }.padding(vertical = 14.dp, horizontal = 0.dp),
+            style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.accent,
+        )
     }
 }
 

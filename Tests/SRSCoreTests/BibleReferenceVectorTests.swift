@@ -50,6 +50,11 @@ final class BibleReferenceVectorTests: XCTestCase {
     ]
 
     private static let pasteInputs = [
+        "“A short passage.” Jude 1:3 NASB1995 https://bible.com/bible/100/jud.1.3.NASB1995",
+        "Colossians 2:8 NASB1995\nSee to it that no one",
+        "Colossians 2:8 (NASB95) See to it that no one",
+        "See to it that no one\nColossians 2:8 New American Standard Bible 1995 (NASB1995)",
+        "Colossians 2:8 NASB2020\nSee to it that no one",
         "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.\u{201D}\n\nPhilippians 4:6 NIV",
         "\u{201C}The LORD is my shepherd, I lack nothing.\nPsalm 23:1 NIV",
         "Jesus answered, \u{201C}I am the way and the truth and the life. No one comes to the Father except through me.\u{201D}\nJohn 14:6 NIV",
@@ -107,6 +112,11 @@ final class BibleReferenceVectorTests: XCTestCase {
         XCTAssertEqual(PastedVerse.share(in: Self.pasteInputs.last!)?.reference?.display, "Romans 8:28")
         XCTAssertNil(PastedVerse.share(in: "I can do all this through him who gives me strength."))
         XCTAssertNil(PastedVerse.share(in: ""))
+        let singleLine = PastedVerse.share(in: Self.pasteInputs[0])
+        XCTAssertEqual(singleLine?.reference?.display, "Jude 1:3")
+        XCTAssertEqual(singleLine?.version, "NASB95")
+        XCTAssertEqual(singleLine?.text, "A short passage.")
+        XCTAssertNil(PastedVerse.share(in: "https://bible.com/bible/100/jud.1.3.NASB1995"))
     }
 
     func testOwnPacksFromAnExportStayOwn() {
@@ -117,12 +127,43 @@ final class BibleReferenceVectorTests: XCTestCase {
             AnkiNote(deck: "Scripture Memory::Mine", noteType: "Scripture Memory", fieldNames: fields,
                      fields: ["Romans 8:28", "", "And we know that in all things God works for the good.", "ESV"], tags: [], cards: []),
         ]
-        let keys = [AnkiVerseImport.referenceKey(book: "Hebrews", reference: "12:2"): "heb",
-                    AnkiVerseImport.referenceKey(book: "Romans", reference: "8:28"): "rom"]
-        let plan = AnkiVerseImport.plan(AnkiImport(notes: notes), bundledKeys: keys, bundledPackNames: ["DEP 2: Quiet Time"])
+        let cards = [
+            AnkiVerseImport.BundledCard(uid: "heb", pack: "DEP 2: Quiet Time", book: "Hebrews", reference: "12:2",
+                                        version: "NIV84", text: notes[0].fields[2], title: notes[0].fields[1]),
+            AnkiVerseImport.BundledCard(uid: "rom", pack: "TMS 60", book: "Romans", reference: "8:28",
+                                        version: "ESV", text: notes[1].fields[2], title: ""),
+        ]
+        let plan = AnkiVerseImport.plan(AnkiImport(notes: notes), bundled: cards)
         XCTAssertEqual(plan.matches.map(\.cardUid), ["heb"])
         XCTAssertEqual(plan.decks.map(\.name), ["Mine"])
         XCTAssertEqual(plan.decks.first?.verses.first?.version, "ESV")
+    }
+
+    func testAnkiKeepsDistinctTranslationsWordingAndPersonalTitles() {
+        let fields = ["Reference", "Title", "Verse", "Version"]
+        let text = "See to it that no one takes you captive."
+        func note(_ version: String, text body: String = "See to it that no one takes you captive.",
+                  title: String = "") -> AnkiNote {
+            AnkiNote(deck: "Study", noteType: "Verse", fieldNames: fields,
+                     fields: ["Colossians 2:8", title, body, version], tags: [], cards: [])
+        }
+        let cards = ["Other", "Study"].map {
+            AnkiVerseImport.BundledCard(uid: $0, pack: $0, book: "Colossians", reference: "2:8",
+                                        version: "NASB95", text: text, title: "Wisdom")
+        }
+        let notes = [note("NASB1995"), note("ESV"), note("ESV"), note("KJV"),
+                     note("NASB95", text: "See to it that no one."), note("NASB95", title: "My title")]
+        let plan = AnkiVerseImport.plan(AnkiImport(notes: notes), bundled: cards)
+        XCTAssertEqual(plan.matches.map(\.cardUid), ["Study"])
+        XCTAssertEqual(plan.decks.first?.verses.compactMap(\.version), ["ESV", "KJV", "NASB95", "NASB95"])
+        XCTAssertEqual(plan.decks.first?.verses.last?.title, "My title")
+    }
+
+    func testNASBYearIsPreserved() {
+        for code in ["NASB95", "NASB1995", "NASB (1995)", "New American Standard Bible 1995 (NASB1995)"] {
+            XCTAssertEqual(PastedVerse.versionCode(code), "NASB95")
+        }
+        XCTAssertEqual(PastedVerse.versionCode("NASB2020"), "NASB")
     }
 
     func testSingleChapterBookTakesTheNumberAsVerse() {
@@ -143,8 +184,9 @@ final class BibleReferenceVectorTests: XCTestCase {
             AnkiNote(deck: "Verses::OYO", noteType: "Basic", fieldNames: ["Front", "Back"],
                      fields: ["What is grace?", "Undeserved favour"], tags: [], cards: []),
         ]
-        let key = AnkiVerseImport.referenceKey(book: "John", reference: "3:16")
-        let plan = AnkiVerseImport.plan(AnkiImport(notes: notes), bundledKeys: [key: "uid-john"])
+        let card = AnkiVerseImport.BundledCard(uid: "uid-john", pack: "TMS 60", book: "John", reference: "3:16",
+                                               version: "NIV", text: notes[0].fields[1], title: "")
+        let plan = AnkiVerseImport.plan(AnkiImport(notes: notes), bundled: [card])
         XCTAssertEqual(plan.matches.map(\.cardUid), ["uid-john"])
         XCTAssertEqual(plan.decks.map(\.name), ["OYO"])
         XCTAssertEqual(plan.decks.first?.verses.map(\.reference.display), ["Micah 6:8"])

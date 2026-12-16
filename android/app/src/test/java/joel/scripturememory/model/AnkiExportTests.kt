@@ -16,6 +16,35 @@ class AnkiExportTests {
     )
 
     @Test
+    fun roundTripKeepsDistinctTranslationsWordingAndPersonalTitles() {
+        val text = "See to it that no one takes you captive."
+        fun card(id: String, code: String, body: String = text, title: String = "") =
+            AnkiExportCard(id, "Colossians 2:8", title, body, code, null, true)
+        val bundled = listOf("Other", "Study").map {
+            AnkiVerseImport.BundledCard(it, it, "Colossians", "2:8", "NASB95", text, "Wisdom")
+        }
+        val decks = listOf(
+            AnkiExportDeck("Study", listOf(
+                card("1", "NASB1995"), card("2", "ESV"), card("3", "ESV"), card("4", "KJV"),
+                card("5", "NASB95", "See to it that no one."), card("6", "NASB95", title = "My title"),
+            )),
+        )
+        val directory = kotlin.io.path.createTempDirectory("anki-export").toFile()
+        try {
+            val file = directory.resolve("out.apkg").apply {
+                writeBytes(AnkiPackageWriter.write(decks, directory, JdbcAnkiDatabase, now, zone))
+            }
+            val plan = AnkiVerseImport.plan(AnkiImport.read(file, JdbcAnkiDatabase, zone), bundled)
+            assertEquals(listOf("Study"), plan.matches.map { it.cardUid })
+            val own = plan.decks.single().verses
+            assertEquals(listOf("ESV", "KJV", "NASB95", "NASB95"), own.map { it.version })
+            assertEquals("My title", own.last().title)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun exportReadsBackWithItsSchedules() {
         val decks = listOf(
             AnkiExportDeck(
@@ -62,13 +91,13 @@ class AnkiExportTests {
 
             val relearning = verses.getValue("Romans 8:28")
             assertEquals(AnkiCardSchedule.Kind.Relearning, relearning.schedule!!.kind)
-            assertEquals(4.0, relearning.schedule!!.intervalDays, 0.0)
+            assertEquals(4.0, relearning.schedule.intervalDays, 0.0)
             assertEquals("ESV", relearning.version)
 
             val fresh = verses.getValue("John 3:16")
             assertEquals(AnkiCardSchedule.Kind.New, fresh.schedule!!.kind)
             assertEquals("God's love", fresh.title)
-            assertNull(fresh.schedule!!.due)
+            assertNull(fresh.schedule.due)
         } finally {
             directory.deleteRecursively()
         }
@@ -76,9 +105,9 @@ class AnkiExportTests {
 
     @Test
     fun ownPacksStayOwnButBuiltInPacksMatch() {
-        val keys = mapOf(
-            AnkiVerseImport.referenceKey("Romans", "8:28") to "rom828",
-            AnkiVerseImport.referenceKey("Hebrews", "12:2") to "heb122",
+        val cards = listOf(
+            AnkiVerseImport.BundledCard("rom828", "TMS 60", "Romans", "8:28", "ESV", "And we know that in all things God works for the good.", ""),
+            AnkiVerseImport.BundledCard("heb122", "DEP 2: Quiet Time", "Hebrews", "12:2", "NIV84", "Let us fix our eyes on Jesus.", ""),
         )
         val decks = listOf(
             AnkiExportDeck("DEP 2: Quiet Time", listOf(AnkiExportCard("heb122", "Hebrews 12:2", "", "Let us fix our eyes on Jesus.", null, null, true))),
@@ -89,7 +118,7 @@ class AnkiExportTests {
             val file = directory.resolve("out.apkg").apply {
                 writeBytes(AnkiPackageWriter.write(decks, directory, JdbcAnkiDatabase, now, zone))
             }
-            val plan = AnkiVerseImport.plan(AnkiImport.read(file, JdbcAnkiDatabase, zone), keys, setOf("DEP 2: Quiet Time"))
+            val plan = AnkiVerseImport.plan(AnkiImport.read(file, JdbcAnkiDatabase, zone), cards)
             assertEquals(listOf("heb122"), plan.matches.map { it.cardUid })
             assertEquals(listOf("Mine"), plan.decks.map { it.name })
             assertEquals("Romans 8:28", plan.decks.single().verses.single().reference.display)

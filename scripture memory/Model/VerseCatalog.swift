@@ -78,6 +78,9 @@ enum VerseCatalog {
     /// Raise when a release needs something older caches don't carry.
     static let currentSchema = 4
 
+    // The bundle includes every published edit through 45 plus the printed DEP corrections.
+    static let bundledThrough = 45
+
     private static let cacheFilename = "verseCatalog.json"
 
     /// In the shared App Group, not the app's private container.
@@ -118,7 +121,7 @@ enum VerseCatalog {
         guard let url = cacheURL, let data = try? Data(contentsOf: url) else { return nil }
         do {
             let document = try JSONDecoder().decode(Document.self, from: data)
-            guard document.schema == currentSchema else {
+            guard document.schema == currentSchema, document.catalogVersion > bundledThrough else {
                 try? FileManager.default.removeItem(at: url)
                 return nil
             }
@@ -129,62 +132,52 @@ enum VerseCatalog {
         }
     }()
 
-    /// Version written by a refresh during this session, if any.
-    ///
-    /// Needed because `cachedDocument` is read once per launch: after a download
-    /// it still reports the old version, and without this every resume would
-    /// fetch the whole catalog again.
-    private static var downloadedVersion: Int?
+    private static let refresh = Refresh()
 
-    /// Version of the catalog on disk — what the refresh compares against to
-    /// decide whether there's anything to download. Distinct from the version
-    /// *in use*, which is whatever was read at launch.
-    static var installedVersion: Int {
-        downloadedVersion ?? cachedDocument?.catalogVersion ?? 0
+    static func refreshIfNeeded() async {
+        await refresh.run()
     }
 
-    // MARK: - Refresh
+    private actor Refresh {
+        private var lastAttempt: ContinuousClock.Instant?
+        private var downloadedVersion: Int?
 
-    /// Pull a newer catalog if there is one. Safe to call on every launch: it
-    /// asks for a single row first, and downloads nothing when already current.
-    /// Silent on every failure — an unreachable server means the user keeps the
-    /// catalog they already have, which is a complete and working one.
-    static func refreshIfNeeded() async {
-        guard let client = SupabaseCatalogClient() else { return }
-        do {
-            // `!=`, not `>`. A version that moves backwards is a real scenario —
-            // reseeding a fresh project restarts at 1, as does restoring a
-            // backup — and under `>` every client holding a higher number would
-            // silently never update again. There's one server, so "different"
-            // is the right test for "not what I have".
-            guard let remoteVersion = try await client.catalogVersion(),
-                  remoteVersion != installedVersion else { return }
-            let document = try await client.fetchCatalog(version: remoteVersion)
-            // Reject anything that isn't a complete, fully-identified catalog.
-            // A verse with no `cardUid` has no identity to file progress under,
-            // and caching one would shadow the bundled JSON — which does have
-            // them — with a strictly worse copy. Keeping what we have is always
-            // the safer failure.
-            //
-            // A pack with no verses is the tell-tale of a half-written catalog:
-            // seeding deletes everything and re-inserts in several statements,
-            // each of which publishes, so a refresh landing mid-run can see
-            // packs that exist but aren't populated yet. Such a fetch is
-            // discarded; the seed's final publish moves the version again, so
-            // the next launch picks up the complete one.
-            guard !document.editions.isEmpty,
-                  document.editions.values.allSatisfy({ packs in
-                      !packs.isEmpty && packs.allSatisfy { pack in
-                          !pack.verses.isEmpty
-                              && pack.verses.allSatisfy { $0.cardUid?.isEmpty == false }
-                      }
-                  })
-            else { return }
-            guard let url = cacheURL else { return }
-            try JSONEncoder().encode(document).write(to: url, options: .atomic)
-            downloadedVersion = remoteVersion
-        } catch {
-            return
+        func run() async {
+            let now = ContinuousClock.now
+            if let lastAttempt, now - lastAttempt < .seconds(300) { return }
+            guard let client = SupabaseCatalogClient() else { return }
+            lastAttempt = now
+            let installedVersion = downloadedVersion ?? cachedDocument?.catalogVersion ?? 0
+            do {
+                guard let remoteVersion = try await client.catalogVersion(),
+                      remoteVersion > bundledThrough, remoteVersion != installedVersion else { return }
+                let document = try await client.fetchCatalog(version: remoteVersion)
+                // Reject anything that isn't a complete, fully-identified catalog.
+                // A verse with no `cardUid` has no identity to file progress under,
+                // and caching one would shadow the bundled JSON — which does have
+                // them — with a strictly worse copy. Keeping what we have is always
+                // the safer failure.
+                //
+                // A pack with no verses is the tell-tale of a half-written catalog:
+                // seeding deletes everything and re-inserts in several statements,
+                // each of which publishes, so a refresh landing mid-run can see
+                // packs that exist but aren't populated yet. Such a fetch is
+                // discarded; the seed's final publish moves the version again, so
+                // the next launch picks up the complete one.
+                guard !document.editions.isEmpty,
+                      document.editions.values.allSatisfy({ packs in
+                          !packs.isEmpty && packs.allSatisfy { pack in
+                              !pack.verses.isEmpty
+                                  && pack.verses.allSatisfy { $0.cardUid?.isEmpty == false }
+                          }
+                      })
+                else { return }
+                guard let url = cacheURL else { return }
+                try JSONEncoder().encode(document).write(to: url, options: .atomic)
+                downloadedVersion = remoteVersion
+            } catch {
+                return
+            }
         }
     }
 }

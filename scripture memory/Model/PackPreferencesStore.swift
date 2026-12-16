@@ -7,7 +7,7 @@ import Combine
 @MainActor
 final class PackPreferencesStore: ObservableObject {
 
-    static let shared = PackPreferencesStore()
+    static let shared = PackPreferencesStore(storage: .shared)
 
     @Published private(set) var order:  [String]      = []
     @Published private(set) var hidden: Set<String>   = []
@@ -17,7 +17,7 @@ final class PackPreferencesStore: ObservableObject {
     private static let orderKey  = "packs.order.v1"
     private static let hiddenKey = "packs.hidden.v1"
 
-    private init(storage: ProgressStorage = .shared) {
+    private init(storage: ProgressStorage) {
         self.storage = storage
         load()
         userPackChanges = UserPackStore.shared.objectWillChange.sink { [weak self] _ in

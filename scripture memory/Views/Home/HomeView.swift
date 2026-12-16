@@ -5,6 +5,9 @@ struct HomeView: View {
 
     @AppStorage(BibleVersion.storageKey)       private var bibleVersion: BibleVersion = .niv84
 
+    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
+    @AppStorage(StudyMode.flashcardsNoticeKey) private var flashcardsNoticeSeen = false
+
     @ObservedObject private var store     = SRSStore.shared
     @ObservedObject private var packPrefs = PackPreferencesStore.shared
     @ObservedObject private var learning  = LearningStore.shared
@@ -116,7 +119,52 @@ struct HomeView: View {
             }
             .padding(.horizontal, 20)
             DailyReviewCard(activePacks: activePacks) { cover = .review($0) }
+            if !flashcardsNoticeSeen, studyMode != .flashcards {
+                flashcardsNotice
+            }
         }
+    }
+
+    private var flashcardsNotice: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "rectangle.stack")
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+                Text("Review without typing")
+                    .font(.headline)
+                Spacer(minLength: 0)
+                Button { flashcardsNoticeSeen = true } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title3)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss Flashcards tip")
+                .padding(.trailing, -12)
+            }
+            Text("Tap to reveal a verse, then rate your recall in Daily Review. In Packs, hold a card to hide the words.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                flashcardsNoticeSeen = true
+                studyMode = .flashcards
+                Analytics.log(.settingChanged(setting: "studyMode", value: studyMode.rawValue))
+            } label: {
+                Text("Use Flashcards")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityHint("Sets the study mode for Daily Review, Practice and Quiz. Change it anytime in Settings.")
+        }
+        .padding(.horizontal, AppLayout.panelPadding)
+        .padding(.vertical, 4)
+        .groupedPanel()
     }
 
     // MARK: - Learning

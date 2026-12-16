@@ -65,8 +65,12 @@ enum StudyMode: String, CaseIterable {
     case firstLetter
     case fullWord
     case submit
+    case flashcards
+
+    var usesWordBlanks: Bool { self == .firstLetter || self == .fullWord }
 
     static let storageKey = "studyMode"
+    static let flashcardsNoticeKey = "flashcardsNoticeSeen.v1"
 
     /// The saved choice, for code outside a view (views use `@AppStorage`).
     static func saved(_ defaults: UserDefaults = .standard) -> StudyMode {
@@ -78,6 +82,7 @@ enum StudyMode: String, CaseIterable {
         case .firstLetter: return "First Letter"
         case .fullWord:    return "Full Word"
         case .submit:      return "Entire Verse"
+        case .flashcards:  return "Flashcards"
         }
     }
 
@@ -86,6 +91,7 @@ enum StudyMode: String, CaseIterable {
         case .firstLetter: return "Type the first letter of each word to reveal it."
         case .fullWord:    return "Type each word in full."
         case .submit:      return "Type the whole verse, then tap Submit to check it."
+        case .flashcards:  return "Recall the verse, then tap to reveal it. Rate your recall in Daily Review."
         }
     }
 

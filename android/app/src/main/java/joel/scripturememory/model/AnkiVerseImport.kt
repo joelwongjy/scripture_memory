@@ -1,7 +1,6 @@
 package joel.scripturememory.model
 
 data class AnkiVerseCandidate(
-    val deck: String,
     val reference: BibleReference,
     val text: String,
     val title: String,
@@ -30,20 +29,36 @@ object AnkiVerseImport {
     fun isExportedOwnPack(deck: String, bundledPackNames: Set<String>): Boolean =
         deck.startsWith("$exportRoot::") && deckDisplayName(deck) !in bundledPackNames
 
+    data class BundledCard(
+        val uid: String,
+        val pack: String,
+        val book: String,
+        val reference: String,
+        val version: String,
+        val text: String,
+        val title: String,
+    ) {
+        fun matches(candidate: AnkiVerseCandidate): Boolean {
+            val code = if (candidate.version == "NIV11") "NIV" else candidate.version
+            if (code != null && code != version) return false
+            if (candidate.title.isNotEmpty() && candidate.title != title) return false
+            return candidate.text == text || candidate.text == PastedVerse.cleaned(text, candidate.reference)
+        }
+    }
+
     fun plan(
         source: AnkiImport,
-        bundledKeys: Map<String, String> = emptyMap(),
-        bundledPackNames: Set<String> = emptySet(),
+        bundled: List<BundledCard> = emptyList(),
         fallbackName: String = "OYO",
     ): AnkiImportPlan {
-        val roles = source.notes.map { it.noteType }.toSet().associateWith { type ->
-            guessRoles(source.notes.filter { it.noteType == type })
-        }
-
-        val decks = mutableListOf<AnkiImportPlan.Deck>()
+        val byReference = bundled.groupBy { referenceKey(it.book, it.reference) }
+        val bundledPackNames = bundled.map { it.pack }.toSet()
+        val roles = source.notes.groupBy { it.noteType }.mapValues { guessRoles(it.value) }
+        val decks = linkedMapOf<String, MutableList<AnkiVerseCandidate>>()
         val matches = mutableListOf<AnkiImportPlan.Match>()
+        val matched = HashSet<String>()
         val skipped = mutableListOf<String>()
-        val seen = HashSet<String>()
+        val seen = HashSet<List<String>>()
 
         for (note in source.notes) {
             val found = candidate(note, roles[note.noteType].orEmpty())
@@ -53,21 +68,19 @@ object AnkiVerseImport {
             }
             val candidate = found.copy(schedule = bestSchedule(note.cards))
             val key = referenceKey(candidate.reference.book.name, candidate.reference.reference)
-            val uid = if (isExportedOwnPack(note.deck, bundledPackNames)) null else bundledKeys[key]
-            if (uid != null) {
-                if (matches.none { it.cardUid == uid }) matches += AnkiImportPlan.Match(uid, candidate)
-                continue
-            }
-            if (!seen.add(note.deck + "|" + key)) continue
             val name = deckDisplayName(note.deck, fallbackName)
-            val i = decks.indexOfFirst { it.name == name }
-            if (i >= 0) {
-                decks[i] = decks[i].copy(verses = decks[i].verses + candidate)
-            } else {
-                decks += AnkiImportPlan.Deck(name, listOf(candidate))
+            if (!isExportedOwnPack(note.deck, bundledPackNames)) {
+                val exact = byReference[key].orEmpty().filter { it.matches(candidate) }
+                val card = exact.firstOrNull { it.pack == name } ?: exact.firstOrNull()
+                if (card != null) {
+                    if (matched.add(card.uid)) matches += AnkiImportPlan.Match(card.uid, candidate)
+                    continue
+                }
             }
+            if (!seen.add(listOf(note.deck, key, candidate.version.orEmpty(), candidate.text, candidate.title))) continue
+            decks.getOrPut(name) { mutableListOf() }.add(candidate)
         }
-        return AnkiImportPlan(decks, matches, skipped)
+        return AnkiImportPlan(decks.map { AnkiImportPlan.Deck(it.key, it.value) }, matches, skipped)
     }
 
     fun referenceKey(book: String, reference: String): String =
@@ -151,7 +164,6 @@ object AnkiVerseImport {
             val body = PastedVerse.parse(text)
             if (reference != null && body.text.isNotEmpty()) {
                 return AnkiVerseCandidate(
-                    deck = note.deck,
                     reference = reference,
                     text = PastedVerse.cleaned(body.text, reference),
                     title = title,
@@ -168,11 +180,12 @@ object AnkiVerseImport {
         val pasted = PastedVerse.parse(combined)
         val reference = pasted.reference ?: return null
         if (pasted.text.swiftSplit(' ').size < 3) return null
-        return AnkiVerseCandidate(note.deck, reference, pasted.text, title, pasted.version ?: hint)
+        return AnkiVerseCandidate(reference, pasted.text, title, pasted.version ?: hint)
     }
 
     private fun versionHint(text: String): String? {
         val words = text.uppercase().splitWhere { !it.isLetterOrDigit() }.filter { it.isNotEmpty() }.toSet()
+        if ("NASB95" in words || "NASB1995" in words || ("NASB" in words && "1995" in words)) return "NASB95"
         return listOf("NIV84", "NIV", "ESV", "NKJV", "KJV", "NLT", "NASB", "CSB", "BSB", "NRSV").firstOrNull { it in words }
     }
 

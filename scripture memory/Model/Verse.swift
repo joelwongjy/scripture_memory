@@ -20,7 +20,7 @@ struct Verse: Hashable, Codable, Identifiable {
     let subpack:   String
 
     /// Translation this card is pinned to, when it differs from the edition the
-    /// rest of the pack uses. A handful of DEP cards are printed in KJV whatever
+    /// rest of the pack uses. Some DEP cards use KJV or NASB 1995 whatever
     /// NIV edition surrounds them, and memorising the NIV wording for those would
     /// mean reciting something the printed card doesn't say. `nil` — the common
     /// case — means "whatever edition this file is".
@@ -57,11 +57,33 @@ struct Verse: Hashable, Codable, Identifiable {
         return v.uppercased()
     }
 
-    /// The title split into individual words.
-    var titleWords: [String] { title.wordTokens }
+    var spokenHeading: String {
+        title.isEmpty ? "\(book) \(reference)" : "\(title), \(book) \(reference)"
+    }
 
-    /// The verse body split into individual words.
-    var verseWords: [String] { verse.wordTokens }
+    var titleWords: [String] { Self.words(in: title) }
+    var verseWords: [String] { Self.words(in: verse) }
+
+    private final class Tokens {
+        let words: [String]
+        init(_ text: String) { words = text.wordTokens }
+    }
+
+    private static let tokens: NSCache<NSString, Tokens> = {
+        let cache = NSCache<NSString, Tokens>()
+        cache.countLimit = 1_024
+        cache.totalCostLimit = 2 * 1_024 * 1_024
+        return cache
+    }()
+
+    private static func words(in text: String) -> [String] {
+        guard !text.isEmpty else { return [] }
+        let key = text as NSString
+        if let cached = tokens.object(forKey: key) { return cached.words }
+        let result = Tokens(text)
+        tokens.setObject(result, forKey: key, cost: text.utf8.count + result.words.count * MemoryLayout<String>.stride)
+        return result.words
+    }
 
     /// What every store files this verse's progress under: learnt, pinned,
     /// starred, SRS scheduling.

@@ -3,7 +3,6 @@ package joel.scripturememory.ui.study
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +24,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -45,7 +43,6 @@ import joel.scripturememory.model.SubmitResult
 import joel.scripturememory.model.Verse
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.VerseFit
 import joel.scripturememory.ui.theme.AppColors
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.CardFont
@@ -74,21 +71,18 @@ fun SubmitCardView(
     showsFavoriteToggle: Boolean = false,
 ) {
     PaperAppearance {
-        val density = LocalDensity.current
         Box(modifier.fillMaxSize().flashcardStyle()) {
             Column(Modifier.fillMaxSize()) {
-                Text(
-                    "${verse.book} ${verse.reference}",
-                    style = VerseFit.style(CardFontStyle.Reference, 18f, 0f, density),
-                    color = AppTheme.colors.label,
-                    maxLines = 1,
-                )
+                CardReference(verse, 18f)
                 Spacer(Modifier.height(10.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (result != null) {
                         DiffView(result)
                     } else {
-                        InputView(titleText, onTitleChange, verseText, onVerseChange, focus, interactive, onFocusChange)
+                        InputView(
+                            verse.titleWords.isNotEmpty(), titleText, onTitleChange, verseText,
+                            onVerseChange, focus, interactive, onFocusChange,
+                        )
                     }
                 }
                 CardFooterRow(
@@ -106,6 +100,7 @@ fun SubmitCardView(
 
 @Composable
 private fun BoxScope.InputView(
+    showTitle: Boolean,
     titleText: String,
     onTitleChange: (String) -> Unit,
     verseText: String,
@@ -117,24 +112,26 @@ private fun BoxScope.InputView(
     val colors = AppTheme.colors
     Column(Modifier.matchParentSize()) {
         StudyInputMethod(StudyInputKind.Prose) {
-            SubmitTextField(
-                text = titleText,
-                onTextChange = onTitleChange,
-                placeholder = "Title",
-                style = CardFont.style(CardFontStyle.Title, 16.sp).copy(color = colors.label),
-                placeholderColor = colors.tertiaryLabel,
-                singleLine = true,
-                interactive = interactive,
-                imeAction = ImeAction.Next,
-                onImeAction = {
-                    runCatching { focus.verse.requestFocus() }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (interactive) Modifier.focusRequester(focus.title) else Modifier)
-                    .onFocusChanged { onFocusChange(SubmitField.title, it.isFocused) },
-            )
-            Divider(Modifier.padding(vertical = 6.dp))
+            if (showTitle) {
+                SubmitTextField(
+                    text = titleText,
+                    onTextChange = onTitleChange,
+                    placeholder = "Title",
+                    style = CardFont.style(CardFontStyle.Title, 16.sp).copy(color = colors.label),
+                    placeholderColor = colors.tertiaryLabel,
+                    singleLine = true,
+                    interactive = interactive,
+                    imeAction = ImeAction.Next,
+                    onImeAction = {
+                        runCatching { focus.verse.requestFocus() }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (interactive) Modifier.focusRequester(focus.title) else Modifier)
+                        .onFocusChanged { onFocusChange(SubmitField.title, it.isFocused) },
+                )
+                Divider(Modifier.padding(vertical = 6.dp))
+            }
             SubmitTextField(
                 text = verseText,
                 onTextChange = onVerseChange,
@@ -201,12 +198,14 @@ private fun SubmitTextField(
 private fun DiffView(result: SubmitResult) {
     val colors = AppTheme.colors
     Column(Modifier.fillMaxSize()) {
-        Text(
-            diffLine(result.titleDiffs, colors),
-            style = CardFont.style(CardFontStyle.Title, 16.sp).copy(lineHeight = 1.3.em),
-            color = colors.label,
-        )
-        Spacer(Modifier.height(8.dp))
+        if (result.titleDiffs.isNotEmpty()) {
+            Text(
+                diffLine(result.titleDiffs, colors),
+                style = CardFont.style(CardFontStyle.Title, 16.sp).copy(lineHeight = 1.3.em),
+                color = colors.label,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
         Text(
             diffLine(result.verseDiffs, colors),
             Modifier.weight(1f).fillMaxWidth(),

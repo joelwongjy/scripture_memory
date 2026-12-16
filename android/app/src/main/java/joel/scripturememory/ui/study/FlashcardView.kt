@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,13 +44,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import joel.scripturememory.R
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.CardSection
 import joel.scripturememory.model.Verse
+import joel.scripturememory.model.VerseTranslation
 import joel.scripturememory.ui.components.FavoriteStarButton
 import joel.scripturememory.ui.components.FittedVerseText
 import joel.scripturememory.ui.components.Icon
@@ -88,7 +91,7 @@ internal fun verseLineSpacing(wordCount: Int, cardWidth: Float): Float {
 internal fun masked(word: String): String =
     word.map { if (it.isLetter()) '_' else it }.joinToString("")
 
-internal val pinnedVersionStyle = AppType.caption2.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold)
+internal val pinnedVersionStyle = AppType.caption2.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
 private val cardLabelStyle = AppType.caption.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
 private val currentBadgeStyle = AppType.caption2.copy(fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
 private val markCompleteStyle = AppType.caption2.copy(fontWeight = FontWeight.Bold)
@@ -210,18 +213,32 @@ private fun MarkCompletePill(onClick: () -> Unit) {
 }
 
 @Composable
-private fun VersionBadge(pinned: String) {
+internal fun CardReference(verse: Verse, size: Float) {
     val colors = AppTheme.colors
-    Text(
-        "($pinned)",
-        Modifier
-            .semantics { contentDescription = "King James Version" }
-            .clip(CapsuleShape)
-            .background(colors.fill)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        style = pinnedVersionStyle,
-        color = colors.secondaryLabel,
-    )
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            "${verse.book} ${verse.reference}",
+            Modifier.weight(1f),
+            style = VerseFit.style(CardFontStyle.Reference, size, 0f, LocalDensity.current),
+            color = colors.label,
+        )
+        verse.pinnedVersion?.let { code ->
+            Text(
+                code,
+                Modifier
+                    .semantics { contentDescription = if (code == "KJV") "King James Version" else VerseTranslation.displayName(code) }
+                    .clip(CapsuleShape)
+                    .background(colors.fill)
+                    .padding(horizontal = 7.dp, vertical = 3.dp),
+                style = pinnedVersionStyle,
+                color = colors.secondaryLabel,
+            )
+        }
+    }
 }
 
 @Composable
@@ -231,22 +248,15 @@ private fun ColumnScope.ReadContent(verse: Verse, cardWidth: Dp) {
     val w = cardWidth.value
     val lineGap = verseLineSpacing(verse.verseWords.size, w)
     Column(Modifier.weight(1f).fillMaxWidth()) {
-        val pinned = verse.pinnedVersion
-        if (pinned != null) {
-            VersionBadge(pinned)
-            Spacer(Modifier.height(6.dp))
+        if (verse.title.isNotEmpty()) {
+            Text(
+                verse.title,
+                style = VerseFit.style(CardFontStyle.Title, scaledTypeSize(15f, 3.5f, w), 0f, density),
+                color = colors.label,
+            )
+            Spacer(Modifier.height(8.dp))
         }
-        Text(
-            verse.title,
-            style = VerseFit.style(CardFontStyle.Title, scaledTypeSize(15f, 3.5f, w), 0f, density),
-            color = colors.label,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "${verse.book} ${verse.reference}",
-            style = VerseFit.style(CardFontStyle.Body, scaledTypeSize(14f, 3f, w), 0f, density),
-            color = colors.label,
-        )
+        CardReference(verse, scaledTypeSize(14f, 3f, w))
         Spacer(Modifier.height(6.dp))
         FittedVerseText(
             text = verse.verse,
@@ -281,11 +291,12 @@ private fun ColumnScope.ReviewContent(
     val reference = "${verse.book} ${verse.reference}"
     val growth = density.fontScale.coerceIn(1f, 1.3f)
 
-    val verseSize = remember(verse.id, cardWidth, cardHeight, hasFooter, growth, density) {
-        val refH = VerseFit.height(measurer, reference, cardWidth, refSize, CardFontStyle.Reference, 0f, density)
-        val titleH = VerseFit.height(measurer, verse.title, cardWidth, titleSize, CardFontStyle.Title, 4f, density)
-        val badgeH = if (verse.pinnedVersion != null) 22f else 0f
-        val reserved = badgeH + refH + 12f + titleH + 8f + (if (hasFooter) 40f else footerlessReserve)
+    val verseSize = remember(verse, cardWidth, cardHeight, hasFooter, growth, density) {
+        val refWidth = if (verse.pinnedVersion == null) cardWidth else maxOf(1.dp, cardWidth - 76.dp)
+        val refH = VerseFit.height(measurer, reference, refWidth, refSize, CardFontStyle.Reference, 0f, density)
+        val titleH = if (verse.titleWords.isEmpty()) 0f else
+            VerseFit.height(measurer, verse.title, cardWidth, titleSize, CardFontStyle.Title, 4f, density) + 8f
+        val reserved = refH + 12f + titleH + (if (hasFooter) 40f else footerlessReserve)
         val avail = max(48f, cardHeight.value - reserved).dp
         val fitWidth = cardWidth - completionMarkReserve
         val largest = scaledTypeSize(16f, 3f, w) * growth
@@ -310,28 +321,21 @@ private fun ColumnScope.ReviewContent(
     }
 
     Column(Modifier.weight(1f).fillMaxWidth()) {
-        val pinned = verse.pinnedVersion
-        if (pinned != null) {
-            VersionBadge(pinned)
-            Spacer(Modifier.height(6.dp))
-        }
-        Text(
-            reference,
-            style = VerseFit.style(CardFontStyle.Reference, refSize, 0f, density),
-            color = colors.label,
-        )
+        CardReference(verse, refSize)
         Spacer(Modifier.height(12.dp))
-        SectionView(
-            section = CardSection.title,
-            verseId = verse.id,
-            words = verse.titleWords,
-            revealed = titleRevealedCount,
-            style = VerseFit.style(CardFontStyle.Title, titleSize, 4f, density),
-            activeSection = activeSection,
-            hardMode = hardMode,
-            onSectionTap = onSectionTap,
-        )
-        Spacer(Modifier.height(8.dp))
+        if (verse.titleWords.isNotEmpty()) {
+            SectionView(
+                section = CardSection.title,
+                verseId = verse.id,
+                words = verse.titleWords,
+                revealed = titleRevealedCount,
+                style = VerseFit.style(CardFontStyle.Title, titleSize, 4f, density),
+                activeSection = activeSection,
+                hardMode = hardMode,
+                onSectionTap = onSectionTap,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
         SectionView(
             section = CardSection.verse,
             verseId = verse.id,
@@ -420,8 +424,7 @@ private fun SectionView(
 @Composable
 private fun CompletedText(text: String, style: TextStyle) {
     val colors = AppTheme.colors
-    val density = LocalDensity.current
-    var widest by remember(text) { mutableStateOf(0f) }
+    var widest by remember(text) { mutableFloatStateOf(0f) }
     Box {
         Text(
             text,
@@ -434,7 +437,7 @@ private fun CompletedText(text: String, style: TextStyle) {
         )
         Icon(
             R.drawable.ic_check_circle_fill,
-            Modifier.offset(x = with(density) { widest.toDp() } + 4.dp, y = 2.dp),
+            Modifier.offset { IntOffset((widest + 4.dp.toPx()).roundToInt(), 2.dp.roundToPx()) },
             size = completionMarkSize,
             tint = colors.green,
         )

@@ -31,9 +31,7 @@ object AnkiExporter {
         return decks
     }
 
-    fun exportFile(edition: BibleVersion, cacheDirectory: File, now: Date = Date.now()): File? {
-        val decks = decks(edition)
-        if (decks.isEmpty()) return null
+    fun exportFile(decks: List<AnkiExportDeck>, cacheDirectory: File, now: Date = Date.now()): File {
         val directory = File(cacheDirectory, "export").apply { mkdirs() }
         val data = AnkiPackageWriter.write(decks, directory, now = now)
         return File(directory, filename).apply { writeBytes(data) }

@@ -8,7 +8,7 @@ import Combine
 @MainActor
 final class FavoritesStore: ObservableObject {
 
-    static let shared = FavoritesStore()
+    static let shared = FavoritesStore(storage: .shared)
 
     /// The name the favourites collection goes by wherever it's shown as a pack.
     static let packName = "Favourites"
@@ -18,7 +18,7 @@ final class FavoritesStore: ObservableObject {
     private let storage: ProgressStorage
     private static let storageKey = "favorites.verseKeys.v1"
 
-    private init(storage: ProgressStorage = .shared) {
+    private init(storage: ProgressStorage) {
         self.storage = storage
         keys = Set(storage.stringArray(forKey: Self.storageKey) ?? [])
         NotificationCenter.default.addObserver(

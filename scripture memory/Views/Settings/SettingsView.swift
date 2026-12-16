@@ -20,6 +20,8 @@ struct SettingsView: View {
 
     @State private var showResetSRSAlert      = false
     @State private var exportedFile: ExportedFile?
+    @State private var exporting = false
+    @State private var exportFailed = false
     @State private var nothingToExport        = false
     @State private var showNotifDeniedAlert   = false
     @State private var showLearningSetup      = false
@@ -40,21 +42,32 @@ struct SettingsView: View {
         return "\(cur.verse.book) \(cur.verse.reference)"
     }
 
+    private var studyModeSelection: Binding<StudyMode> {
+        Binding(get: { studyMode }, set: { mode in
+            guard mode != studyMode else { return }
+            studyMode = mode
+            if mode == .flashcards { UserDefaults.standard.set(true, forKey: StudyMode.flashcardsNoticeKey) }
+            logSetting("studyMode", mode.rawValue)
+        })
+    }
+
     var body: some View {
         List {
             Section {
-                Picker("Study Mode", selection: $studyMode) {
+                Picker("Study Mode", selection: studyModeSelection) {
                     ForEach(StudyMode.allCases, id: \.self) { mode in
                         Text(mode.displayName).tag(mode)
                     }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
-                Toggle("Hard Mode", isOn: $hardMode)
+                if studyMode.usesWordBlanks {
+                    Toggle("Hard Mode", isOn: $hardMode)
+                }
             } header: {
                 Text("Study")
             } footer: {
-                Text(hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions)
+                Text(studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions)
             }
 
             Section {
@@ -162,8 +175,9 @@ struct SettingsView: View {
 
             Section {
                 Button(action: exportToAnki) {
-                    rowLabel("Export to Anki", "square.and.arrow.up")
+                    rowLabel(exporting ? "Preparing Deck…" : "Export to Anki", "square.and.arrow.up")
                 }
+                .disabled(exporting)
                 Button(role: .destructive) {
                     showResetSRSAlert = true
                 } label: {
@@ -173,7 +187,7 @@ struct SettingsView: View {
             } header: {
                 Text("Your Data")
             } footer: {
-                Text("Saves your packs and review history as an Anki deck.")
+                Text("Export your personal packs, started packs and review schedules as an Anki deck.")
             }
             .alert("Reset Review Progress?", isPresented: $showResetSRSAlert) {
                 Button("Cancel", role: .cancel) { }
@@ -203,7 +217,6 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .analyticsScreen(.settings)
-        .onChange(of: studyMode)          { _, v in logSetting("studyMode", v.rawValue) }
         .onChange(of: hardMode)           { _, v in logSetting("hardMode", String(v)) }
         .onChange(of: newCapAmount)       { _, v in logSettingOnceSettled("newCards", String(v)) }
         .onChange(of: newCapUnit)         { _, v in logSetting("newCardsPer", v.rawValue) }
@@ -221,6 +234,12 @@ struct SettingsView: View {
             ActivityView(items: [file.url])
                 .presentationDetents([.medium, .large])
         }
+        .alert("Couldn’t Export Deck", isPresented: $exportFailed) {
+            Button("Try Again", action: exportToAnki)
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Check that you have enough free space and try again.")
+        }
         .alert("Nothing to Export Yet", isPresented: $nothingToExport) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -229,14 +248,23 @@ struct SettingsView: View {
     }
 
     private func exportToAnki() {
-        do {
-            if let url = try AnkiExporter.exportFile(for: bibleVersion) {
-                exportedFile = ExportedFile(url: url)
-            } else {
-                nothingToExport = true
-            }
-        } catch {
+        guard !exporting else { return }
+        let decks = AnkiExporter.decks(for: bibleVersion)
+        guard !decks.isEmpty else {
             nothingToExport = true
+            return
+        }
+        exporting = true
+        Task {
+            defer { exporting = false }
+            do {
+                let url = try await Task.detached(priority: .userInitiated) {
+                    try AnkiExporter.exportFile(decks)
+                }.value
+                exportedFile = ExportedFile(url: url)
+            } catch {
+                exportFailed = true
+            }
         }
     }
 

@@ -36,9 +36,12 @@ data class Verse(
             return v.uppercase(java.util.Locale.ROOT)
         }
 
-    val titleWords: List<String> get() = title.wordTokens
+    val spokenHeading: String
+        get() = if (title.isEmpty()) "$book $reference" else "$title, $book $reference"
 
-    val verseWords: List<String> get() = verse.wordTokens
+    val titleWords: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) { title.wordTokens }
+
+    val verseWords: List<String> by lazy(LazyThreadSafetyMode.PUBLICATION) { verse.wordTokens }
 
     val srsKey: String get() = cardUid ?: legacyKey
 

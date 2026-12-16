@@ -7,105 +7,78 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
+import joel.scripturememory.model.SessionKind
 import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.TestSessionViewModel
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.symbolBounce
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
 @Composable
-fun SessionCompletePanel(vm: TestSessionViewModel, studyMode: StudyMode, compact: Boolean, onDone: () -> Unit) {
+fun SessionCompletePanel(
+    vm: TestSessionViewModel,
+    studyMode: StudyMode,
+    compact: Boolean,
+    onRetry: () -> Unit,
+    onDone: () -> Unit,
+) {
     val colors = AppTheme.colors
-    val mistakes = -vm.sessionScore
-    val perfect = vm.sessionScore == 0
+    val practice = vm.kind == SessionKind.pack
+    val count = vm.verses.size
+    val again = if (practice) "Practice Again" else "Try Again"
 
     @Composable
-    fun Seal(size: Dp) {
-        Icon(
-            if (perfect) R.drawable.ic_seal_check_fill else R.drawable.ic_check_circle_fill,
-            Modifier.symbolBounce(onAppear = true),
-            size = size,
-            tint = if (perfect) colors.green else colors.accent,
-        )
+    fun Done(modifier: Modifier) {
+        StudyActionButton("Done", modifier, foreground = colors.onAccent, background = colors.accent, onClick = onDone)
     }
 
-    @Composable
-    fun Title() {
-        Text("Session Complete", style = AppType.title3.copy(fontWeight = FontWeight.Bold), color = colors.label, maxLines = 1)
-    }
-
-    @Composable
-    fun Score() {
-        if (studyMode == StudyMode.submit) {
-            Text(
-                when (mistakes) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(
+            (if (compact) Modifier else Modifier.weight(1f)).semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(R.drawable.ic_check_circle_fill, size = 22.dp, tint = colors.green)
+                Text(
+                    if (practice) "Practice complete" else "Quiz complete",
+                    style = if (compact) AppType.headline else AppType.title3,
+                    color = colors.label,
+                )
+            }
+            if (studyMode == StudyMode.submit) {
+                val mistakes = -vm.sessionScore
+                val score = when (mistakes) {
                     0 -> "No mistakes"
                     1 -> "1 mistake"
                     else -> "$mistakes mistakes"
-                },
-                style = AppType.body.copy(fontWeight = FontWeight.SemiBold),
-                color = if (mistakes == 0) colors.green else colors.red,
-                maxLines = 1,
-            )
-            Text(
-                "${vm.perfectCount} of ${vm.verses.size} perfect",
-                style = AppType.subheadline,
-                color = colors.secondaryLabel,
-                maxLines = 1,
-            )
-        } else {
-            Text(
-                "${vm.verses.size} verses reviewed",
-                style = AppType.subheadline,
-                color = colors.secondaryLabel,
-                maxLines = 1,
-            )
-        }
-    }
-
-    @Composable
-    fun Actions(modifier: Modifier) {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StudyActionButton("Try Again", Modifier.weight(1f), onClick = { vm.resetAllProgress() })
-            StudyActionButton(
-                "Done",
-                Modifier.weight(1f),
-                foreground = colors.onAccent,
-                background = colors.accent,
-                onClick = onDone,
-            )
-        }
-    }
-
-    if (compact) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Seal(32.dp)
-            Column(Modifier.weight(1f)) {
-                Title()
-                Score()
+                }
+                Text(
+                    if (count == 1) score else "$score · ${vm.perfectCount} of $count perfect",
+                    style = AppType.body,
+                    color = colors.secondaryLabel,
+                )
+            } else if (count > 1) {
+                Text("$count verses reviewed", style = AppType.body, color = colors.secondaryLabel)
             }
-            Actions(Modifier.weight(1f))
         }
-    } else {
-        Column(
-            Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Seal(44.dp)
-            Title()
-            Score()
-            Actions(Modifier)
+        if (compact) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StudyActionButton(again, Modifier.weight(1f), foreground = colors.accent, background = Color.Transparent, onClick = onRetry)
+                Done(Modifier.weight(1f))
+            }
+        } else {
+            Done(Modifier.fillMaxWidth())
+            StudyActionButton(again, Modifier.fillMaxWidth(), foreground = colors.accent, background = Color.Transparent, onClick = onRetry)
         }
     }
 }

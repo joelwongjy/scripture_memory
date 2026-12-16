@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,9 +57,11 @@ import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleBooks
 import joel.scripturememory.model.ReferenceProblem
 import joel.scripturememory.model.BibleReference
+import joel.scripturememory.model.OwnPackSource
 import joel.scripturememory.model.OwnVerseSource
 import joel.scripturememory.model.PastedVerse
 import joel.scripturememory.model.SRSKey
+import joel.scripturememory.model.UserPack
 import joel.scripturememory.model.UserPackStore
 import joel.scripturememory.model.UserVerse
 import joel.scripturememory.model.VerseLookup
@@ -78,7 +81,6 @@ import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.BorderedButton
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.StatusLine
-import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TextFieldRow
 import joel.scripturememory.ui.components.UndoToastHost
@@ -95,7 +97,7 @@ private fun field(text: String) = TextFieldValue(text, TextRange(text.length))
 
 @Composable
 fun VerseEditorSheet(
-    packID: String,
+    packID: String? = null,
     editing: UserVerse? = null,
     draft: PastedVerse? = null,
     onDismiss: () -> Unit,
@@ -104,7 +106,13 @@ fun VerseEditorSheet(
     val colors = AppTheme.colors
     val context = LocalContext.current
 
-    val lastTranslation = AppDefaults.standard.getString(lastTranslationKey) ?: VerseTranslation.niv
+    val lastTranslation = remember { AppDefaults.standard.getString(lastTranslationKey) ?: VerseTranslation.niv }
+    var selectedID by remember { mutableStateOf<String?>(null) }
+    var choosingPack by remember { mutableStateOf(false) }
+    val destination = if (packID != null) store.pack(packID) else {
+        selectedID?.let(store::pack) ?: store.userPacks.firstOrNull { it.name == UserPack.defaultName }
+            ?: store.userPacks.firstOrNull()
+    }
     var referenceText by remember {
         mutableStateOf(
             field(editing?.let { "${it.book} ${it.reference}" } ?: draft?.reference?.display.orEmpty()),
@@ -120,7 +128,8 @@ fun VerseEditorSheet(
     var text by remember { mutableStateOf(field(editing?.text ?: draft?.text.orEmpty())) }
     var title by remember { mutableStateOf(field(editing?.title.orEmpty())) }
     var autofilled by remember { mutableStateOf<VerseLookupResult?>(null) }
-    var added by remember { mutableStateOf(listOf<String>()) }
+    var added by remember { mutableIntStateOf(0) }
+    var pasteFailed by remember { mutableStateOf(false) }
     var pastedText by remember { mutableStateOf(if (editing == null) draft?.text else null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -130,33 +139,37 @@ fun VerseEditorSheet(
     val referenceFocus = remember { FocusRequester() }
     val keyboard = remember { KeyboardCloser() }
 
-    val reference = BibleReference.parse(referenceText.text)
+    val reference = remember(referenceText.text) { BibleReference.parse(referenceText.text) }
     val trimmedText = text.text.trimmingWhitespacesAndNewlines()
-    val canSave = reference != null && trimmedText.isNotEmpty()
+    val canSave = reference != null && trimmedText.isNotEmpty() && (packID == null || destination != null)
     val hasChanges = if (editing != null) {
         referenceText.text != "${editing.book} ${editing.reference}" || text.text != editing.text ||
             title.text != editing.title || translation != (editing.version ?: VerseTranslation.niv)
     } else {
         referenceText.text.isNotBlank() || trimmedText.isNotEmpty() || title.text.isNotBlank()
     }
-    val bibleAppURL = reference?.let { VerseTranslation.bibleAppURL(it, translation) }
+    val bibleAppURL = remember(reference, translation) {
+        reference?.let { VerseTranslation.bibleAppURL(it, translation) }
+    }
     val translationChoices = if (translation in VerseTranslation.choices) VerseTranslation.choices
     else VerseTranslation.choices + translation
 
-    val olderNIVText = if (reference != null && translation == VerseTranslation.niv && trimmedText.isEmpty()) {
-        VerseLookup.bundled(reference, VerseTranslation.niv84)
-    } else {
-        null
+    val alternative = remember(reference, translation, trimmedText.isEmpty()) {
+        if (reference != null && trimmedText.isEmpty()) VerseLookup.alternative(reference, translation) else null
     }
-    val duplicate = reference != null && store.pack(packID)?.verses?.any {
+    val duplicate = remember(reference, translation, destination, editing?.id) {
+        if (reference == null) return@remember false
         val wanted = SRSKey.normalizedReference(reference.reference)
-        it.id != editing?.id && it.book == reference.book.name && SRSKey.normalizedReference(it.reference) == wanted
-    } == true
+        destination?.verses?.any {
+            it.id != editing?.id && it.book == reference.book.name && (it.version ?: VerseTranslation.niv) == translation &&
+                SRSKey.normalizedReference(it.reference) == wanted
+        } == true
+    }
 
-    val referenceProblem = BibleReference.problem(referenceText.text)
+    val referenceProblem = remember(referenceText.text) { BibleReference.problem(referenceText.text) }
 
-    val bookSuggestions = run {
-        if (referenceProblem is ReferenceProblem.UnknownBook) return@run referenceProblem.suggestions
+    val bookSuggestions = remember(referenceText.text, referenceFocused) {
+        if (referenceProblem is ReferenceProblem.UnknownBook) return@remember referenceProblem.suggestions
         val raw = referenceText.text
         val shows = reference == null && referenceFocused &&
             (raw.none { it.isDigit() } || raw.firstOrNull()?.isDigit() == true) &&
@@ -165,13 +178,12 @@ fun VerseEditorSheet(
     }
 
     fun autofill() {
-        val ref = BibleReference.parse(referenceText.text) ?: return
-        val isUntouched = text.text.trimmingWhitespacesAndNewlines().isEmpty() || text.text == autofilled?.text
-        val found = if (isUntouched) VerseLookup.bundled(ref, translation) else null
+        val isUntouched = trimmedText.isEmpty() || text.text == autofilled?.text
+        val found = if (isUntouched && reference != null) VerseLookup.bundled(reference, translation) else null
         if (found == null) {
             val previous = autofilled
-            if (isUntouched && previous != null) {
-                text = field("")
+            if (previous != null) {
+                if (isUntouched) text = field("")
                 if (title.text == previous.title) title = field("")
                 autofilled = null
             }
@@ -182,9 +194,13 @@ fun VerseEditorSheet(
         autofilled = found
     }
 
-    fun applyPaste(raw: String) {
-        val pasted = PastedVerse.parse(raw)
-        pasted.reference?.let { referenceText = field(it.display) }
+    fun applyPaste(pasted: PastedVerse) {
+        pasteFailed = pasted.reference == null && pasted.text.isEmpty()
+        if (pasteFailed) return
+        pasted.reference?.let {
+            if (it != reference && title.text == autofilled?.title) title = field("")
+            referenceText = field(it.display)
+        }
         pasted.version?.let { translation = if (it == "NIV") VerseTranslation.niv else it }
         if (pasted.text.isNotEmpty()) {
             text = field(pasted.text)
@@ -196,11 +212,9 @@ fun VerseEditorSheet(
     }
 
     fun paste() {
-        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-        val clip = clipboard.primaryClip ?: return
-        if (clip.itemCount == 0) return
-        val raw = clip.getItemAt(0).coerceToText(context)?.toString().orEmpty()
-        if (raw.isNotEmpty()) applyPaste(raw)
+        val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
+        val raw = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString().orEmpty()
+        applyPaste(PastedVerse.parse(raw))
     }
 
     fun save(dismiss: () -> Unit) {
@@ -215,12 +229,20 @@ fun VerseEditorSheet(
             version = translation,
         )
         AppDefaults.standard.putString(lastTranslationKey, translation)
-        if (editing != null) {
+        if (editing != null && packID != null) {
             store.updateVerse(verse, packID)
             dismiss()
             return
         }
-        store.addVerse(verse, packID)
+        val target = if (destination != null) {
+            store.addVerse(verse, destination.id)
+            destination
+        } else {
+            store.createPack(UserPack.defaultName, UserPack.colors.first(), listOf(verse)).also {
+                selectedID = it.id
+                Analytics.log(AnalyticsEvent.OwnPackCreated(OwnPackSource.newPack))
+            }
+        }
         val source = when {
             autofilled?.text == text.text -> OwnVerseSource.bundledText
             pastedText == text.text -> OwnVerseSource.pasted
@@ -228,16 +250,22 @@ fun VerseEditorSheet(
         }
         Analytics.log(AnalyticsEvent.OwnVerseAdded(source))
         HapticEngine.success()
-        added = added + ref.display
-        val packName = store.pack(packID)?.name ?: "this pack"
-        addedToast = UndoToastState("Added ${ref.display} to $packName") {
-            store.deleteVerses(setOf(verse.id), packID)
+        added += 1
+        addedToast = UndoToastState("Added ${ref.display} to ${target.name}") {
+            if (destination == null && store.pack(target.id) == target) {
+                store.deletePack(target.id)
+                selectedID = null
+            } else {
+                store.deleteVerses(setOf(verse.id), target.id)
+            }
+            added -= 1
         }
         referenceText = field("")
         text = field("")
         title = field("")
         autofilled = null
         pastedText = null
+        pasteFailed = false
         keyboard.close()
     }
 
@@ -259,12 +287,12 @@ fun VerseEditorSheet(
         SheetHeader(
             when {
                 editing != null -> "Edit Verse"
-                added.isEmpty() -> "Add Verse"
+                added == 0 -> "Add Verse"
                 else -> "Add Another Verse"
             },
             leading = {
                 TextButton(
-                    if (editing == null && added.isNotEmpty() && !hasChanges) "Done" else "Cancel",
+                    if (editing == null && added > 0 && !hasChanges) "Done" else "Cancel",
                     style = AppType.body,
                     onClick = { if (hasChanges) confirmDiscard = true else sheet.dismiss() },
                 )
@@ -280,10 +308,11 @@ fun VerseEditorSheet(
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             AnimatedContent(
-                targetState = added.size,
+                targetState = added,
                 transitionSpec = { slideInHorizontally(AppMotion.content()) { it } togetherWith fadeOut(snap()) },
                 label = "verseForm",
-            ) { _ ->
+            ) { form ->
+                if (form != added) return@AnimatedContent
                 Column(
                     Modifier
                         .fillMaxSize()
@@ -295,9 +324,21 @@ fun VerseEditorSheet(
                 ) {
                     Column {
                         GroupedSection {
+                            if (packID == null) {
+                                if (destination != null && store.userPacks.size > 1) {
+                                    ListRow("Pack", value = destination.name, showsChevron = true, onClick = { choosingPack = true })
+                                } else {
+                                    ListRow("Pack", value = destination?.name ?: "OYO (new)")
+                                }
+                                RowDivider()
+                            }
                             TextFieldRow(
                                 value = referenceText,
-                                onValueChange = { referenceText = it },
+                                onValueChange = {
+                                    pasteFailed = false
+                                    val pasted = if (it.text.length > referenceText.text.length + 1) PastedVerse.share(it.text) else null
+                                    if (pasted != null) applyPaste(pasted) else referenceText = it
+                                },
                                 modifier = Modifier
                                     .focusRequester(referenceFocus)
                                     .onFocusChanged { referenceFocused = it.isFocused }
@@ -324,12 +365,12 @@ fun VerseEditorSheet(
                             )
                         }
                         when {
-                            olderNIVText != null && !duplicate -> TextButton(
-                                "This verse is already in ${olderNIVText.pack}. Tap to fill it in.",
+                            alternative != null && !duplicate -> TextButton(
+                                "Use ${VerseTranslation.displayName(alternative.translation)} from ${alternative.pack}",
                                 Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 8.dp),
                                 style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
                                 maxLines = 3,
-                                onClick = { translation = VerseTranslation.niv84 },
+                                onClick = { translation = alternative.translation },
                             )
                             reference != null && duplicate -> StatusLine(
                                 "Already in this pack",
@@ -347,17 +388,22 @@ fun VerseEditorSheet(
 
                     GroupedSection(
                         title = "Verse",
-                        footer = if (autofilled != null && autofilled?.text == text.text) {
-                            "From the app’s ${VerseTranslation.displayName(translation)} text"
-                        } else {
-                            "Copy it in your Bible app, then tap Paste."
+                        footer = when {
+                            pasteFailed -> "Copy the verse text and its reference, then tap Paste again."
+                            autofilled?.text == text.text -> "From the app’s ${VerseTranslation.displayName(translation)} text"
+                            trimmedText.isEmpty() -> "Copy a verse with its reference and translation. Tap Paste to fill in all three."
+                            pastedText != text.text -> null
+                            reference == null -> "Add the reference above to finish the card."
+                            else -> "Check the reference and translation before saving."
                         },
                     ) {
                         TextFieldRow(
                             value = text,
                             onValueChange = {
-                                if (it.text.length > text.text.length + 1 && PastedVerse.share(it.text) != null) {
-                                    applyPaste(it.text)
+                                pasteFailed = false
+                                val pasted = if (it.text.length > text.text.length + 1) PastedVerse.share(it.text) else null
+                                if (pasted != null) {
+                                    applyPaste(pasted)
                                 } else {
                                     val pastedIntoEmpty = editing == null && text.text.isEmpty() &&
                                         it.text.length >= 40 && it.text != autofilled?.text
@@ -420,6 +466,7 @@ fun VerseEditorSheet(
                             onValueChange = { title = it },
                             modifier = Modifier.semantics { contentDescription = "Title" },
                             placeholder = "Title, like Christ the Center",
+                            singleLine = false,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Words,
                                 imeAction = ImeAction.Done,
@@ -450,7 +497,7 @@ fun VerseEditorSheet(
             )
         }
 
-        if (confirmDelete && editing != null) {
+        if (confirmDelete && editing != null && packID != null) {
             AppAlert(
                 title = "Delete Verse?",
                 message = "Its review history is deleted too.",
@@ -466,6 +513,16 @@ fun VerseEditorSheet(
         }
     }
 
+    if (choosingPack && destination != null) {
+        PickerSheet(
+            title = "Pack",
+            options = store.userPacks,
+            selected = destination,
+            label = { it.name },
+            onSelect = { selectedID = it.id },
+            onDismiss = { choosingPack = false },
+        )
+    }
     if (choosingTranslation) {
         PickerSheet(
             title = "Translation",

@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,7 +64,7 @@ fun UndoToast(message: String, onUndo: () -> Unit, onDismiss: () -> Unit, modifi
     val drag = remember { Animatable(0f) }
     val threshold = with(LocalDensity.current) { dismissDistance.toPx() }
     val shape = RoundedCornerShape(percent = 50)
-    var total by remember { mutableStateOf(0f) }
+    var total by remember { mutableFloatStateOf(0f) }
     Row(
         modifier
             .fillMaxWidth()

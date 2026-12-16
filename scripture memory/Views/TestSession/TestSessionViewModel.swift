@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Persisted Progress
 
-/// Codable snapshot of a session — written to UserDefaults on every key mutation.
+/// Codable snapshot of a session, saved at checkpoints and when leaving the app.
 /// JSON requires string dictionary keys, so Int IDs are stringified.
 private struct SessionProgress: Codable {
     var currentIndex:        Int
@@ -11,6 +11,7 @@ private struct SessionProgress: Codable {
     var verseRevealedCounts: [String: Int]
     /// IDs of verses correctly submitted in submit mode (all correct).
     var completedVerseIds:   [String]
+    var shownAnswers: Set<Int>?
     /// Full Entire Verse diff state per verse (wrong + correct attempts). Nil on older saves.
     var submitResultsSnapshot: [String: SubmitResultPersistence.StoredResult]?
 }
@@ -18,8 +19,7 @@ private struct SessionProgress: Codable {
 // MARK: - Test Session View Model
 
 /// A scored quiz or review session: `RecallCardViewModel` plus mistake counts,
-/// completion, and persistence — progress is written to UserDefaults on every
-/// change so a session survives dismissal and app restarts.
+/// completion and checkpoints so a session survives dismissal and app restarts.
 @MainActor
 final class TestSessionViewModel: RecallCardViewModel {
 
@@ -60,15 +60,11 @@ final class TestSessionViewModel: RecallCardViewModel {
     // MARK: - Derived State
 
     var isSessionComplete: Bool {
-        guard !verses.isEmpty else { return false }
+        // Most calls happen mid-word. Avoid scanning the pack until this card is complete.
+        guard isCardComplete else { return false }
+        let mode = studyMode
         return verses.allSatisfy { verse in
-            switch studyMode {
-            case .submit:
-                return submitResults[verse.id]?.isAllCorrect == true
-            default:
-                return titleRevealedCounts[verse.id, default: 0] >= verse.titleWords.count
-                    && verseRevealedCounts[verse.id, default: 0] >= verse.verseWords.count
-            }
+            mode == .submit ? submitResults[verse.id]?.isAllCorrect == true : isComplete(verse, mode: mode)
         }
     }
 
@@ -79,32 +75,42 @@ final class TestSessionViewModel: RecallCardViewModel {
 
     /// Zero is perfect; each mistake takes one off.
     var sessionScore:   Int { -verses.reduce(0) { $0 + mistakes(for: $1.id) } }
-    var perfectCount:   Int { verses.filter { mistakes(for: $0.id) == 0 && isComplete($0) }.count }
-    var completedCount: Int { verses.filter { isComplete($0) }.count }
+    var perfectCount: Int {
+        let mode = studyMode
+        return verses.lazy.filter { self.mistakes(for: $0.id) == 0 && self.isComplete($0, mode: mode) }.count
+    }
+    var completedCount: Int {
+        let mode = studyMode
+        return verses.lazy.filter { self.isComplete($0, mode: mode) }.count
+    }
 
-    /// Every progress mutation in the base class lands here — persist it.
-    override func progressDidChange() { saveProgress() }
+    private var pendingWords = 0
+
+    override func progressDidChange() {
+        if kind == .srs && studyMode == .flashcards { return }
+        saveProgress()
+    }
+
+    // Persist the boundaries even for short sections. The view also flushes
+    // before leaving the screen or moving into the background.
+    override func wordRevealed(first: Bool, last: Bool) {
+        guard progressKey != nil else { return }
+        pendingWords += 1
+        if first || last || pendingWords >= 8 { saveProgress() }
+    }
+
+    func flushProgress() {
+        if pendingWords > 0 { saveProgress() }
+    }
+
+    func finishProgress() {
+        pendingWords = 0
+        Self.clearPersistedProgress(for: kind)
+    }
 
     // MARK: - Card Label
 
     func cardLabel(for verse: Verse) -> String { CardFooter.label(for: verse) }
-
-    // MARK: - Mistake Tracking
-
-    /// Only Entire Verse mode scores. The two typing modes reveal the text a word at
-    /// a time against a phone keyboard, so a fat-fingered neighbouring key reads as a
-    /// recall miss — the count measures typing accuracy far more than memory, and it
-    /// handed people a negative for slips they never made. Nothing is tracked in
-    /// those modes: no score, and no input to the SRS grade suggestion (which
-    /// declines to suggest anything there — see `suggestedGradeFor`).
-    func recordMistake() {
-        guard studyMode == .submit else { return }
-        guard let verse = currentVerse else { return }
-        let current = mistakeCounts[verse.id, default: 0]
-        guard current < Self.maxMistakesPerVerse else { return }
-        mistakeCounts[verse.id] = current + 1
-        saveProgress()
-    }
 
     // MARK: - Input Processing
 
@@ -117,7 +123,9 @@ final class TestSessionViewModel: RecallCardViewModel {
         // Count mistakes from wrong/missing/extra diffs
         let totalMistakes = result.titleDiffs.filter { $0.kind != .correct }.count
                           + result.verseDiffs.filter { $0.kind != .correct }.count
-        for _ in 0..<totalMistakes { recordMistake() }
+        if totalMistakes > 0, studyMode == .submit {
+            mistakeCounts[verse.id] = min(Self.maxMistakesPerVerse, mistakes(for: verse.id) + totalMistakes)
+        }
 
         if result.isAllCorrect { completedVerseIds.insert(verse.id) }
         saveProgress()
@@ -140,12 +148,13 @@ final class TestSessionViewModel: RecallCardViewModel {
         var t = Transaction(); t.disablesAnimations = true
         withTransaction(t) {
             currentIndex        = 0
-            activeSection       = .title
             mistakeCounts       = [:]
             titleRevealedCounts = [:]
             verseRevealedCounts = [:]
             submitResults       = [:]
             completedVerseIds   = []
+            shownAnswers        = []
+            syncActiveSection()
             clearInputs()
         }
         saveProgress()
@@ -177,10 +186,11 @@ final class TestSessionViewModel: RecallCardViewModel {
     static func savedCompletedCount(for kind: SessionKind, verses: [Verse]) -> Int {
         guard let key = progressKey(for: kind), UserDefaults.standard.data(forKey: key) != nil else { return 0 }
         let saved = TestSessionViewModel(verses: verses, kind: kind)
-        return verses.filter(saved.isComplete).count
+        return saved.completedCount
     }
 
     func saveProgress() {
+        pendingWords = 0
         guard let progressKey else { return }
         let snapshot = submitResults.isEmpty
             ? nil
@@ -191,6 +201,7 @@ final class TestSessionViewModel: RecallCardViewModel {
             titleRevealedCounts: toStringKeys(titleRevealedCounts),
             verseRevealedCounts: toStringKeys(verseRevealedCounts),
             completedVerseIds:   completedVerseIds.map { String($0) },
+            shownAnswers:        shownAnswers.isEmpty ? nil : shownAnswers,
             submitResultsSnapshot: snapshot
         )
         if let data = try? JSONEncoder().encode(sp) {
@@ -208,12 +219,15 @@ final class TestSessionViewModel: RecallCardViewModel {
         verseRevealedCounts = toIntKeys(sp.verseRevealedCounts)
         completedVerseIds   = Set(sp.completedVerseIds.compactMap { Int($0) })
 
-        let validIds = Set(verses.map(\.id))
+        let byID = Dictionary(verses.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let validIds = Set(byID.keys)
+        // Only a saved quiz resumes on an answer. Daily review always asks before grading.
+        if kind == .custom { shownAnswers = (sp.shownAnswers ?? []).intersection(validIds) }
         var restored = SubmitResultPersistence.decodeFromMap(sp.submitResultsSnapshot, validVerseIds: validIds)
 
         // Older sessions only stored perfect completions — rebuild all-green diffs for those.
         for verseId in completedVerseIds where restored[verseId] == nil {
-            if let verse = verses.first(where: { $0.id == verseId }) {
+            if let verse = byID[verseId] {
                 restored[verseId] = SubmitResult(
                     titleDiffs: verse.titleWords.map { DiffWord(text: $0, kind: .correct) },
                     verseDiffs: verse.verseWords.map { DiffWord(text: $0, kind: .correct) }
@@ -223,7 +237,8 @@ final class TestSessionViewModel: RecallCardViewModel {
         submitResults = restored
 
         // Jump to the first incomplete card so the user picks up where they left off
-        if let firstIncomplete = verses.indices.first(where: { !isComplete(verses[$0]) }) {
+        let mode = studyMode
+        if let firstIncomplete = verses.indices.first(where: { !isComplete(verses[$0], mode: mode) }) {
             currentIndex = firstIncomplete
         }
         // Counts were restored after currentIndex was set — re-point the highlight.
@@ -232,8 +247,9 @@ final class TestSessionViewModel: RecallCardViewModel {
 
     // MARK: - Private Helpers
 
-    private func isComplete(_ verse: Verse) -> Bool {
-        switch studyMode {
+    private func isComplete(_ verse: Verse, mode: StudyMode) -> Bool {
+        switch mode {
+        case .flashcards: return shownAnswers.contains(verse.id)
         case .submit: return submitResults[verse.id] != nil
         default:
             return titleRevealedCounts[verse.id, default: 0] >= verse.titleWords.count

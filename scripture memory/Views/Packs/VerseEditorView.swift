@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct VerseEditorView: View {
-    let packID: String
+    let packID: String?
     let editing: UserVerse?
     let draft: PastedVerse?
 
@@ -15,8 +15,10 @@ struct VerseEditorView: View {
     @State private var text = ""
     @State private var title = ""
     @State private var autofilled: VerseLookupResult?
-    @State private var added: [String] = []
+    @State private var added = 0
+    @State private var selectedID: String?
     @State private var pastedText: String?
+    @State private var pasteFailed = false
     @State private var confirmDelete = false
     @State private var confirmDiscard = false
     @State private var addedToast: UndoToastState?
@@ -25,17 +27,26 @@ struct VerseEditorView: View {
 
     private enum Field { case reference, text, title }
 
-    init(packID: String, editing: UserVerse? = nil, draft: PastedVerse? = nil) {
+    init(packID: String? = nil, editing: UserVerse? = nil, draft: PastedVerse? = nil) {
         self.packID = packID
         self.editing = editing
         self.draft = draft
+    }
+
+    private var destination: UserPack? {
+        if let packID { return store.pack(id: packID) }
+        return selectedID.flatMap { store.pack(id: $0) }
+            ?? store.userPacks.first { $0.name == UserPack.defaultName }
+            ?? store.userPacks.first
     }
 
     private var reference: BibleReference? { BibleReference.parse(referenceText) }
 
     private var trimmedText: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private var canSave: Bool { reference != nil && !trimmedText.isEmpty }
+    private var canSave: Bool {
+        reference != nil && !trimmedText.isEmpty && (packID == nil || destination != nil)
+    }
 
     private var hasChanges: Bool {
         if let editing {
@@ -52,10 +63,10 @@ struct VerseEditorView: View {
     }
 
     private var duplicate: Bool {
-        guard let reference, let pack = store.pack(id: packID) else { return false }
+        guard let reference, let pack = destination else { return false }
         let wanted = SRSKey.normalizedReference(reference.reference)
         return pack.verses.contains {
-            $0.id != editing?.id && $0.book == reference.book.name
+            $0.id != editing?.id && $0.book == reference.book.name && ($0.version ?? VerseTranslation.niv) == translation
                 && SRSKey.normalizedReference($0.reference) == wanted
         }
     }
@@ -77,7 +88,8 @@ struct VerseEditorView: View {
                     detailsSection
                     verseSection
                     Section {
-                        TextField("Title", text: $title, prompt: Text("Title, like Christ the Center"))
+                        TextField("Title", text: $title, prompt: Text("Title, like Christ the Center"), axis: .vertical)
+                            .lineLimit(1...3)
                             .focused($focus, equals: .title)
                             .textInputAutocapitalization(.words)
                             .submitLabel(.done)
@@ -91,18 +103,18 @@ struct VerseEditorView: View {
                     }
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .id(added.count)
+                .id(added)
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .identity))
             }
             .background(Color(.systemGroupedBackground))
             .dismissesKeyboardOnTap()
             .undoToast($addedToast)
-            .navigationTitle(editing != nil ? "Edit Verse" : added.isEmpty ? "Add Verse" : "Add Another Verse")
+            .navigationTitle(editing != nil ? "Edit Verse" : added == 0 ? "Add Verse" : "Add Another Verse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .confirmationDialog("Delete Verse?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete Verse", role: .destructive) {
-                    if let editing { store.deleteVerses([editing.id], in: packID) }
+                    if let editing, let packID { store.deleteVerses([editing.id], in: packID) }
                     dismiss()
                 }
             } message: {
@@ -110,13 +122,22 @@ struct VerseEditorView: View {
             }
             .onAppear(perform: start)
             .dismissGuard(hasChanges) { confirmDiscard = true }
-            .onChange(of: referenceText) { _, _ in autofill() }
+            .onChange(of: referenceText) { old, new in
+                pasteFailed = false
+                if focus == .reference, new.count > old.count + 1, let pasted = PastedVerse.share(in: new) {
+                    applyPaste(pasted)
+                } else {
+                    autofill()
+                }
+            }
             .onChange(of: text) { old, new in
+                pasteFailed = false
                 if new.count == old.count + 1, new.filter({ $0 == "\n" }).count > old.filter({ $0 == "\n" }).count {
                     text = old
                     focus = nil
-                } else if new.count > old.count + 1, PastedVerse.share(in: new) != nil {
-                    DispatchQueue.main.async { applyPaste(new) }
+                } else if new != autofilled?.text, new != pastedText, new.count > old.count + 1,
+                          let pasted = PastedVerse.share(in: new) {
+                    applyPaste(pasted)
                 } else if editing == nil, old.isEmpty, new.count >= 40, new != autofilled?.text {
                     pastedText = new
                     focus = nil
@@ -128,6 +149,15 @@ struct VerseEditorView: View {
 
     private var detailsSection: some View {
         Section {
+            if packID == nil {
+                if let destination, store.userPacks.count > 1 {
+                    Picker("Pack", selection: Binding(get: { destination.id }, set: { selectedID = $0 })) {
+                        ForEach(store.userPacks) { pack in Text(pack.name).tag(pack.id) }
+                    }
+                } else {
+                    LabeledContent("Pack", value: destination?.name ?? "OYO (new)")
+                }
+            }
             TextField("Reference", text: $referenceText, prompt: Text("Reference, like Rom 8:28"))
                 .focused($focus, equals: .reference)
                 .textInputAutocapitalization(.words)
@@ -158,11 +188,11 @@ struct VerseEditorView: View {
 
     @ViewBuilder
     private var referenceFooter: some View {
-        if let builtIn = olderNIVText, !duplicate {
+        if let builtIn = alternative, !duplicate {
             Button {
-                translation = VerseTranslation.niv84
+                translation = builtIn.translation
             } label: {
-                Text("This verse is already in \(builtIn.pack). Tap to fill it in.")
+                Text("Use \(VerseTranslation.displayName(builtIn.translation)) from \(builtIn.pack)")
                     .multilineTextAlignment(.leading)
             }
             .font(.footnote.weight(.semibold))
@@ -179,9 +209,9 @@ struct VerseEditorView: View {
         }
     }
 
-    private var olderNIVText: VerseLookupResult? {
-        guard let reference, translation == VerseTranslation.niv, trimmedText.isEmpty else { return nil }
-        return VerseLookup.bundled(reference, translation: VerseTranslation.niv84)
+    private var alternative: VerseLookupResult? {
+        guard let reference, trimmedText.isEmpty else { return nil }
+        return VerseLookup.alternative(reference, translation: translation)
     }
 
     private var bibleAppURL: URL? {
@@ -210,7 +240,7 @@ struct VerseEditorView: View {
                 .accessibilityLabel(reference.map { "Find \($0.display) in the Bible app" } ?? "Find in the Bible app")
                 PasteButton(payloadType: String.self) { strings in
                     guard let first = strings.first else { return }
-                    Task { @MainActor in applyPaste(first) }
+                    Task { @MainActor in applyPaste(PastedVerse.parse(first)) }
                 }
                 .labelStyle(.titleAndIcon)
             }
@@ -219,10 +249,14 @@ struct VerseEditorView: View {
         } header: {
             Text("Verse")
         } footer: {
-            if autofilled != nil, autofilled?.text == text {
+            if pasteFailed {
+                Text("Copy the verse text and its reference, then tap Paste again.")
+            } else if autofilled?.text == text {
                 Text("From the app’s \(VerseTranslation.displayName(translation)) text")
-            } else {
-                Text("Copy it in your Bible app, then tap Paste.")
+            } else if pastedText == text, !trimmedText.isEmpty {
+                Text(reference == nil ? "Add the reference above to finish the card." : "Check the reference and translation before saving.")
+            } else if trimmedText.isEmpty {
+                Text("Copy a verse with its reference and translation. Tap Paste to fill in all three.")
             }
         }
     }
@@ -230,7 +264,7 @@ struct VerseEditorView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(editing == nil && !added.isEmpty && !hasChanges ? "Done" : "Cancel") {
+            Button(editing == nil && added > 0 && !hasChanges ? "Done" : "Cancel") {
                 if hasChanges { confirmDiscard = true } else { dismiss() }
             }
             .confirmationDialog(editing == nil ? "Discard this verse?" : "Discard your changes?", isPresented: $confirmDiscard) {
@@ -261,12 +295,11 @@ struct VerseEditorView: View {
     }
 
     private func autofill() {
-        guard let reference else { return }
         let isUntouched = trimmedText.isEmpty || text == autofilled?.text
-        guard isUntouched, let found = VerseLookup.bundled(reference, translation: translation) else {
-            if isUntouched, autofilled != nil {
-                text = ""
-                if title == autofilled?.title { title = "" }
+        guard isUntouched, let reference, let found = VerseLookup.bundled(reference, translation: translation) else {
+            if let previous = autofilled {
+                if isUntouched { text = "" }
+                if title == previous.title { title = "" }
                 autofilled = nil
             }
             return
@@ -276,9 +309,13 @@ struct VerseEditorView: View {
         autofilled = found
     }
 
-    private func applyPaste(_ raw: String) {
-        let pasted = PastedVerse.parse(raw)
-        if let reference = pasted.reference { referenceText = reference.display }
+    private func applyPaste(_ pasted: PastedVerse) {
+        pasteFailed = pasted.reference == nil && pasted.text.isEmpty
+        guard !pasteFailed else { return }
+        if let reference = pasted.reference {
+            if reference != self.reference, title == autofilled?.title { title = "" }
+            referenceText = reference.display
+        }
         if let version = pasted.version {
             translation = version == "NIV" ? VerseTranslation.niv : version
         }
@@ -300,22 +337,36 @@ struct VerseEditorView: View {
                               reference: reference.reference,
                               version: translation)
         lastTranslation = translation
-        if editing != nil {
+        if editing != nil, let packID {
             store.updateVerse(verse, in: packID)
             dismiss()
             return
         }
-        store.addVerse(verse, to: packID)
+        let target: UserPack
+        let isNew = destination == nil
+        if let destination {
+            target = destination
+            store.addVerse(verse, to: destination.id)
+        } else {
+            target = store.createPack(name: UserPack.defaultName, color: UserPack.colors[0], verses: [verse])
+            selectedID = target.id
+            Analytics.log(.ownPackCreated(from: .newPack))
+        }
         Analytics.log(.ownVerseAdded(source: autofilled?.text == text ? .bundledText
                                      : pastedText == text ? .pasted : .typed))
         HapticEngine.success()
-        let packName = store.pack(id: packID)?.name ?? "this pack"
-        addedToast = UndoToastState(message: "Added \(reference.display) to \(packName)") { [store, packID] in
-            store.deleteVerses([verse.id], in: packID)
+        addedToast = UndoToastState(message: "Added \(reference.display) to \(target.name)") {
+            if isNew, store.pack(id: target.id) == target {
+                store.deletePack(id: target.id)
+                selectedID = nil
+            } else {
+                store.deleteVerses([verse.id], in: target.id)
+            }
+            added -= 1
         }
         focus = nil
         withAnimation(AppMotion.content) {
-            added.append(reference.display)
+            added += 1
             referenceText = ""
             text = ""
             title = ""

@@ -11,6 +11,7 @@ struct DailyReviewCard: View {
 
     @ObservedObject private var store = SRSStore.shared
 
+    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
     @AppStorage(NewCardCap.amountKey) private var newCapAmount: Int        = NewCardCap.fallback.amount
     @AppStorage(NewCardCap.unitKey)   private var newCapUnit:   NewCapUnit = NewCardCap.fallback.unit
     @AppStorage(NewCardCap.dailyReviewCapKey) private var dailyReviewCap: Int = NewCardCap.dailyReviewCapDefault
@@ -19,6 +20,8 @@ struct DailyReviewCard: View {
     private var reviewsKnownVerses = SRSQueueBuilder.NewCardPolicy.reviewsKnownDefault
 
     private var newCap: NewCardCap { NewCardCap(amount: newCapAmount, unit: newCapUnit) }
+
+    @State private var appeared = false
 
     var body: some View {
         panel(dueCounts())
@@ -61,14 +64,15 @@ struct DailyReviewCard: View {
 
     /// Anki's three counts, in Anki's colours and words, over one Start button.
     private func due(_ counts: DueCounts) -> some View {
-        VStack(spacing: 16) {
+        let action = studyMode == .flashcards ? "Review with Flashcards" : "Start review"
+        return VStack(spacing: 16) {
             HStack(spacing: 0) {
                 count("New",   counts.newToday, color: ReviewColor.new,   hint: ReviewCountHint.new)
                 count("Learn", counts.learning, color: ReviewColor.learn, hint: ReviewCountHint.learn)
                 count("Due",   counts.review,   color: ReviewColor.due,   hint: ReviewCountHint.due)
             }
             Button(action: start) {
-                Text("Start review")
+                Text(action)
                     .font(.headline)
                     .frame(maxWidth: .infinity)
             }
@@ -76,7 +80,7 @@ struct DailyReviewCard: View {
             .controlSize(.large)
             .buttonBorderShape(.capsule)
             .tint(.accentColor)
-            .accessibilityLabel("Start review, \(counts.total) \(counts.total == 1 ? "card" : "cards")")
+            .accessibilityLabel("\(action), \(counts.total) \(counts.total == 1 ? "card" : "cards")")
         }
         .padding(.vertical, 4)
     }
@@ -101,7 +105,8 @@ struct DailyReviewCard: View {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 30))
                 .foregroundStyle(.green)
-                .symbolEffect(.bounce, options: .nonRepeating)
+                .symbolEffect(.bounce, options: .nonRepeating, value: appeared)
+                .onAppear { appeared = true }
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.reviewedToday() > 0 ? "Done for today" : "All caught up")
                     .font(.system(size: 17, weight: .semibold))

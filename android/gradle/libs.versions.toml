@@ -23,10 +23,7 @@ androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-ui = { module = "androidx.compose.ui:ui" }
-compose-ui-text-fonts = { module = "androidx.compose.ui:ui-text-google-fonts" }
 compose-animation = { module = "androidx.compose.animation:animation" }
-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }

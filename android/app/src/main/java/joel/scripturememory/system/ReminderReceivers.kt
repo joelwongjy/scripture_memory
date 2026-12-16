@@ -13,6 +13,11 @@ class ReminderReceiver : BroadcastReceiver() {
 
 class RearmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> Unit
+            else -> return
+        }
         val pending = goAsync()
         Background.launch {
             try {

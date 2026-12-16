@@ -25,13 +25,15 @@ private fun editions(title: String = "Remote"): Map<String, List<Pack>> = mapOf(
 class VerseCatalogTests {
 
     private class FakeClient(
-        var version: Int? = 7,
+        var version: Int? = 57,
         var document: VerseCatalog.Document? = null,
         var failure: Exception? = null,
     ) : CatalogClient {
+        var checks = 0
         var fetches = 0
 
         override fun catalogVersion(): Int? {
+            checks += 1
             failure?.let { throw it }
             return version
         }
@@ -60,7 +62,7 @@ class VerseCatalogTests {
         VerseCatalog.configure(Repo::openAsset, directory, client)
     }
 
-    private fun writeCache(schema: Int = VerseCatalog.currentSchema, version: Int = 3) {
+    private fun writeCache(schema: Int = VerseCatalog.currentSchema, version: Int = 53) {
         val document = VerseCatalog.Document(schema, version, editions())
         cache.writeText(ProgressJson.encodeToString(VerseCatalog.Document.serializer(), document))
     }
@@ -91,12 +93,25 @@ class VerseCatalogTests {
     }
 
     @Test
+    fun obsoleteCacheAndServerCannotUndoPrintedCardCorrections() = runTest {
+        writeCache(version = VerseCatalog.bundledThrough)
+        val client = FakeClient(version = VerseCatalog.bundledThrough)
+        configure(client)
+        val packs = bundled()
+        assertEquals("Standing forever and never changing", packs[4].verses[2].title)
+        assertEquals("NASB95", packs[7].verses[42].pinnedVersion)
+        VerseCatalog.refreshIfNeeded()
+        assertFalse(cache.exists())
+        assertEquals(0, client.fetches)
+    }
+
+    @Test
     fun validCacheShadowsTheBundle() {
         writeCache()
         configure()
         assertEquals(listOf("Remote Pack"), bundled().map { it.name })
         assertEquals("Remote Pack", bundled()[0].verses[0].packName)
-        assertEquals(3, VerseCatalog.installedVersion)
+        assertEquals(53, VerseCatalog.installedVersion)
     }
 
     @Test
@@ -133,37 +148,39 @@ class VerseCatalogTests {
 
     @Test
     fun refreshOnlyWritesTheCacheAndTheSessionKeepsItsCatalog() = runTest {
-        configure(FakeClient(version = 7))
+        configure(FakeClient(version = 57))
         assertEquals(15, bundled().size)
 
         VerseCatalog.refreshIfNeeded()
 
         assertTrue(cache.exists())
-        assertEquals(7, VerseCatalog.installedVersion)
+        assertEquals(57, VerseCatalog.installedVersion)
         assertEquals(15, bundled().size)
 
         configure()
         assertEquals(listOf("Remote Pack"), bundled().map { it.name })
-        assertEquals(7, VerseCatalog.installedVersion)
+        assertEquals(57, VerseCatalog.installedVersion)
     }
 
     @Test
     fun refreshDoesNotDownloadTwice() = runTest {
-        val client = FakeClient(version = 7)
+        val client = FakeClient(version = 57)
         configure(client)
         VerseCatalog.refreshIfNeeded()
         VerseCatalog.refreshIfNeeded()
+        assertEquals(1, client.checks)
         assertEquals(1, client.fetches)
     }
 
     @Test
     fun aVersionMovingBackwardsStillUpdates() = runTest {
-        writeCache(version = 9)
-        val client = FakeClient(version = 1)
+        writeCache(version = 59)
+        val client = FakeClient(version = 51)
         configure(client)
         VerseCatalog.refreshIfNeeded()
+        assertEquals(1, client.checks)
         assertEquals(1, client.fetches)
-        assertEquals(1, VerseCatalog.installedVersion)
+        assertEquals(51, VerseCatalog.installedVersion)
     }
 
     @Test
@@ -190,8 +207,8 @@ class VerseCatalogTests {
         )
         for (document in rejected) {
             val client = FakeClient(
-                version = 7,
-                document = VerseCatalog.Document(VerseCatalog.currentSchema, 7, document),
+                version = 57,
+                document = VerseCatalog.Document(VerseCatalog.currentSchema, 57, document),
             )
             configure(client)
             VerseCatalog.refreshIfNeeded()
@@ -202,12 +219,12 @@ class VerseCatalogTests {
 
     @Test
     fun failuresAreSilentAndKeepWhatWeHave() = runTest {
-        writeCache(version = 3)
+        writeCache(version = 53)
         val before = cache.readText()
         configure(FakeClient(failure = IOException("offline")))
         VerseCatalog.refreshIfNeeded()
         assertEquals(before, cache.readText())
-        assertEquals(3, VerseCatalog.installedVersion)
+        assertEquals(53, VerseCatalog.installedVersion)
     }
 
     @Test
@@ -320,7 +337,7 @@ class VerseCatalogTests {
                 {"verse_id":1,"card_uid":"uid-1","sort_index":1,"title":"t","verse":"v","book":"b","reference":"r","subpack":""}]}]
         """.trimIndent()
         val server = serve { path, _ ->
-            200 to if (path.endsWith("catalog_meta")) "[{\"version\":4}]" else packRows
+            200 to if (path.endsWith("catalog_meta")) "[{\"version\":54}]" else packRows
         }
         try {
             configure(client(server))
@@ -328,7 +345,7 @@ class VerseCatalogTests {
         } finally {
             server.stop(0)
         }
-        assertEquals(4, VerseCatalog.installedVersion)
+        assertEquals(54, VerseCatalog.installedVersion)
         configure()
         assertEquals(listOf("Remote"), bundled().map { it.name })
         assertNotEquals(0, VerseCatalog.installedVersion)

@@ -62,8 +62,7 @@ struct DictationTile: View {
 /// mic (`DictationTile`) — this field only exists in the two typing modes.
 ///
 /// Typing is scored by the view model; the field just reports right/wrong with
-/// haptics and a shake. A wrong letter is deliberately *not* a session mistake —
-/// see `TestSessionViewModel.recordMistake`.
+/// haptics and a shake. Only Entire Verse contributes to the session score.
 struct RecallInputField: View {
     @ObservedObject var vm: RecallCardViewModel
     let studyMode: StudyMode
@@ -78,30 +77,24 @@ struct RecallInputField: View {
             HStack(spacing: 10) {
                 dictationButton
 
-                TextField(studyMode.inputPlaceholder, text: $vm.inputText)
-                    .font(.system(size: 17))
-                    .focused(isFocused)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .onChange(of: vm.inputText) { _, newValue in
-                        guard !newValue.isEmpty else { return }
-                        switch studyMode {
-                        case .firstLetter:
-                            let correct = vm.processFirstLetterInput(newValue)
-                            DispatchQueue.main.async { vm.inputText = "" }
-                            if correct { HapticEngine.light() } else { miss() }
-                        case .fullWord:
-                            if vm.processFullWordInput(newValue) {
+                if studyMode == .firstLetter {
+                    InitialsField(placeholder: studyMode.inputPlaceholder, onInput: acceptInitials)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .focused(isFocused)
+                } else {
+                    TextField(studyMode.inputPlaceholder, text: $vm.inputText)
+                        .font(.system(size: 17))
+                        .focused(isFocused)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .onChange(of: vm.inputText) { _, value in
+                            if vm.processFullWordInput(value) {
                                 HapticEngine.light()
-                            } else if newValue.hasSuffix(" ") {
+                            } else if value.hasSuffix(" ") {
                                 miss()
                             }
-                        case .submit:
-                            break
                         }
-                    }
-                    // Keyboard dismissal lives in the top bar ("Done") — a single,
-                    // reliable affordance instead of a second keyboard-toolbar one.
+                }
             }
             .padding(.vertical, 14)
             .padding(.horizontal, 18)
@@ -110,6 +103,15 @@ struct RecallInputField: View {
 
             HintButton { vm.revealHint() }
         }
+    }
+
+    private func acceptInitials(_ text: String) {
+        var correct = true
+        for letter in text {
+            if vm.isCardComplete { break }
+            if !vm.processFirstLetterInput(String(letter)) { correct = false }
+        }
+        if correct { HapticEngine.light() } else { miss() }
     }
 
     private func miss() {
@@ -128,6 +130,41 @@ struct RecallInputField: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isListening ? "Stop dictation" : "Dictate verse")
+    }
+}
+
+/// Initials are commands. Handle each keyboard edit before UIKit inserts it so
+/// clearing a SwiftUI text binding can never erase the next keystroke.
+private struct InitialsField: UIViewRepresentable {
+    let placeholder: String
+    let onInput: (String) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.delegate = context.coordinator
+        field.autocorrectionType = .no
+        field.spellCheckingType = .no
+        field.autocapitalizationType = .none
+        field.font = .systemFont(ofSize: 17)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        field.placeholder = placeholder
+        context.coordinator.onInput = onInput
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var onInput: ((String) -> Void)?
+
+        func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange,
+                       replacementString string: String) -> Bool {
+            if !string.isEmpty { onInput?(string) }
+            return false
+        }
     }
 }
 

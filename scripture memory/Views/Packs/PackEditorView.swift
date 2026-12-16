@@ -66,7 +66,9 @@ struct PackEditorView: View {
 
     private var preview: Pack {
         Pack(name: name.trimmingCharacters(in: .whitespaces).isEmpty ? suggestedName : name,
-             color: color, accentText: "", verses: pack?.pack.verses ?? [], userPackID: packID ?? "preview")
+             color: color, accentText: "",
+             verses: UserPackStore.packs.first { $0.userPackID == packID }?.verses ?? [],
+             userPackID: packID ?? "preview")
     }
 
     private var detailsSection: some View {
@@ -118,14 +120,17 @@ struct PackEditorView: View {
                     verseSheet = VerseSheet(verse: verse)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(verse.book) \(verse.reference)")
-                            .foregroundStyle(Color.primary)
-                        if !verse.title.isEmpty {
-                            Text(verse.title)
-                                .font(.subheadline)
-                                .foregroundStyle(Color.secondary)
-                                .lineLimit(1)
+                        HStack {
+                            Text("\(verse.book) \(verse.reference)")
+                                .foregroundStyle(Color.primary)
+                            if let version = verse.version {
+                                Text(version).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                            }
                         }
+                        Text(verse.title.isEmpty ? verse.text : verse.title)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())

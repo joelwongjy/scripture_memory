@@ -105,21 +105,6 @@ struct FlashcardView: View {
         .accessibilityLabel("Mark current verse as complete")
     }
 
-    /// "(KJV)" chip for the handful of cards printed in a translation other than
-    /// the edition the rest of the pack uses. Without it the card reads as a
-    /// mistake — Jacobean English sitting in the middle of an NIV pack — and the
-    /// user has no way to tell that the wording is deliberate and is what they're
-    /// meant to memorise. Sits above the reference, the first thing read.
-    private var versionBadge: some View {
-        Text("(\(verse.pinnedVersion ?? ""))")
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(Color(.tertiarySystemFill)))
-            .accessibilityLabel("King James Version")
-    }
-
     /// Small "Current" chip marking the learning-cursor verse on any flashcard —
     /// a bookmark (distinct from the pin used for the Home spotlight) so it reads
     /// as "this is where you stopped."
@@ -145,12 +130,12 @@ struct FlashcardView: View {
         let titleSize = Self.scaledTypeSize(base: 15, extra: 3.5, cardWidth: cardWidth)
         let refSize = Self.scaledTypeSize(base: 14, extra: 3.0, cardWidth: cardWidth)
         return VStack(alignment: .leading, spacing: 0) {
-            if verse.pinnedVersion != nil { versionBadge; Spacer().frame(height: 6) }
-            Text(verse.title)
-                .font(CardFont.font(.title, size: titleSize))
-            Spacer().frame(height: 8)
-            Text("\(verse.book) \(verse.reference)")
-                .font(CardFont.font(.body, size: refSize))
+            if !verse.title.isEmpty {
+                Text(verse.title)
+                    .font(CardFont.font(.title, size: titleSize))
+                Spacer().frame(height: 8)
+            }
+            CardReference(verse: verse, size: refSize)
             Spacer().frame(height: 6)
             // Scales the verse down to fit (never truncates) but stays within a
             // calm reading range — short verses don't balloon to headline size.
@@ -170,34 +155,34 @@ struct FlashcardView: View {
         // Size the verse to the height the layout actually leaves after the
         // reference, title row, gaps and card label — so it fills
         // the card and never truncates, instead of guessing from word count.
-        let refH    = VerseFit.height("\(verse.book) \(verse.reference)", width: cardWidth, size: refSize, style: .reference, lineSpacing: 0)
-        let titleH  = VerseFit.height(verse.title, width: cardWidth, size: titleSectionSize, style: .title, lineSpacing: 4)
+        let refWidth = verse.pinnedVersion == nil ? cardWidth : max(1, cardWidth - 76)
+        let refH = VerseFit.height("\(verse.book) \(verse.reference)", width: refWidth, size: refSize, style: .reference, lineSpacing: 0)
+        let titleH = verse.titleWords.isEmpty ? 0 :
+            VerseFit.height(verse.title, width: cardWidth, size: titleSectionSize, style: .title, lineSpacing: 4) + 8
         // Count everything below the verse so the fit target matches the space
         // that's actually free: the card's own bottom spacer + label.
         // Undercounting here picks a font one step too big — which is exactly
         // what made long verses overflow and truncate.
-        let badgeH: CGFloat = verse.pinnedVersion != nil ? 22 : 0
-        let reserved = badgeH + refH + 12 + titleH + 8 + (showCardLabel ? 40 : 24)
+        let reserved = refH + 12 + titleH + (showCardLabel ? 40 : 24)
         let avail = max(48, cardSize.height - reserved)
         let verseSize = VerseFit.fontSize(verse.verse, width: cardWidth, height: avail,
                                           lineSpacing: verseGap, minSize: 10,
                                           maxSize: Self.scaledTypeSize(base: 16, extra: 3, cardWidth: cardWidth))
 
         return VStack(alignment: .leading, spacing: 0) {
-            if verse.pinnedVersion != nil { versionBadge; Spacer().frame(height: 6) }
-            Text("\(verse.book) \(verse.reference)")
-                .font(CardFont.font(.reference, size: refSize))
+            CardReference(verse: verse, size: refSize)
 
             Spacer().frame(height: 12)
 
-            sectionView(.title,
-                         words: verse.titleWords,
-                         revealed: titleRevealedCount,
-                         cardWidth: cardWidth,
-                         font: CardFont.font(.title, size: titleSectionSize))
+            if !verse.titleWords.isEmpty {
+                sectionView(.title,
+                             words: verse.titleWords,
+                             revealed: titleRevealedCount,
+                             cardWidth: cardWidth,
+                             font: CardFont.font(.title, size: titleSectionSize))
 
-            Spacer().frame(height: 8)
-
+                Spacer().frame(height: 8)
+            }
             sectionView(.verse,
                          words: verse.verseWords,
                          revealed: verseRevealedCount,
@@ -345,4 +330,28 @@ struct FlashcardView: View {
     .aspectRatio(5.0 / 3.0, contentMode: .fit)
     .padding(24)
     .background(Color(.systemGroupedBackground))
+}
+
+struct CardReference: View {
+    let verse: Verse
+    let size: CGFloat
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("\(verse.book) \(verse.reference)")
+                .font(CardFont.font(.reference, size: size))
+            if let code = verse.pinnedVersion {
+                Spacer(minLength: 0)
+                Text(code)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color(.tertiarySystemFill)))
+                    .fixedSize()
+                    .accessibilityLabel(code == "KJV" ? "King James Version" : VerseTranslation.displayName(code))
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
 }

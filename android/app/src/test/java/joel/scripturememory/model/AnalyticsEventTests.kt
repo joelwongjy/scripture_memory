@@ -70,7 +70,7 @@ class AnalyticsEventTests {
         assertEquals("false", review.parameters["finished"])
         assertNull(review.parameters["mistakes"])
 
-        val quiz = StudySessionSummary(StudySessionKind.quiz, true, 5, 5, 90.0)
+        val quiz = StudySessionSummary(StudySessionKind.quiz, true, 5, 5, 90.0, mistakes = 0)
         assertEquals("true", quiz.parameters["allCorrect"])
         val withMistakes = quiz.copy(mistakes = 2)
         assertEquals("false", withMistakes.parameters["allCorrect"])
@@ -148,10 +148,10 @@ class AnalyticsEventTests {
     }
 
     @Test
-    fun closingAPackSaysHowManyCardsWereFlipped() {
+    fun closingAPackSaysHowOftenCardsWereHeld() {
         val event = AnalyticsEvent.PackClosed(PackCloseMethod.closeButton, 12.0, 3)
-        assertEquals("2-5", event.parameters["flips"])
-        assertEquals("0", AnalyticsEvent.PackClosed(PackCloseMethod.closeButton, 12.0, 0).parameters["flips"])
+        assertEquals("2-5", event.parameters["holds"])
+        assertEquals("0", AnalyticsEvent.PackClosed(PackCloseMethod.closeButton, 12.0, 0).parameters["holds"])
     }
 
     @Test
@@ -165,6 +165,8 @@ class AnalyticsEventTests {
     @Test
     fun typingMissesAreSentOnlyWhenCounted() {
         val end = StudySessionSummary(StudySessionKind.practice, false, 5, 1, 40.0, misses = 7)
+        assertNull(end.parameters["mistakes"])
+        assertNull(end.parameters["allCorrect"])
         assertEquals("6-10", end.parameters["misses"])
         assertNull(end.copy(misses = null).parameters["misses"])
     }

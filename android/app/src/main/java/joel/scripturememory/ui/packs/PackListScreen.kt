@@ -97,6 +97,7 @@ fun PackListScreen() {
     var openedPack by remember { mutableStateOf<String?>(null) }
     var showOrganizer by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<EditedPack?>(null) }
+    var addingVerse by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var showsAddMenu by remember { mutableStateOf(false) }
     var menuPack by remember { mutableStateOf<String?>(null) }
@@ -243,10 +244,11 @@ fun PackListScreen() {
                     onClick = { showOrganizer = true },
                 )
                 Box {
-                    ChromeIconButton(R.drawable.ic_plus, "Add Pack", iconSize = 16.dp, onClick = { showsAddMenu = true })
+                    ChromeIconButton(R.drawable.ic_plus, "Add Pack or Verse", iconSize = 16.dp, onClick = { showsAddMenu = true })
                     if (showsAddMenu) {
                         AppMenu(
                             actions = listOf(
+                                MenuAction("Add Verse", R.drawable.ic_plus) { addingVerse = true },
                                 MenuAction("New Pack", R.drawable.ic_stack) { editing = EditedPack(null) },
                                 MenuAction("Import from Anki", R.drawable.ic_download) { importing = true },
                             ),
@@ -285,6 +287,12 @@ fun PackListScreen() {
                 revealNewPack()
             })
         }
+    }
+    if (addingVerse) {
+        VerseEditorSheet(onDismiss = {
+            addingVerse = false
+            revealNewPack()
+        })
     }
     if (importing) {
         AnkiImportSheet(onDismiss = {

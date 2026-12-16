@@ -17,7 +17,7 @@ extension Notification.Name {
 @MainActor
 final class LearningStore: ObservableObject {
 
-    static let shared = LearningStore()
+    static let shared = LearningStore(storage: .shared)
 
     /// `srsKey`s of verses the user has marked learnt. Mutating it invalidates the
     /// cached current-verse key so badges/shortcuts recompute on the next read.
@@ -39,7 +39,7 @@ final class LearningStore: ObservableObject {
     private static let storageKey    = "learning.learntKeys.v1"
     private static let pinStorageKey = "learning.pinnedKey.v1"
 
-    private init(storage: ProgressStorage = .shared) {
+    private init(storage: ProgressStorage) {
         self.storage = storage
         learntKeys = Set(storage.stringArray(forKey: Self.storageKey) ?? [])
         pinnedKey  = storage.string(forKey: Self.pinStorageKey)

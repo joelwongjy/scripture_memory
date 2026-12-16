@@ -30,31 +30,37 @@ enum VerseFit {
                          minSize: CGFloat, maxSize: CGFloat) -> CGFloat {
         guard width > 1, height > 1, !text.isEmpty else { return maxSize }
         let key = "\(style)|\(width)|\(height)|\(lineSpacing)|\(minSize)|\(maxSize)|\(text)"
-        if let size = sizes[key] { return size }
+        if let size = sizes.object(forKey: key as NSString) { return CGFloat(size.doubleValue) }
         let size = search(text, width: width, height: height, style: style,
                           lineSpacing: lineSpacing, minSize: minSize, maxSize: maxSize)
-        sizes[key] = size
+        sizes.setObject(NSNumber(value: Double(size)), forKey: key as NSString, cost: key.utf8.count)
         return size
     }
 
     /// Sizes already worked out: the same card at the same size always fits the
     /// same way, and a scrolling list asks again for every card it lays out.
-    @MainActor private static var sizes: [String: CGFloat] = [:]
+    @MainActor private static let sizes: NSCache<NSString, NSNumber> = {
+        let cache = NSCache<NSString, NSNumber>()
+        cache.countLimit = 512
+        cache.totalCostLimit = 512 * 1_024
+        return cache
+    }()
 
     private static func search(_ text: String, width: CGFloat, height: CGFloat,
                                style: CardFont.Style, lineSpacing: CGFloat,
                                minSize: CGFloat, maxSize: CGFloat) -> CGFloat {
         if Self.height(text, width: width, size: maxSize, style: style, lineSpacing: lineSpacing) <= height { return maxSize }
-        var lo = minSize, hi = maxSize
-        for _ in 0..<12 {
-            let mid = (lo + hi) / 2
-            if Self.height(text, width: width, size: mid, style: style, lineSpacing: lineSpacing) <= height {
-                lo = mid
+        var low = Int(floor(minSize * 2))
+        var high = Int(ceil(maxSize * 2))
+        while low + 1 < high {
+            let mid = (low + high) / 2
+            if Self.height(text, width: width, size: CGFloat(mid) / 2, style: style, lineSpacing: lineSpacing) <= height {
+                low = mid
             } else {
-                hi = mid
+                high = mid
             }
         }
-        return (lo * 2).rounded(.down) / 2
+        return max(minSize, CGFloat(low) / 2)
     }
 }
 

@@ -22,12 +22,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -40,14 +40,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -66,6 +64,7 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -87,9 +86,7 @@ import joel.scripturememory.model.Verse
 import joel.scripturememory.model.displayState
 import joel.scripturememory.model.notePeek
 import joel.scripturememory.model.suggestedGradeFor
-import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.system.rememberSpeechRecognizer
-import joel.scripturememory.ui.components.ChromeIconButton
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.PrimaryButton
@@ -110,7 +107,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 private const val predictiveShrink = 0.08f
-private val compactSummaryHeight = 480.dp
 
 @Composable
 fun rememberSessionClose(onClose: (() -> Unit)?): () -> Unit {
@@ -165,10 +161,16 @@ fun TestSessionScreen(
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state.activeTime.resume() }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { state.activeTime.pause() }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        state.activeTime.pause()
+        state.vm.flushProgress()
+    }
     DisposableEffect(state) {
         state.logStart()
-        onDispose { state.logEnd(finished = false) }
+        onDispose {
+            state.vm.flushProgress()
+            state.logEnd(finished = state.showSessionSummary)
+        }
     }
     LaunchedEffect(state) {
         kotlinx.coroutines.delay(200)
@@ -227,7 +229,7 @@ fun TestSessionScreen(
 private fun SessionTopBar(state: TestSessionState, modifier: Modifier) {
     TopBar(
         title = state.sessionTitle,
-        subtitle = state.positionLabel,
+        subtitle = state.positionLabel.takeIf { state.vm.verses.size > 1 },
         showsBackground = false,
         modifier = modifier,
         leading = {
@@ -319,14 +321,20 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columnWidth = min(maxWidth, AppLayout.studyColumnWidth)
         val cardWidth = columnWidth - AppLayout.screenMargin * 2
-        val cardHeight = cardWidth / AppLayout.cardAspect
+        val flashcards = state.studyMode == StudyMode.flashcards
+        val cardHeight = maxOf(cardWidth / AppLayout.cardAspect, if (flashcards) 280.dp else 0.dp)
         val isShort = maxHeight < AppLayout.shortStudyHeight
-        val compactSummary = maxHeight < compactSummaryHeight
+        val compactSummary = maxHeight < cardHeight + 280.dp
 
         Column(Modifier.width(columnWidth).fillMaxHeight().align(Alignment.TopCenter)) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val cardArea = if (state.showSessionSummary && !compactSummary) {
+                Modifier.height(cardHeight + 12.dp)
+            } else {
+                Modifier.weight(1f)
+            }
+            BoxWithConstraints(cardArea.fillMaxWidth()) {
                 val room = maxOf(72.dp, maxHeight - 12.dp)
-                val pans = isShort && room < cardHeight
+                val pans = !flashcards && isShort && room < cardHeight
                 val cardH = if (pans) cardHeight else min(cardHeight, room)
                 val panned by animateFloatAsState(
                     if (pans) state.typingProgress else 0f,
@@ -383,12 +391,9 @@ private fun PeekLayer(state: TestSessionState, width: Dp, height: Dp) {
         exit = fadeOut(AppMotion.control()),
     ) {
         if (verse != null) {
-            PeekOverlayCard(
-                verse = verse,
-                cardLabel = state.vm.cardLabel(verse),
-                width = width,
-                height = height,
-                showCardLabel = state.showsCardLabel,
+            AnswerCard(
+                verse, state.vm.cardLabel(verse), revealed = true, showCardLabel = state.showsCardLabel,
+                modifier = Modifier.size(width, height), peeking = true,
             )
         }
     }
@@ -424,7 +429,8 @@ private fun Modifier.cardGestures(state: TestSessionState): Modifier = pointerIn
                     val velocity = tracker.calculateVelocity()
                     state.dragEnded(translation, Offset(velocity.x, velocity.y) * dpPerPx)
                 } else if (!wandered && !taken && !change.isConsumed) {
-                    if (state.studyMode != StudyMode.submit && !state.vm.isCardComplete) state.focusInput()
+                    if (state.studyMode == StudyMode.flashcards) state.vm.showAnswer()
+                    else if (state.studyMode != StudyMode.submit) state.focusInput()
                 }
                 break
             }
@@ -518,7 +524,12 @@ private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, int
     val showSubmitSurface = studyMode == StudyMode.submit &&
         (interactive || (isDirectNext && !hasResult) || (isDirectPrev && !hasResult))
 
-    if (showSubmitSurface) {
+    if (studyMode == StudyMode.flashcards) {
+        AnswerCard(
+            verse, vm.cardLabel(verse), revealed = verse.id in vm.shownAnswers, showCardLabel = state.showsCardLabel,
+            modifier = if (interactive) Modifier else Modifier.clearAndSetSemantics {},
+        )
+    } else if (showSubmitSurface) {
         SubmitCardView(
             verse = verse,
             cardLabel = vm.cardLabel(verse),
@@ -581,7 +592,9 @@ private fun BottomControls(state: TestSessionState, isShort: Boolean, compactSum
             label = "summary",
         ) { summary ->
             if (summary) {
-                SessionCompletePanel(vm, studyMode, compact = compactSummary, onDone = state::finishSession)
+                SessionCompletePanel(
+                    vm, studyMode, compact = compactSummary, onRetry = state::retrySession, onDone = state::finishSession,
+                )
             } else {
                 CardControlBand(state)
             }
@@ -598,13 +611,15 @@ private fun BottomControls(state: TestSessionState, isShort: Boolean, compactSum
             MarkCompleteButton { markable?.let(state::markComplete) }
         }
 
-        if (!showSummary && !state.isReview && vm.completedCount == vm.verses.size) {
+        if (studyMode == StudyMode.submit && !state.isReview && !showSummary && vm.isCardAnswered &&
+            vm.verses.all { it.id in vm.submitResults }
+        ) {
             PrimaryButton("End Session", onClick = state::finishSession)
         }
     }
 }
 
-private enum class BandKind { Recall, Next, Grading, SubmitEntry, SubmitRetry }
+private enum class BandKind { ShowAnswer, Recall, Next, Grading, SubmitEntry, SubmitRetry }
 
 private data class Band(val kind: BandKind, val verse: Verse?)
 
@@ -613,6 +628,7 @@ private fun bandFor(state: TestSessionState): Band {
     val verse = vm.currentVerse
     val kind = when {
         vm.isCardComplete -> if (state.isReview) BandKind.Grading else BandKind.Next
+        state.studyMode == StudyMode.flashcards -> BandKind.ShowAnswer
         state.studyMode != StudyMode.submit -> BandKind.Recall
         verse != null && verse.id in vm.submitResults ->
             if (state.isReview) BandKind.Grading else BandKind.SubmitRetry
@@ -626,7 +642,7 @@ private fun CardControlBand(state: TestSessionState) {
     val vm = state.vm
     Row(verticalAlignment = Alignment.CenterVertically) {
         AnimatedVisibility(
-            visible = !vm.isCardAnswered,
+            visible = state.studyMode != StudyMode.flashcards && !vm.isCardAnswered,
             enter = fadeIn(AppMotion.content()) + expandHorizontally(AppMotion.content()),
             exit = fadeOut(AppMotion.content()) + shrinkHorizontally(AppMotion.content()),
         ) {
@@ -646,6 +662,13 @@ private fun CardControlBand(state: TestSessionState) {
             label = "band",
         ) { band ->
             when (band.kind) {
+                BandKind.ShowAnswer -> StudyActionButton(
+                    "Show Answer",
+                    Modifier.fillMaxWidth(),
+                    foreground = AppTheme.colors.onAccent,
+                    background = AppTheme.colors.accent,
+                    onClick = vm::showAnswer,
+                )
                 BandKind.Recall -> RecallInputField(
                     vm = vm,
                     studyMode = state.studyMode,

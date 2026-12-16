@@ -20,16 +20,10 @@ import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 
 val PanelShape = RoundedCornerShape(AppLayout.cornerRadius)
-val CardShape = RoundedCornerShape(AppLayout.cardRadius)
 val PaperShape = RoundedCornerShape(2.dp)
 
 @Composable
 fun Modifier.groupedPanel(): Modifier = clip(PanelShape).background(AppTheme.colors.panel)
-
-@Composable
-fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().groupedPanel()) { content() }
-}
 
 fun Modifier.readableColumn(maxWidth: Dp = AppLayout.readableWidth): Modifier =
     fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = maxWidth)

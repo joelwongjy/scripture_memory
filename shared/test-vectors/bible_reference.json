@@ -2,6 +2,36 @@
   "description" : "BibleReference.parse, BibleReference.problem and PastedVerse.parse.",
   "pastes" : [
     {
+      "input" : "“A short passage.” Jude 1:3 NASB1995 https://bible.com/bible/100/jud.1.3.NASB1995",
+      "reference" : "Jude 1:3",
+      "text" : "A short passage.",
+      "version" : "NASB95"
+    },
+    {
+      "input" : "Colossians 2:8 NASB1995\nSee to it that no one",
+      "reference" : "Colossians 2:8",
+      "text" : "See to it that no one",
+      "version" : "NASB95"
+    },
+    {
+      "input" : "Colossians 2:8 (NASB95) See to it that no one",
+      "reference" : "Colossians 2:8",
+      "text" : "See to it that no one",
+      "version" : "NASB95"
+    },
+    {
+      "input" : "See to it that no one\nColossians 2:8 New American Standard Bible 1995 (NASB1995)",
+      "reference" : "Colossians 2:8",
+      "text" : "See to it that no one",
+      "version" : "NASB95"
+    },
+    {
+      "input" : "Colossians 2:8 NASB2020\nSee to it that no one",
+      "reference" : "Colossians 2:8",
+      "text" : "See to it that no one",
+      "version" : "NASB"
+    },
+    {
       "input" : "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.”\n\nPhilippians 4:6 NIV",
       "reference" : "Philippians 4:6",
       "text" : "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.",

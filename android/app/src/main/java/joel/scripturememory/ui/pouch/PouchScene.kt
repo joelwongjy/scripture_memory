@@ -39,13 +39,12 @@ internal fun PouchScene(
     slots: PouchSlots,
     openness: () -> Float,
     lift: () -> Float,
-    tilt: () -> Float,
     modifier: Modifier = Modifier,
     face: @Composable (PouchCard) -> Unit,
     cover: @Composable () -> Unit,
 ) {
     val geometry = remember(m) { PlasticGeometry(m) }
-    val shine = { min(1f, max(0f, 0.35f + tilt() * 0.5f + (1f - openness()) * 0.3f)) }
+    val shine = { min(1f, max(0f, 0.35f + (1f - openness()) * 0.3f)) }
     Box(
         modifier
             .size(m.pouchWidth.dp, (m.halfHeight * 2).dp)

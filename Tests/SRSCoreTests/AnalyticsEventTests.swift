@@ -3,10 +3,10 @@ import XCTest
 
 final class AnalyticsEventTests: XCTestCase {
 
-    func testClosingAPackSaysHowManyCardsWereFlipped() {
-        let event = AnalyticsEvent.packClosed(how: .closeButton, seconds: 12, flips: 3)
-        XCTAssertEqual(event.parameters["flips"], "2-5")
-        XCTAssertEqual(AnalyticsEvent.packClosed(how: .closeButton, seconds: 12, flips: 0).parameters["flips"], "0")
+    func testClosingAPackSaysHowOftenCardsWereHeld() {
+        let event = AnalyticsEvent.packClosed(how: .closeButton, seconds: 12, holds: 3)
+        XCTAssertEqual(event.parameters["holds"], "2-5")
+        XCTAssertEqual(AnalyticsEvent.packClosed(how: .closeButton, seconds: 12, holds: 0).parameters["holds"], "0")
     }
 
     func testCountsAreSentAsRanges() {
@@ -57,7 +57,7 @@ final class AnalyticsEventTests: XCTestCase {
         XCTAssertEqual(review.parameters["finished"], "false")
         XCTAssertNil(review.parameters["mistakes"])
 
-        var quiz = StudySessionSummary(kind: .quiz, finished: true, cards: 5, cardsDone: 5, seconds: 90)
+        var quiz = StudySessionSummary(kind: .quiz, finished: true, cards: 5, cardsDone: 5, seconds: 90, mistakes: 0)
         XCTAssertEqual(quiz.parameters["allCorrect"], "true")
         quiz.mistakes = 2
         XCTAssertEqual(quiz.parameters["allCorrect"], "false")
@@ -121,6 +121,8 @@ final class AnalyticsEventTests: XCTestCase {
         var end = StudySessionSummary(kind: .practice, finished: false, cards: 5, cardsDone: 1, seconds: 40)
         XCTAssertNil(end.parameters["misses"])
         end.misses = 7
+        XCTAssertNil(end.parameters["allCorrect"])
+        XCTAssertNil(end.parameters["mistakes"])
         XCTAssertEqual(end.parameters["misses"], "6-10")
     }
 

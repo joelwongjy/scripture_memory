@@ -49,12 +49,13 @@ object VerseSearch {
         val q = query.trimmingWhitespacesAndNewlines().lowercasedByScalar()
         if (q.isEmpty()) return emptyList()
 
+        val reference = BibleReference.parse(q)?.display?.lowercasedByScalar() ?: q
         val entries = index(packs)
         val primary = ArrayList<VerseSearchResult>()
         val secondary = ArrayList<VerseSearchResult>()
 
         for (entry in entries) {
-            val onReference = entry.reference.contains(q) || entry.title.contains(q)
+            val onReference = entry.reference.contains(reference) || entry.title.contains(q)
             if (onReference) {
                 primary.add(result(entry, packs).copy(matchedOnReference = true))
                 if (primary.size == resultLimit) return primary

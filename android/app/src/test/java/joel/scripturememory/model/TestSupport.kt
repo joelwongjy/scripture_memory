@@ -27,7 +27,12 @@ class InMemoryStore : KeyValueStore {
     val values = HashMap<String, Any>()
 
     override fun getString(key: String): String? = values[key] as? String
-    override fun putString(key: String, value: String) { values[key] = value }
+    val stringWrites = HashMap<String, Int>()
+
+    override fun putString(key: String, value: String) {
+        values[key] = value
+        stringWrites[key] = (stringWrites[key] ?: 0) + 1
+    }
     override fun getInt(key: String): Int? = values[key] as? Int
     override fun putInt(key: String, value: Int) { values[key] = value }
     override fun getBool(key: String): Boolean? = values[key] as? Boolean

@@ -5,9 +5,8 @@ import SwiftUI
 ///
 /// Opening, the pouch comes off its shelf tile, unfolds and fans its cards out
 /// into the list. Closing (the ×, a swipe in from the leading edge, or a swipe
-/// left across the list) gathers them back in and folds it shut. Tap a card to
-/// lift it out and turn it over to its reference, tap it to check the verse,
-/// and tap outside to put it back.
+/// left across the list) gathers them back in and folds it shut. Hold a verse
+/// to recall it without moving the card or losing your place in the pack.
 struct PouchView: View {
     let openedPack: Pack
     /// The pack's tile on the shelf, in global coordinates, to fly out of and
@@ -47,23 +46,16 @@ struct PouchView: View {
     @State private var flight: CGFloat
     @State private var practice: TestSession?
     @State private var lastPractised: Verse?
-    @State private var lifted: LiftedCard?
-    /// 1 with the lifted card in the middle of the screen, 0 in its slot.
-    @State private var liftAmount: CGFloat = 0
-    /// 0 with the lifted card showing its verse, 180 its reference.
-    @State private var liftedAngle: Double = 0
-    @State private var liftedDrag: CGSize = .zero
-    @State private var flipCount = 0
+    @GestureState private var heldCard: Int?
+    @State private var holdCount = 0
     @State private var undoToastState: UndoToastState?
     @AppStorage("pouch.jumpLabelShown.v1") private var jumpLabelShown = false
     @AppStorage(BibleVersion.storageKey) private var bibleVersion: BibleVersion = .niv84
-    @State private var puttingBack = false
     @State private var closeWidth: CGFloat = 0
     @State private var practiceWidth: CGFloat = 0
     @State private var barWidth: CGFloat = 0
     @State private var titleWidth: CGFloat = 0
 
-    @StateObject private var tilt = TiltMonitor()
     @ObservedObject private var learning = LearningStore.shared
     @ObservedObject private var userPacks = UserPackStore.shared
     @State private var editingPack = false
@@ -71,7 +63,6 @@ struct PouchView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
-    private static let screenSpace = "pouchScreen"
     private static let sideButtonSize: CGFloat = 44
     /// A side inset that holds a button and its margins: the buttons move into it.
     private static let railWidth = sideButtonSize + 2 * AppLayout.screenMargin
@@ -126,17 +117,14 @@ struct PouchView: View {
         }
         .onChange(of: verses.count) { _, count in
             guard count > 0 else { close(.closeButton); return }
-            dropLiftedCard()
             index = min(index, count - 1)
             if let listIndex { self.listIndex = min(listIndex, count - 1) }
         }
         .analyticsScreen(.pack)
-        .onChange(of: fanned) { _, out in out ? tilt.stop() : tilt.start() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { openTime.resume() } else { openTime.pause() }
         }
         .onDisappear {
-            tilt.stop()
             if verses.indices.contains(index) { PackPositions.save(verses[index], inPack: pack.name) }
         }
     }
@@ -147,59 +135,24 @@ struct PouchView: View {
         let columns = PackListLayout.columns(forWidth: safeSize.width - 2 * AppLayout.screenMargin)
         let hasRail = max(insets.leading, insets.trailing) >= Self.railWidth
 
-        return ZStack {
-            VStack(spacing: 0) {
-                topBar(columns: columns, showsButtons: !hasRail)
-                GeometryReader { geo in scene(geo, below: insets.bottom) }
-                    .overlay { thumb }
-            }
-            .padding(insets)
-            .overlay(alignment: insets.leading > insets.trailing ? .leading : .trailing) {
-                if hasRail {
-                    sideButtons
-                        .frame(width: max(insets.leading, insets.trailing))
-                }
-            }
-            .blur(radius: 14 * liftAmount)
-            .overlay {
-                Color.black.opacity((colorScheme == .dark ? 0.68 : 0.16) * Double(liftAmount))
-                    .allowsHitTesting(false)
-            }
-            .allowsHitTesting(lifted == nil)
-            .accessibilityHidden(lifted != nil)
-
-            if let lifted {
-                let area = CGRect(origin: CGPoint(x: insets.leading, y: insets.top), size: safeSize)
-                ZStack {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture(perform: putCardBack)
-                        .accessibilityHidden(true)
-                    liftedCard(lifted, area: area)
-                }
-                .gesture(liftedSwipe(in: area, source: lifted.source))
-                .allowsHitTesting(!puttingBack)
+        return VStack(spacing: 0) {
+            topBar(columns: columns, showsButtons: !hasRail)
+            GeometryReader { geo in scene(geo, below: insets.bottom) }
+                .overlay { thumb }
+        }
+        .padding(insets)
+        .overlay(alignment: insets.leading > insets.trailing ? .leading : .trailing) {
+            if hasRail {
+                sideButtons
+                    .frame(width: max(insets.leading, insets.trailing))
             }
         }
-        .coordinateSpace(name: Self.screenSpace)
-    }
-
-    private func liftedCard(_ card: LiftedCard, area: CGRect) -> some View {
-        let verse = verses[card.index]
-        let showsReference = liftedAngle > 90
-        return LiftedCardView(verse: verse, isLearnt: learning.isLearnt(verse), source: card.source,
-                              area: area, lift: liftAmount, angle: liftedAngle, drag: liftedDrag,
-                              onFlip: flipLiftedCard) {
-            cardAccessory(verse)
+        .onChange(of: heldCard) { _, card in
+            if card != nil {
+                holdCount += 1
+                HapticEngine.light()
+            }
         }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(showsReference ? "\(verse.book) \(verse.reference)"
-                                               : "\(verse.title), \(verse.book) \(verse.reference). \(verse.verse)")
-            .accessibilityHint("Turns the card over")
-            .accessibilityAddTraits([.isButton, .isModal])
-            .accessibilityAction { flipLiftedCard() }
-            .accessibilityAction(named: "Put Back", putCardBack)
-            .accessibilityAction(.escape, putCardBack)
     }
 
     /// The pouch and the cards out of it.
@@ -254,7 +207,7 @@ struct PouchView: View {
         let shelfScale = tile.width / m.cardWidth
 
         PouchScene(openness: openness, lift: lift, m: m,
-                   style: PlasticStyle(colorScheme), slots: slots, tilt: tilt.roll,
+                   style: PlasticStyle(colorScheme), slots: slots,
                    face: { cardFace($0, width: m.cardWidth) },
                    cover: { PackCover(pack: pack, cornerRadius: 2, showsShadow: false)
                                 .frame(width: m.cardWidth) })
@@ -317,20 +270,19 @@ struct PouchView: View {
 
     private func listCells(width: CGFloat, height: CGFloat) -> some View {
         ForEach(verses.indices, id: \.self) { i in
-            GeometryReader { cell in
-                let lift = { liftCard(i, from: cell.frame(in: .named(Self.screenSpace))) }
-                Button(action: lift) {
-                    listCard(i, width: width, onLift: lift)
-                        .frame(width: width, height: height)
-                        .listCardShadow()
+            listCard(i, width: width, concealed: heldCard == i)
+                .frame(width: width, height: height)
+                .listCardShadow()
+                // Keep the context menu on the footer, away from the hold gesture.
+                .contextMenu { cardMenu(verses[i]) }
+                .overlay(alignment: .top) {
+                    Color.clear
+                        .frame(height: max(0, height - 44))
+                        .contentShape(Rectangle())
+                        .simultaneousGesture(holdCard(i))
+                        .accessibilityHidden(true)
                 }
-                .buttonStyle(CardButtonStyle())
-                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 2, style: .continuous))
-                .contextMenu { cardMenu(i) }
-            }
-            .frame(width: width, height: height)
-            .opacity(lifted?.index == i ? 0 : 1)
-            .id(i)
+                .id(i)
         }
     }
 
@@ -366,7 +318,6 @@ struct PouchView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { settleList() }
             }
             .onChange(of: layout) { _, _ in
-                dropLiftedCard()
                 proxy.scrollTo(index, anchor: .center)
             }
             .onChange(of: scrubFraction) { _, fraction in
@@ -506,7 +457,6 @@ struct PouchView: View {
             .accessibilityHidden(true)
             .overlay {
                 Button {
-                    dropLiftedCard()
                     editingPack = true
                 } label: {
                     Color.clear
@@ -529,7 +479,6 @@ struct PouchView: View {
 
     private func chooseVersion(_ version: BibleVersion) {
         guard version != bibleVersion else { return }
-        dropLiftedCard()
         bibleVersion = version
         Analytics.log(.settingChanged(setting: "bibleVersion", value: version.rawValue))
     }
@@ -603,16 +552,23 @@ struct PouchView: View {
         }
     }
 
-    private func listCard(_ i: Int, width: CGFloat, onLift: @escaping () -> Void = {}) -> some View {
+    private func holdCard(_ index: Int) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.2, maximumDistance: 10)
+            .sequenced(before: DragGesture(minimumDistance: 0))
+            .updating($heldCard) { phase, held, _ in
+                if case .second(true, _) = phase { held = index }
+            }
+    }
+
+    private func listCard(_ i: Int, width: CGFloat, concealed: Bool = false) -> some View {
         let verse = verses[i]
-        return PouchVerseCard(verse: verse, isLearnt: learning.isLearnt(verse), width: width) {
+        return PouchVerseCard(verse: verse, isLearnt: learning.isLearnt(verse), width: width,
+                              concealed: concealed) {
             cardAccessory(verse)
         }
         .paperAppearance()
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Lifts the card and turns it over")
-        .accessibilityAction { onLift() }
-        .accessibilityAction(named: FavoritesStore.shared.isFavorite(verse) ? "Unstar" : "Star") {
+        .accessibilityAction(named: "Practice This Verse") { practiceVerse(verse) }
+        .accessibilityAction(named: FavoritesStore.shared.isFavorite(verse) ? "Remove from favourites" : "Favourite") {
             toggleStar(verse)
         }
         .accessibilityAction(named: learning.isLearnt(verse) ? "Mark as not learnt" : "Mark as learnt") {
@@ -636,15 +592,15 @@ struct PouchView: View {
         FavoriteStarButton(verse: verse, alignment: .trailing)
     }
 
+    private func practiceVerse(_ verse: Verse) {
+        lastPractised = verse
+        practice = TestSession.practice([verse], from: 0, entry: .cardMenu)
+    }
+
     @ViewBuilder
-    private func cardMenu(_ i: Int) -> some View {
-        let verse = verses[i]
-        let isFavorite = FavoritesStore.shared.isFavorite(verse)
-        Button {
-            HapticEngine.light()
-            toggleStar(verse)
-        } label: {
-            Label(isFavorite ? "Unstar" : "Star", systemImage: isFavorite ? "star.slash" : "star")
+    private func cardMenu(_ verse: Verse) -> some View {
+        Button { practiceVerse(verse) } label: {
+            Label("Practice This Verse", systemImage: "play.fill")
         }
         Button { toggleLearnt(verse) } label: {
             if learning.isLearnt(verse) {
@@ -656,7 +612,7 @@ struct PouchView: View {
     }
 
     private func toggleStar(_ verse: Verse) {
-        Analytics.log(.starChanged(starred: !FavoritesStore.shared.isFavorite(verse), from: .menu))
+        Analytics.log(.starChanged(starred: !FavoritesStore.shared.isFavorite(verse), from: .card))
         FavoritesStore.shared.toggle(verse)
     }
 
@@ -691,7 +647,6 @@ struct PouchView: View {
     // MARK: - Actions
 
     private func appeared() {
-        if !fanned { tilt.start() }
         let fromShelf = flight > 0
         if fromShelf {
             withAnimation(.smooth(duration: 0.35)) { flight = 0 }
@@ -746,7 +701,7 @@ struct PouchView: View {
     private func close(_ how: PackCloseMethod) {
         guard !closing else { return }
         closing = true
-        Analytics.log(.packClosed(how: how, seconds: openTime.elapsed(), flips: flipCount))
+        Analytics.log(.packClosed(how: how, seconds: openTime.elapsed(), holds: holdCount))
         if AppMotion.reduceMotion || !animatesPouch { HapticEngine.light(); dismissOrPutBack(); return }
         HapticEngine.play(HapticEngine.packClose)
         var t = Transaction()
@@ -835,72 +790,6 @@ struct PouchView: View {
                                                   : max(half, viewport - max(most - offset, 0)))
         let row = Int((reading - AppLayout.spacing / 2) / (height + AppLayout.spacing))
         return min(max(layout.firstCard(inRow: row), 0), verses.count - 1)
-    }
-
-    private var cardMotion: Animation { AppMotion.repeated }
-
-    private func liftCard(_ i: Int, from source: CGRect) {
-        guard lifted == nil else { return }
-        HapticEngine.light()
-        flipCount += 1
-        liftedDrag = .zero
-        lifted = LiftedCard(index: i, source: source)
-        withAnimation(cardMotion) {
-            liftAmount = 1
-            liftedAngle = 180
-        }
-    }
-
-    private func liftedSwipe(in area: CGRect, source: CGRect) -> some Gesture {
-        DragGesture(minimumDistance: 10)
-            .onChanged { value in
-                liftedDrag = value.translation
-            }
-            .onEnded { value in
-                let seconds = PackListLayout.flickProjectionSeconds
-                let projected = hypot(value.translation.width + value.velocity.width * seconds,
-                                      value.translation.height + value.velocity.height * seconds)
-                let here = CGPoint(x: area.midX + value.translation.width, y: area.midY + value.translation.height)
-                if PackListLayout.putsCardBack(projected: projected, area: area.size) {
-                    let speed = PackListLayout.springVelocity(value.velocity, from: here,
-                                                              to: CGPoint(x: source.midX, y: source.midY))
-                    putCardBack(with: AppMotion.release(initialVelocity: speed))
-                } else {
-                    let speed = PackListLayout.springVelocity(value.velocity, from: here,
-                                                              to: CGPoint(x: area.midX, y: area.midY))
-                    withAnimation(AppMotion.settle(initialVelocity: speed)) { liftedDrag = .zero }
-                }
-            }
-    }
-
-    private func flipLiftedCard() {
-        HapticEngine.light()
-        withAnimation(cardMotion) { liftedAngle = liftedAngle > 90 ? 0 : 180 }
-    }
-
-    private func putCardBack() {
-        putCardBack(with: cardMotion)
-    }
-
-    private func putCardBack(with motion: Animation) {
-        guard lifted != nil, liftAmount == 1 else { return }
-        puttingBack = true
-        withAnimation(motion, completionCriteria: .logicallyComplete) {
-            liftAmount = 0
-            liftedAngle = 0
-            liftedDrag = .zero
-        } completion: {
-            lifted = nil
-            puttingBack = false
-        }
-    }
-
-    private func dropLiftedCard() {
-        lifted = nil
-        puttingBack = false
-        liftedDrag = .zero
-        liftAmount = 0
-        liftedAngle = 0
     }
 
     private func returnToPractisedCard() {

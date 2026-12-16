@@ -1,7 +1,6 @@
 import Foundation
 
 struct AnkiVerseCandidate: Equatable {
-    var deck: String
     var reference: BibleReference
     var text: String
     var title: String
@@ -35,17 +34,32 @@ enum AnkiVerseImport {
 
     static let exportRoot = "Scripture Memory"
 
-    static func plan(_ source: AnkiImport, bundledKeys: [String: String] = [:],
-                     bundledPackNames: Set<String> = [], fallbackName: String = "OYO") -> AnkiImportPlan {
-        var roles: [String: [AnkiFieldRole?]] = [:]
-        for type in Set(source.notes.map(\.noteType)) {
-            roles[type] = guessRoles(source.notes.filter { $0.noteType == type })
-        }
+    struct BundledCard {
+        let uid: String
+        let pack: String
+        let book: String
+        let reference: String
+        let version: String
+        let text: String
+        let title: String
 
+        func matches(_ candidate: AnkiVerseCandidate) -> Bool {
+            if let code = candidate.version, (code == "NIV11" ? "NIV" : code) != version { return false }
+            guard candidate.title.isEmpty || candidate.title == title else { return false }
+            return candidate.text == text || candidate.text == PastedVerse.cleaned(text, reference: candidate.reference)
+        }
+    }
+
+    static func plan(_ source: AnkiImport, bundled: [BundledCard] = [], fallbackName: String = "OYO") -> AnkiImportPlan {
+        let byReference = Dictionary(grouping: bundled) { referenceKey(book: $0.book, reference: $0.reference) }
+        let bundledPackNames = Set(bundled.map(\.pack))
+        let roles = Dictionary(grouping: source.notes, by: \.noteType).mapValues(guessRoles)
         var decks: [AnkiImportPlan.Deck] = []
+        var indices: [String: Int] = [:]
         var matches: [AnkiImportPlan.Match] = []
+        var matched = Set<String>()
         var skipped: [String] = []
-        var seen = Set<String>()
+        var seen = Set<[String]>()
 
         for note in source.notes {
             guard var candidate = candidate(from: note, roles: roles[note.noteType] ?? []) else {
@@ -54,17 +68,21 @@ enum AnkiVerseImport {
             }
             candidate.schedule = bestSchedule(note.cards)
             let key = referenceKey(book: candidate.reference.book.name, reference: candidate.reference.reference)
-            if !isExportedOwnPack(note.deck, bundledPackNames: bundledPackNames), let uid = bundledKeys[key] {
-                if !matches.contains(where: { $0.cardUid == uid }) {
-                    matches.append(.init(cardUid: uid, candidate: candidate))
-                }
-                continue
-            }
-            guard seen.insert(note.deck + "|" + key).inserted else { continue }
             let name = deckDisplayName(note.deck, fallback: fallbackName)
-            if let i = decks.firstIndex(where: { $0.name == name }) {
+            if !isExportedOwnPack(note.deck, bundledPackNames: bundledPackNames), let cards = byReference[key] {
+                let exact = cards.filter { $0.matches(candidate) }
+                if let card = exact.first(where: { $0.pack == name }) ?? exact.first {
+                    if matched.insert(card.uid).inserted {
+                        matches.append(.init(cardUid: card.uid, candidate: candidate))
+                    }
+                    continue
+                }
+            }
+            guard seen.insert([note.deck, key, candidate.version ?? "", candidate.text, candidate.title]).inserted else { continue }
+            if let i = indices[name] {
                 decks[i].verses.append(candidate)
             } else {
+                indices[name] = decks.count
                 decks.append(.init(name: name, verses: [candidate]))
             }
         }
@@ -155,7 +173,7 @@ enum AnkiVerseImport {
             let reference = BibleReference.parse(raw) ?? pastedRef.reference
             let body = PastedVerse.parse(text)
             if let reference, !body.text.isEmpty {
-                return AnkiVerseCandidate(deck: note.deck, reference: reference,
+                return AnkiVerseCandidate(reference: reference,
                                           text: PastedVerse.cleaned(body.text, reference: reference),
                                           title: title, version: pastedRef.version ?? body.version ?? hint)
             }
@@ -169,12 +187,15 @@ enum AnkiVerseImport {
             .joined(separator: "\n")
         let pasted = PastedVerse.parse(combined)
         guard let reference = pasted.reference, pasted.text.split(separator: " ").count >= 3 else { return nil }
-        return AnkiVerseCandidate(deck: note.deck, reference: reference, text: pasted.text,
+        return AnkiVerseCandidate(reference: reference, text: pasted.text,
                                   title: title, version: pasted.version ?? hint)
     }
 
     private static func versionHint(_ text: String) -> String? {
         let words = Set(text.uppercased().split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        if words.contains("NASB95") || words.contains("NASB1995") || (words.contains("NASB") && words.contains("1995")) {
+            return "NASB95"
+        }
         for code in ["NIV84", "NIV", "ESV", "NKJV", "KJV", "NLT", "NASB", "CSB", "BSB", "NRSV"] where words.contains(code) {
             return code
         }

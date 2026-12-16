@@ -15,14 +15,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import joel.scripturememory.model.AnalyticsEvent
@@ -68,10 +64,12 @@ import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ReadableList
+import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.groupedRow
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.study.TestSessionScreen
+import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -329,6 +327,14 @@ fun TestSetupScreen() {
                                 )
                             }
                         }
+                        if (selectedVerseIds.isEmpty()) {
+                            Text(
+                                "Tap a circle to select a whole pack, or tap its name to choose individual verses.",
+                                Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 8.dp),
+                                style = AppType.footnote,
+                                color = AppTheme.colors.secondaryLabel,
+                            )
+                        }
                     }
                 }
 
@@ -421,7 +427,9 @@ fun TestSetupScreen() {
                     val start = {
                         if (savedSession != null) showOverwriteAlert = true else launchNewSession()
                     }
-                    if (compactBar) {
+                    if (selectedCount == 1) {
+                        PrimaryButton("Quiz 1 Verse", onClick = start)
+                    } else if (compactBar) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -433,7 +441,7 @@ fun TestSetupScreen() {
                         picker()
                         PrimaryButton("Start", onClick = start)
                     }
-                    QuizCountKeyboardBar(selectedCount, entry)
+                    if (selectedCount > 1) QuizCountKeyboardBar(selectedCount, entry)
                 }
             }
         }

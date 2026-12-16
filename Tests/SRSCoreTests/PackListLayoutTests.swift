@@ -73,24 +73,6 @@ final class PackListLayoutTests: XCTestCase {
         XCTAssertNil(PackListLayout(width: 408, spacing: 16).pouchWidthLimit)
     }
 
-    func testALiftedCardGrowsOutOfAColumnWithoutFillingTheScreen() {
-        let open = PackListLayout.liftedWidth(listWidth: 310, focalWidth: 425, area: CGSize(width: 669, height: 860),
-                                              aspect: 1.62, margin: 16)
-        XCTAssertEqual(open, 425)
-    }
-
-    func testALiftedCardKeepsThePhoneWidth() {
-        let phone = PackListLayout.liftedWidth(listWidth: 450, focalWidth: 425, area: CGSize(width: 482, height: 800),
-                                               aspect: 1.62, margin: 16)
-        XCTAssertEqual(phone, 450)
-    }
-
-    func testALiftedCardFitsAShortWindow() {
-        let short = PackListLayout.liftedWidth(listWidth: 269, focalWidth: 425, area: CGSize(width: 576, height: 200),
-                                               aspect: 1.62, margin: 16)
-        XCTAssertEqual(short, 168 * 1.62, accuracy: 0.001)
-    }
-
     func testAFocalCardFollowsTheSystemTextSize() {
         XCTAssertEqual(PackListLayout.focalCardWidth(bodyTextSize: 17), 425, accuracy: 0.001)
         XCTAssertEqual(PackListLayout.focalCardWidth(bodyTextSize: 23), 575, accuracy: 0.001)
@@ -105,30 +87,6 @@ final class PackListLayoutTests: XCTestCase {
         XCTAssertTrue(PackListLayout.homeIsSideBySide(contentWidth: 590, height: 466))
         XCTAssertFalse(PackListLayout.homeIsSideBySide(contentWidth: 637, height: 951))
         XCTAssertFalse(PackListLayout.homeIsSideBySide(contentWidth: 350, height: 300))
-    }
-
-    func testALiftedCardShrinksAsItIsDraggedAndStopsAtThreeQuarters() {
-        XCTAssertEqual(PackListLayout.liftedScale(dragged: 0, cardWidth: 340), 1)
-        XCTAssertEqual(PackListLayout.liftedScale(dragged: 170, cardWidth: 340), 0.875, accuracy: 0.001)
-        XCTAssertEqual(PackListLayout.liftedScale(dragged: 5_000, cardWidth: 340), 0.75)
-    }
-
-    func testAFlickProjectsAboutHalfASecondAhead() {
-        XCTAssertEqual(PackListLayout.flickProjectionSeconds, 0.499, accuracy: 0.001)
-    }
-
-    func testACardGoesBackPastAQuarterOfTheShorterSide() {
-        let phone = CGSize(width: 390, height: 760)
-        XCTAssertFalse(PackListLayout.putsCardBack(projected: 90, area: phone))
-        XCTAssertTrue(PackListLayout.putsCardBack(projected: 110, area: phone))
-    }
-
-    func testSpringVelocityCountsOnlyMotionTowardTheTarget() {
-        let start = CGPoint(x: 0, y: 0), end = CGPoint(x: 0, y: 200)
-        XCTAssertEqual(PackListLayout.springVelocity(CGSize(width: 0, height: 400), from: start, to: end), 2, accuracy: 0.001)
-        XCTAssertEqual(PackListLayout.springVelocity(CGSize(width: 0, height: -400), from: start, to: end), 0)
-        XCTAssertEqual(PackListLayout.springVelocity(CGSize(width: 400, height: 0), from: start, to: end), 0, accuracy: 0.001)
-        XCTAssertEqual(PackListLayout.springVelocity(CGSize(width: 0, height: 400), from: start, to: start), 0)
     }
 
     func testOneColumnCountsOneCard() {

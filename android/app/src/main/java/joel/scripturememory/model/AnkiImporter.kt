@@ -9,21 +9,20 @@ data class AnkiImportSummary(
 
 object AnkiImporter {
 
-    data class DeckChoice(val include: Boolean, val name: String)
+    data class DeckChoice(val include: Boolean, val name: String, val keepSchedule: Boolean = true)
 
-    fun bundledKeys(): Map<String, String> {
-        val keys = LinkedHashMap<String, String>()
-        for (pack in packsNIV84) {
-            for (verse in pack.verses) {
-                val uid = verse.cardUid ?: continue
-                keys.putIfAbsent(AnkiVerseImport.referenceKey(verse.book, verse.reference), uid)
+    fun plan(source: AnkiImport, edition: BibleVersion = BibleVersion.saved()): AnkiImportPlan {
+        val cards = edition.bundledPacks.flatMap { pack ->
+            val printed = if (edition == BibleVersion.niv11 && pack.name in BibleVersion.niv11PackNames) "NIV" else "NIV84"
+            pack.verses.mapNotNull { verse ->
+                val uid = verse.cardUid ?: return@mapNotNull null
+                AnkiVerseImport.BundledCard(
+                    uid, pack.name, verse.book, verse.reference, verse.pinnedVersion ?: printed, verse.verse, verse.title,
+                )
             }
         }
-        return keys
+        return AnkiVerseImport.plan(source, cards, UserPack.defaultName)
     }
-
-    fun plan(source: AnkiImport): AnkiImportPlan =
-        AnkiVerseImport.plan(source, bundledKeys(), packsNIV84.map { it.name }.toSet(), UserPack.defaultName)
 
     fun apply(
         plan: AnkiImportPlan,
@@ -33,6 +32,7 @@ object AnkiImporter {
     ): AnkiImportSummary {
         var summary = AnkiImportSummary()
         val states = mutableListOf<SRSCardState>()
+        val imported = mutableListOf<Pair<String, List<UserVerse>>>()
         val learnt = mutableSetOf<String>()
 
         fun carry(candidate: AnkiVerseCandidate, key: String) {
@@ -54,17 +54,18 @@ object AnkiImporter {
                     reference = candidate.reference.reference,
                     version = candidate.version,
                 )
-                carry(candidate, verse.id)
+                if (decks[i].keepSchedule) carry(candidate, verse.id)
                 verse
             }
             if (verses.isEmpty()) return@forEachIndexed
-            val color = UserPack.colors[UserPackStore.shared.userPacks.size % UserPack.colors.size]
-            UserPackStore.shared.createPack(decks[i].name, color, verses)
+            imported += decks[i].name to verses
             summary = summary.copy(
                 packsCreated = summary.packsCreated + 1,
                 versesAdded = summary.versesAdded + verses.size,
             )
         }
+
+        UserPackStore.shared.createImportedPacks(imported)
 
         if (includeMatches) {
             for (match in plan.matches) {

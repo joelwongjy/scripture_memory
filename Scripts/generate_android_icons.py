@@ -57,8 +57,6 @@ ICONS = {
     "sparkle": "regular/sparkle",
     "stack": "regular/stack",
     "stack_fill": "fill/stack-fill",
-    "target": "regular/target",
-    "target_fill": "fill/target-fill",
     "trash": "regular/trash",
     "x": "bold/x-bold",
 }

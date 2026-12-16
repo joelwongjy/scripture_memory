@@ -8,7 +8,7 @@ import Combine
 @MainActor
 final class SRSStore: ObservableObject {
 
-    static let shared = SRSStore()
+    static let shared = SRSStore(storage: .shared)
 
     /// One day, in seconds — the unit every due-date and streak calculation counts in.
     static let secondsPerDay: TimeInterval = 86_400
@@ -36,7 +36,7 @@ final class SRSStore: ObservableObject {
     private static let reviewedKey      = "srs.reviewedByDate.v1"
     private static let allKeys = [statesKey, dailyNewKey, inactivePacksKey, reviewedKey]
 
-    private init(storage: ProgressStorage = .shared) {
+    private init(storage: ProgressStorage) {
         self.storage = storage
         load()
         NotificationCenter.default.addObserver(

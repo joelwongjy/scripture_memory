@@ -34,7 +34,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            assets.srcDir("../../scripture memory/Resources")
+            assets.directories.add("../../scripture memory/Resources")
         }
     }
 
@@ -82,13 +82,11 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.animation)
-    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.glance.appwidget)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.telemetrydeck)
     implementation(libs.zstd.jni) { artifact { type = "aar" } }
-    debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.zstd.jni)

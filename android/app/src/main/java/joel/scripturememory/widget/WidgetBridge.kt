@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,12 +53,12 @@ object WidgetBridge {
     private const val preferencesFile = "widget"
     private const val snapshotKey = "widget.snapshot.v1"
 
-    private lateinit var context: Context
+    private lateinit var context: Application
 
     val revision = mutableIntStateOf(0)
 
-    fun configure(context: Context) {
-        this.context = context.applicationContext
+    fun configure(context: Application) {
+        this.context = context
     }
 
     fun current(): Snapshot {

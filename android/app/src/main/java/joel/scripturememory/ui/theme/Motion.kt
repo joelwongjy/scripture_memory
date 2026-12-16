@@ -2,15 +2,11 @@ package joel.scripturememory.ui.theme
 
 import android.content.Context
 import android.provider.Settings
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.compositionLocalOf
 import kotlin.math.PI
 
 object AppMotion {
@@ -40,15 +36,6 @@ object AppMotion {
 
     fun <T> repeated(): FiniteAnimationSpec<T> =
         if (reduceMotion) tween(150) else springFor(0.24f, 1f)
-
-    fun <T> recoil(): FiniteAnimationSpec<T> =
-        if (reduceMotion) tween(150) else springFor(0.32f, 0.62f)
-
-    fun <T> release(withMomentum: Boolean): FiniteAnimationSpec<T> =
-        if (reduceMotion) tween(150) else springFor(0.42f, if (withMomentum) 0.82f else 1f)
-
-    fun <T> settle(): FiniteAnimationSpec<T> =
-        if (reduceMotion) tween(150) else springFor(0.35f, 0.88f)
 
     private fun <T> springFor(response: Float, damping: Float): FiniteAnimationSpec<T> {
         val omega = (2 * PI / response).toFloat()

@@ -45,6 +45,7 @@ import joel.scripturememory.model.SRSQueueBuilder
 import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.SessionKind
 import joel.scripturememory.model.StreakStore
+import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.TestSessionViewModel
 import joel.scripturememory.model.VerseCatalog
@@ -120,6 +121,7 @@ private class AppShell(val covers: Covers, private val selectTab: (Int) -> Unit)
             defaults.putBool(hasOnboardedKey, true)
             return
         }
+        defaults.putBool(StudyMode.flashcardsNoticeKey, true)
         val showsWelcome = SRSStore.shared.states.isEmpty()
         covers.present("onboarding", CoverTransition.SlideDownOnly) { dismiss ->
             LearningSetupScreen(

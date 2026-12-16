@@ -42,6 +42,7 @@ import joel.scripturememory.model.AnkiImportPlan
 import joel.scripturememory.model.AnkiImportSummary
 import joel.scripturememory.model.AnkiImporter
 import joel.scripturememory.model.UserPack
+import joel.scripturememory.model.UserPackStore
 import joel.scripturememory.model.read
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
@@ -96,6 +97,7 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
     var stage by remember { mutableStateOf(if (initialFile != null) Stage.Reading else Stage.Intro) }
     val includes = remember { mutableStateListOf<Boolean>() }
     val names = remember { mutableStateListOf<TextFieldValue>() }
+    val schedules = remember { mutableStateListOf<Boolean>() }
     var includeMatches by remember { mutableStateOf(true) }
     var showsSkipped by remember { mutableStateOf(false) }
 
@@ -120,8 +122,11 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
                     } else {
                         includes.clear()
                         includes.addAll(plan.decks.map { true })
+                        schedules.clear()
+                        schedules.addAll(plan.decks.map { true })
                         names.clear()
-                        names.addAll(plan.decks.map { TextFieldValue(it.name, TextRange(it.name.length)) })
+                        val available = UserPackStore.shared.availableNames(plan.decks.map { it.name })
+                        names.addAll(available.map { TextFieldValue(it, TextRange(it.length)) })
                         Stage.Review(plan)
                     }
                 },
@@ -137,7 +142,7 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { initialFile?.let { file -> read { file } } }
 
     fun apply(plan: AnkiImportPlan) {
-        val choices = plan.decks.indices.map { AnkiImporter.DeckChoice(includes[it], names[it].text) }
+        val choices = plan.decks.indices.map { AnkiImporter.DeckChoice(includes[it], names[it].text, schedules[it]) }
         val summary = AnkiImporter.apply(plan, choices, includeMatches)
         Analytics.log(AnalyticsEvent.AnkiImported(summary.versesAdded, summary.progressCarried, summary.matchedBundled))
         HapticEngine.success()
@@ -197,13 +202,13 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
                         plan = current.plan,
                         includes = includes,
                         names = names,
+                        schedules = schedules,
                         includeMatches = includeMatches,
                         onIncludeMatches = { includeMatches = it },
                         showsSkipped = showsSkipped,
                         onToggleSkipped = { showsSkipped = !showsSkipped },
                     )
                     is Stage.Done -> Done(current.summary)
-                    else -> Unit
                 }
             }
         }
@@ -240,7 +245,7 @@ private fun Intro() {
             textAlign = TextAlign.Center,
         )
         Text(
-            "Your review history comes too.",
+            "Bring your verses and review schedule.",
             style = AppType.body,
             color = colors.secondaryLabel,
             textAlign = TextAlign.Center,
@@ -267,6 +272,7 @@ private fun Review(
     plan: AnkiImportPlan,
     includes: MutableList<Boolean>,
     names: MutableList<TextFieldValue>,
+    schedules: MutableList<Boolean>,
     includeMatches: Boolean,
     onIncludeMatches: (Boolean) -> Unit,
     showsSkipped: Boolean,
@@ -274,12 +280,16 @@ private fun Review(
 ) {
     val colors = AppTheme.colors
     plan.decks.forEachIndexed { i, deck ->
-        if (i >= includes.size || i >= names.size) return@forEachIndexed
-        val withProgress = deck.verses.count { it.hasProgress }
+        if (i >= includes.size || i >= names.size || i >= schedules.size) return@forEachIndexed
+        val withProgress = remember(deck) { deck.verses.count { it.hasProgress } }
         val count = if (deck.verses.size == 1) "1 verse" else "${deck.verses.size} verses"
         GroupedSection(
             title = deck.name,
-            footer = count + if (withProgress > 0) " · $withProgress with history" else "",
+            footer = count + when {
+                withProgress == 0 -> ""
+                schedules[i] -> " · $withProgress scheduled"
+                else -> " · Start fresh"
+            },
         ) {
             ToggleRow("Import as Pack", checked = includes[i], onCheckedChange = { includes[i] = it })
             if (includes[i]) {
@@ -292,6 +302,10 @@ private fun Review(
                     textColor = colors.accent,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
+                if (withProgress > 0) {
+                    RowDivider()
+                    ToggleRow("Use Anki Schedule", checked = schedules[i], onCheckedChange = { schedules[i] = it })
+                }
                 deck.verses.firstOrNull()?.let { first ->
                     RowDivider()
                     Column(
@@ -300,7 +314,7 @@ private fun Review(
                             .padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(first.reference.display, style = AppType.body, color = colors.label)
+                        Text(listOfNotNull(first.reference.display, first.version).joinToString(" · "), style = AppType.body, color = colors.label)
                         Text(first.text, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 2)
                     }
                 }
@@ -310,7 +324,7 @@ private fun Review(
     if (plan.matches.isNotEmpty()) {
         GroupedSection(
             title = if (plan.matches.size == 1) "1 verse already in the app" else "${plan.matches.size} verses already in the app",
-            footer = "They’re TMS or DEP cards, so they won’t be added twice.",
+            footer = "Matching text and translations use the built-in cards. Your newer reviews stay in place.",
         ) {
             ToggleRow("Keep Anki Progress", checked = includeMatches, onCheckedChange = onIncludeMatches)
         }
@@ -318,7 +332,7 @@ private fun Review(
     if (plan.skipped.isNotEmpty()) {
         GroupedSection {
             DisclosureRow(
-                if (plan.skipped.size == 1) "1 note has no reference" else "${plan.skipped.size} notes have no reference",
+                if (plan.skipped.size == 1) "1 note could not be read" else "${plan.skipped.size} notes could not be read",
                 expanded = showsSkipped,
                 onToggle = onToggleSkipped,
             )
@@ -346,8 +360,8 @@ private fun Done(summary: AnkiImportSummary) {
                 add("Verses added" to "${summary.versesAdded}")
                 add((if (summary.packsCreated == 1) "New pack" else "New packs") to "${summary.packsCreated}")
             }
-            if (summary.matchedBundled > 0) add("TMS & DEP cards updated" to "${summary.matchedBundled}")
-            add("History kept" to "${summary.progressCarried}")
+            if (summary.matchedBundled > 0) add("Built-in cards matched" to "${summary.matchedBundled}")
+            add("Schedules imported" to "${summary.progressCarried}")
         }
         rows.forEachIndexed { i, (title, value) ->
             if (i > 0) RowDivider()

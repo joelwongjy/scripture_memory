@@ -5,17 +5,20 @@ object VerseTranslation {
     const val niv = "NIV"
     const val niv84 = "NIV84"
 
-    val choices: List<String> = listOf(niv, niv84, "ESV", "NKJV", "KJV", "NLT", "NASB", "CSB")
+    val choices: List<String> = listOf(niv, niv84, "ESV", "NKJV", "KJV", "NLT", "NASB", "NASB95", "CSB")
 
     fun displayName(code: String): String = when (code) {
         niv -> "NIV (2011)"
         niv84 -> "NIV (1984)"
+        "NASB" -> "NASB (2020)"
+        "NASB95" -> "NASB (1995)"
         else -> code
     }
 
     private val youVersionIDs: Map<String, Pair<Int, String>> = mapOf(
         niv to (111 to "NIV"), niv84 to (111 to "NIV"), "ESV" to (59 to "ESV"), "NKJV" to (114 to "NKJV"),
-        "KJV" to (1 to "KJV"), "NLT" to (116 to "NLT"), "NASB" to (2692 to "NASB2020"), "CSB" to (1713 to "CSB"),
+        "KJV" to (1 to "KJV"), "NLT" to (116 to "NLT"), "NASB" to (2692 to "NASB2020"),
+        "NASB95" to (100 to "NASB1995"), "CSB" to (1713 to "CSB"),
     )
 
     fun bibleAppURL(reference: BibleReference, translation: String): String {

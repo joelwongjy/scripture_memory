@@ -26,10 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.ui.theme.AppLayout
@@ -164,7 +164,7 @@ fun ToggleTrack(checked: Boolean, tint: Color = AppTheme.colors.green) {
     ) {
         Box(
             Modifier
-                .offset(x = thumb, y = 3.dp)
+                .offset { IntOffset(thumb.roundToPx(), 3.dp.roundToPx()) }
                 .size(24.dp)
                 .softShadow(CircleShape, 2.dp)
                 .clip(CircleShape)
@@ -177,16 +177,6 @@ fun ToggleTrack(checked: Boolean, tint: Color = AppTheme.colors.green) {
 fun SelectionMark(selected: Boolean, tint: Color = AppTheme.colors.accent) {
     if (selected) Icon(R.drawable.ic_check, size = 18.dp, tint = tint)
     else Box(Modifier.width(18.dp).height(18.dp))
-}
-
-@Composable
-fun CircleIconBadge(icon: Int, tint: Color, size: Dp = 30.dp, iconSize: Dp = 18.dp) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(tint.copy(alpha = 0.14f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, size = iconSize, tint = tint)
-    }
 }
 
 @Composable

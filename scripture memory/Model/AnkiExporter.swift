@@ -3,7 +3,7 @@ import Foundation
 @MainActor
 enum AnkiExporter {
 
-    static let filename = "Scripture Memory.apkg"
+    nonisolated static let filename = "Scripture Memory.apkg"
 
     static func decks(for edition: BibleVersion) -> [AnkiExportDeck] {
         let srs = SRSStore.shared
@@ -27,9 +27,7 @@ enum AnkiExporter {
         return decks
     }
 
-    static func exportFile(for edition: BibleVersion, now: Date = Date()) throws -> URL? {
-        let decks = decks(for: edition)
-        guard !decks.isEmpty else { return nil }
+    nonisolated static func exportFile(_ decks: [AnkiExportDeck], now: Date = Date()) throws -> URL {
         let data = try AnkiPackageWriter.write(decks, now: now)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("export", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

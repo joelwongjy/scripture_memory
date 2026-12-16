@@ -1,6 +1,7 @@
 package joel.scripturememory.model
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -10,7 +11,7 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
 
     var verses: List<Verse> by mutableStateOf(verses)
 
-    private var currentIndexState by mutableStateOf(initialIndex)
+    private var currentIndexState by mutableIntStateOf(initialIndex)
 
     var currentIndex: Int
         get() = currentIndexState
@@ -26,13 +27,28 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
     var verseRevealedCounts: Map<Int, Int> by mutableStateOf(emptyMap())
     var submitResults: Map<Int, SubmitResult> by mutableStateOf(emptyMap())
 
+    var shownAnswers: Set<Int> by mutableStateOf(emptySet())
+
+    fun showAnswer() {
+        val id = currentVerse?.id ?: return
+        if (studyMode != StudyMode.flashcards || id in shownAnswers) return
+        shownAnswers = shownAnswers + id
+        progressDidChange()
+    }
+
     var inputText: String by mutableStateOf("")
     var misses = 0
         private set
     var titleInput: String by mutableStateOf("")
     var verseInput: String by mutableStateOf("")
 
+    init {
+        syncActiveSection()
+    }
+
     open fun progressDidChange() {}
+
+    protected open fun wordRevealed(first: Boolean, last: Boolean) = progressDidChange()
 
     val currentVerse: Verse?
         get() = verses.getOrNull(currentIndex)
@@ -41,6 +57,7 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
         get() {
             val verse = currentVerse ?: return false
             return when (studyMode) {
+                StudyMode.flashcards -> verse.id in shownAnswers
                 StudyMode.submit -> submitResults[verse.id]?.isAllCorrect == true
                 else -> (titleRevealedCounts[verse.id] ?: 0) >= verse.titleWords.size &&
                     (verseRevealedCounts[verse.id] ?: 0) >= verse.verseWords.size
@@ -134,7 +151,6 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
         )
         submitResults = submitResults + (verse.id to result)
         StreakStore.shared.recordToday()
-        progressDidChange()
         titleInput = ""
         verseInput = ""
         return result
@@ -143,7 +159,6 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
     open fun retrySubmit() {
         val verse = currentVerse ?: return
         submitResults = submitResults - verse.id
-        progressDidChange()
         titleInput = ""
         verseInput = ""
     }
@@ -243,7 +258,7 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
             newCount += 1
         }
         setRevealed(newCount, verse.id, activeSection)
-        progressDidChange()
+        wordRevealed(first = revealed == 0, last = newCount >= sectionWords.size)
         if (newCount >= sectionWords.size) {
             switchSectionIfNeeded(verse)
             if (isCardComplete) {

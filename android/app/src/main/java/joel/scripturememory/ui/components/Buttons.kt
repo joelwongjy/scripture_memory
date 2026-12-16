@@ -57,33 +57,6 @@ fun PrimaryButton(
 }
 
 @Composable
-fun SecondaryButton(
-    title: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    tint: Color = AppTheme.colors.accent,
-    height: Dp = 50.dp,
-    leadingIcon: Int? = null,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = height)
-            .alpha(if (enabled) 1f else 0.4f)
-            .pressable(enabled = enabled, onClick = onClick)
-            .clip(Capsule)
-            .background(tint.copy(alpha = 0.12f))
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leadingIcon != null) Icon(leadingIcon, size = 20.dp, tint = tint)
-        Text(title, style = AppType.headline, color = tint, maxLines = 1)
-    }
-}
-
-@Composable
 fun BorderedButton(
     title: String,
     modifier: Modifier = Modifier,

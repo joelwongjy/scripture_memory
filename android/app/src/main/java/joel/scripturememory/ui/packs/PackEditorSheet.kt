@@ -168,7 +168,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                             name = name.text.trimmingWhitespaces().ifEmpty { suggestedName },
                             color = color,
                             accentText = "",
-                            verses = pack?.pack?.verses.orEmpty(),
+                            verses = UserPackStore.packs.firstOrNull { it.userPackID == currentID }?.verses.orEmpty(),
                             userPackID = currentID ?: "preview",
                         )
                         Crossfade(
@@ -314,10 +314,11 @@ private fun VerseRow(
             }
         }
         Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("${verse.book} ${verse.reference}", style = AppType.body, color = colors.label, maxLines = 1)
-            if (verse.title.isNotEmpty()) {
-                Text(verse.title, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${verse.book} ${verse.reference}", style = AppType.body, color = colors.label)
+                verse.version?.let { Text(it, style = AppType.footnote, color = colors.secondaryLabel) }
             }
+            Text(verse.title.ifEmpty { verse.text }, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 1)
         }
         if (editing) grip()
     }

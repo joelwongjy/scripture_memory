@@ -17,7 +17,6 @@ enum PouchInk {
     static let body      = adaptive(light: (0.14, 0.14, 0.14), dark: (0.90, 0.90, 0.88))
     static let caption   = adaptive(light: (0.30, 0.30, 0.30), dark: (0.62, 0.62, 0.60))
     static let green     = adaptive(light: (0.12, 0.55, 0.37), dark: (0.36, 0.78, 0.56))
-    static let mint      = adaptive(light: (0.80, 0.91, 0.86), dark: (0.16, 0.30, 0.24))
     static let edgeLine  = adaptive(light: (0, 0, 0), dark: (1, 1, 1)).opacity(0.10)
 
     private static func adaptive(light: (CGFloat, CGFloat, CGFloat), dark: (CGFloat, CGFloat, CGFloat)) -> Color {
@@ -100,6 +99,7 @@ struct PouchVerseCard<Accessory: View>: View {
     let verse: Verse
     let isLearnt: Bool
     let width: CGFloat
+    var concealed = false
     @ViewBuilder var accessory: () -> Accessory
 
     @Environment(\.dynamicTypeSize) private var dynamicType
@@ -152,7 +152,7 @@ struct PouchVerseCard<Accessory: View>: View {
         .frame(width: width, height: width / PouchMetrics.cardAspect)
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(verse.title), \(reference). \(verse.verse)")
+        .accessibilityLabel(concealed ? reference : "\(verse.spokenHeading). \(verse.verse)")
     }
 
     private var reference: String { "\(verse.book) \(verse.reference)" }
@@ -165,6 +165,7 @@ struct PouchVerseCard<Accessory: View>: View {
             Text(verse.title.isEmpty ? reference : verse.title)
                 .font(CardFont.font(.title, size: 4.6 * u))
                 .foregroundStyle(PouchInk.title)
+                .opacity(concealed && !verse.title.isEmpty ? 0 : 1)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 2 * u)
@@ -182,12 +183,14 @@ struct PouchVerseCard<Accessory: View>: View {
                         maxSize: ceiling(share: PackListLayout.verseTextShare))
             .foregroundStyle(PouchInk.body)
             .padding(.top, 1.4 * u)
+            .opacity(concealed ? 0 : 1)
     }
 
     @ViewBuilder
     private func printedHeading(_ u: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(VerseNumbering.numberedTitle(for: verse))
+                .opacity(concealed ? 0 : 1)
                 .font(CardFont.font(.printTitle, size: 4.4 * u))
                 .foregroundStyle(PouchInk.body)
                 .lineLimit(2)
@@ -215,12 +218,7 @@ struct PouchVerseCard<Accessory: View>: View {
                         style: .printBody, closingLine: reference)
             .foregroundStyle(PouchInk.body)
             .padding(.top, 0.6 * u)
-    }
-}
-
-extension PouchVerseCard where Accessory == EmptyView {
-    init(verse: Verse, isLearnt: Bool, width: CGFloat) {
-        self.init(verse: verse, isLearnt: isLearnt, width: width) { EmptyView() }
+            .opacity(concealed ? 0 : 1)
     }
 }
 

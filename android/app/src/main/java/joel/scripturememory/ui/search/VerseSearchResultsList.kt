@@ -1,14 +1,11 @@
 package joel.scripturememory.ui.search
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
@@ -21,10 +18,8 @@ import joel.scripturememory.ui.components.RowChevron
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.VerseRowLabel
-import joel.scripturememory.ui.components.groupedPanel
 import joel.scripturememory.ui.components.groupedRow
 import joel.scripturememory.ui.components.pressable
-import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -49,37 +44,6 @@ fun LazyListScope.verseSearchSections(
             Column(Modifier.animateItem().groupedRow(index, group.results.size)) {
                 VerseSearchRow(result, query) { onSelect(result) }
                 if (index < group.results.lastIndex) RowDivider()
-            }
-        }
-    }
-}
-
-@Composable
-fun VerseSearchResultsList(
-    query: String,
-    results: List<VerseSearchResult>,
-    modifier: Modifier = Modifier,
-    onSelect: (VerseSearchResult) -> Unit,
-) {
-    Column(modifier.readableColumn().padding(horizontal = AppLayout.screenMargin).padding(bottom = 16.dp)) {
-        if (results.isEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-                VerseSearchNoResults(query)
-            }
-            return@Column
-        }
-        VerseSearchGroup.grouping(results).forEach { group ->
-            Text(
-                group.pack.name.uppercase(),
-                Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 22.dp, bottom = 7.dp),
-                style = AppType.footnote,
-                color = AppTheme.colors.secondaryLabel,
-            )
-            Column(Modifier.fillMaxWidth().groupedPanel(), verticalArrangement = Arrangement.Top) {
-                group.results.forEachIndexed { index, result ->
-                    if (index > 0) RowDivider()
-                    VerseSearchRow(result, query) { onSelect(result) }
-                }
             }
         }
     }

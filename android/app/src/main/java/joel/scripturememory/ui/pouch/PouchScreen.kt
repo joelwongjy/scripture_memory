@@ -1,21 +1,18 @@
 package joel.scripturememory.ui.pouch
 
 import android.window.BackEvent
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,12 +59,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -75,26 +69,21 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -119,7 +108,6 @@ import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseActionSource
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
-import joel.scripturememory.system.TiltMonitor
 import joel.scripturememory.ui.components.AppMenu
 import joel.scripturememory.ui.components.ChromeIconButton
 import joel.scripturememory.ui.components.ChromeTextButton
@@ -189,11 +177,9 @@ fun PouchScreen(
     val colors = AppTheme.colors
     val scope = rememberCoroutineScope()
     val covers = LocalCovers.current
-    val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     val closed by rememberUpdatedState(onClosed)
-    val tilt = remember { TiltMonitor(context) }
     val learning = LearningStore.shared
 
     val c = remember {
@@ -219,13 +205,11 @@ fun PouchScreen(
             c.close(PackCloseMethod.closeButton)
             return@LaunchedEffect
         }
-        c.dropLiftedCard()
         c.index = min(c.index, liveVerses.size - 1)
     }
     var undoToast by remember { mutableStateOf<UndoToastState?>(null) }
     var practiceOpen by remember { mutableStateOf(false) }
     var sceneOrigin by remember { mutableStateOf(Offset.Zero) }
-    var screenOrigin by remember { mutableStateOf(Offset.Zero) }
     var screenSize by remember { mutableStateOf(IntSize.Zero) }
 
     var lastPractised by remember { mutableStateOf<Verse?>(null) }
@@ -241,8 +225,8 @@ fun PouchScreen(
         c.scrollTo(i, AppMotion.movement())
     }
 
-    fun startPractice(i: Int) {
-        val session = TestSession.practice(verses, i, PracticeEntry.titleButton) ?: return
+    fun startPractice(session: TestSession?) {
+        if (session == null) return
         practiceOpen = true
         covers.present("practice-${session.id}") { dismiss ->
             TestSessionScreen(
@@ -262,7 +246,6 @@ fun PouchScreen(
 
     fun chooseVersion(version: BibleVersion) {
         if (version == bibleVersion) return
-        c.dropLiftedCard()
         AppDefaults.standard.putString(BibleVersion.storageKey, version.rawValue)
         Analytics.log(AnalyticsEvent.SettingChanged("bibleVersion", version.rawValue))
     }
@@ -278,10 +261,8 @@ fun PouchScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { c.openTime.resume() }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { c.openTime.pause() }
     LaunchedEffect(Unit) { c.appeared() }
-    LaunchedEffect(c.fanned) { if (c.fanned) tilt.stop() else tilt.start() }
     DisposableEffect(Unit) {
         onDispose {
-            tilt.stop()
             c.verses.getOrNull(c.index)?.let { PackPositions.save(it, packName) }
         }
     }
@@ -289,9 +270,8 @@ fun PouchScreen(
     val insets: PaddingValues = WindowInsets.safeDrawing.asPaddingValues()
     val below = insets.calculateBottomPadding()
 
-    BackHandler(enabled = c.lifted != null) { c.putCardBack() }
-    PredictiveBackHandler(enabled = !c.closing && !practiceOpen && c.lifted == null) { progress ->
-        val travel = with(density) { maxOf(context.resources.displayMetrics.widthPixels.toFloat(), 1f) } * backTravel
+    PredictiveBackHandler(enabled = !c.closing && !practiceOpen) { progress ->
+        val travel = screenSize.width.coerceAtLeast(1) * backTravel
         try {
             progress.collect { event ->
                 val sign = if (event.swipeEdge == BackEvent.EDGE_RIGHT) -1f else 1f
@@ -304,8 +284,7 @@ fun PouchScreen(
         }
     }
 
-    val blurPerLift = with(density) { 14.dp.toPx() }
-    Box(Modifier.fillMaxSize().onPlaced { screenSize = it.size; screenOrigin = it.positionInRoot() }) {
+    Box(Modifier.fillMaxSize().onPlaced { screenSize = it.size }) {
         Box(
             Modifier
                 .matchParentSize()
@@ -315,11 +294,6 @@ fun PouchScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    val radius = blurPerLift * c.liftAmount.value
-                    renderEffect = if (radius > 0.5f) BlurEffect(radius, radius, TileMode.Decal) else null
-                }
-                .then(if (c.lifted != null) Modifier.clearAndSetSemantics { } else Modifier)
                 .padding(
                     start = insets.calculateStartPadding(layoutDirection),
                     end = insets.calculateEndPadding(layoutDirection),
@@ -333,13 +307,12 @@ fun PouchScreen(
                 onVersion = ::chooseVersion,
                 onEdit = if (pack.isUserMade) {
                     {
-                        c.dropLiftedCard()
                         editingPack = true
                     }
                 } else {
                     null
                 },
-                onPractice = { startPractice(c.index) },
+                onPractice = { startPractice(TestSession.practice(verses, c.index, PracticeEntry.titleButton)) },
             )
             BoxWithConstraints(
                 Modifier
@@ -370,7 +343,6 @@ fun PouchScreen(
                 }
                 c.geometry = geometry
                 SideEffect { c.columns = layout.columns }
-                LaunchedEffect(geometry.cardWidth) { c.dropLiftedCard() }
                 val cardWidthDp = with(density) { geometry.cardWidth.toDp() }
                 val cardHeightDp = with(density) { geometry.cardHeight.toDp() }
 
@@ -382,7 +354,10 @@ fun PouchScreen(
                         width = cardWidthDp,
                         height = cardHeightDp,
                         below = below,
-                        screenOrigin = { screenOrigin },
+                        onPracticeVerse = { verse ->
+                            lastPractised = verse
+                            startPractice(TestSession.practice(listOf(verse), 0, PracticeEntry.cardMenu))
+                        },
                         onComplete = ::markComplete,
                     )
                 }
@@ -390,7 +365,6 @@ fun PouchScreen(
                     PouchAndDeck(
                         c = c,
                         pack = pack,
-                        tilt = tilt,
                         sceneWidth = maxWidth,
                         sceneHeight = sceneHeight,
                         cardWidth = cardWidthDp,
@@ -427,38 +401,6 @@ fun PouchScreen(
                         ),
                     ),
             )
-        }
-        c.lifted?.let { card ->
-            val dim = if (AppTheme.isDark) 0.68f else 0.16f
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = dim * c.liftAmount.value }
-                    .background(Color.Black),
-            )
-            val area = with(density) {
-                Rect(
-                    insets.calculateStartPadding(layoutDirection).toPx(),
-                    insets.calculateTopPadding().toPx(),
-                    screenSize.width - insets.calculateEndPadding(layoutDirection).toPx(),
-                    screenSize.height - insets.calculateBottomPadding().toPx(),
-                )
-            }
-            LiftedCardView(
-                verse = verses[card.index],
-                isLearnt = learning.isLearnt(verses[card.index]),
-                source = card.source,
-                area = area,
-                lift = { c.liftAmount.value },
-                angle = { c.liftedAngle.value },
-                drag = { Offset(c.liftedDragX.value, c.liftedDragY.value) },
-                onDrag = { c.followCardSwipe(it.x, it.y) },
-                onRelease = c::releaseCardSwipe,
-                onFlip = c::flipLiftedCard,
-                onPutBack = c::putCardBack,
-            ) { alpha ->
-                CardAccessory(verses[card.index], ::markComplete, enabled = false, alpha = alpha)
-            }
         }
         Box(Modifier.fillMaxSize().padding(bottom = below)) {
             UndoToastHost(undoToast) { undoToast = it }
@@ -632,7 +574,6 @@ private fun JumpToCurrent(c: PouchController, geometry: ListGeometry, modifier: 
 private fun PouchAndDeck(
     c: PouchController,
     pack: Pack,
-    tilt: TiltMonitor,
     sceneWidth: Dp,
     sceneHeight: Dp,
     cardWidth: Dp,
@@ -710,7 +651,6 @@ private fun PouchAndDeck(
                         slots = slots,
                         openness = { c.openness.value },
                         lift = { c.lift.value },
-                        tilt = { tilt.roll },
                         face = { card ->
                             ScaledCard(cardWidth, cardHeight) { face(card) }
                         },
@@ -842,30 +782,23 @@ private fun ListCard(
     verse: Verse,
     width: Dp,
     onComplete: (Verse, VerseActionSource) -> Unit,
-    modifier: Modifier = Modifier,
+    concealed: Boolean = false,
 ) {
-    val learning = LearningStore.shared
     PaperAppearance {
-        PouchVerseCard(verse, learning.isLearnt(verse), width, modifier) {
+        PouchVerseCard(verse, LearningStore.shared.isLearnt(verse), width, concealed = concealed) {
             CardAccessory(verse, onComplete)
         }
     }
 }
 
 @Composable
-internal fun CardAccessory(
-    verse: Verse,
-    onComplete: (Verse, VerseActionSource) -> Unit,
-    enabled: Boolean = true,
-    alpha: () -> Float = { 1f },
-) {
+private fun CardAccessory(verse: Verse, onComplete: (Verse, VerseActionSource) -> Unit) {
     val density = LocalDensity.current
     if (LearningStore.shared.isCurrent(verse)) {
         val green = PouchInk.green(AppTheme.isDark)
         Row(
             Modifier
-                .graphicsLayer { this.alpha = alpha() }
-                .pressable(enabled = enabled) { onComplete(verse, VerseActionSource.card) }
+                .pressable { onComplete(verse, VerseActionSource.card) }
                 .clip(completeShape)
                 .background(green)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -885,8 +818,8 @@ internal fun CardAccessory(
             )
         }
     }
-    Box(Modifier.size(30.dp).graphicsLayer { this.alpha = alpha() }, contentAlignment = Alignment.CenterEnd) {
-        FavoriteStarButton(verse, Modifier.requiredSize(44.dp).offset(x = (-7).dp), Alignment.CenterEnd, enabled)
+    Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+        FavoriteStarButton(verse, Modifier.requiredSize(44.dp), alignment = Alignment.CenterEnd)
     }
 }
 
@@ -899,7 +832,7 @@ private fun FannedList(
     width: Dp,
     height: Dp,
     below: Dp,
-    screenOrigin: () -> Offset,
+    onPracticeVerse: (Verse) -> Unit,
     onComplete: (Verse, VerseActionSource) -> Unit,
 ) {
     val verses = c.verses
@@ -965,8 +898,8 @@ private fun FannedList(
                                 verses[i],
                                 width,
                                 height,
-                                isLifted = c.lifted?.index == i,
-                                onLift = { c.liftCard(i, it.translate(-screenOrigin())) },
+                                c,
+                                onPractice = { onPracticeVerse(verses[i]) },
                                 onComplete = onComplete,
                             )
                         } else {
@@ -985,26 +918,19 @@ private fun FannedCard(
     verse: Verse,
     width: Dp,
     height: Dp,
-    isLifted: Boolean,
-    onLift: (Rect) -> Unit,
+    c: PouchController,
+    onPractice: () -> Unit,
     onComplete: (Verse, VerseActionSource) -> Unit,
 ) {
     val learning = LearningStore.shared
     val favorites = FavoritesStore.shared
-    var showsMenu by remember { mutableStateOf(false) }
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, AppMotion.control(), label = "cardPress")
+    var showsMenu by remember(verse.id) { mutableStateOf(false) }
+    var held by remember(verse.id) { mutableStateOf(false) }
     val isFavorite = favorites.isFavorite(verse)
     val isLearnt = learning.isLearnt(verse)
-    val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
-
-    fun lift() {
-        placed[0]?.takeIf { it.isAttached }?.let { onLift(Rect(it.positionInRoot(), it.size.toSize())) }
-    }
 
     fun toggleStar() {
-        Analytics.log(AnalyticsEvent.StarChanged(!favorites.isFavorite(verse), VerseActionSource.menu))
+        Analytics.log(AnalyticsEvent.StarChanged(!favorites.isFavorite(verse), VerseActionSource.card))
         favorites.toggle(verse)
     }
 
@@ -1021,22 +947,15 @@ private fun FannedCard(
     Box(
         Modifier
             .size(width, height)
-            .onPlaced { placed[0] = it }
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                alpha = if (isLifted) 0f else 1f
-            }
             .listCardShadow()
             .clearAndSetSemantics {
-                contentDescription = "${verse.title}, ${verse.book} ${verse.reference}. ${verse.verse}"
-                role = Role.Button
-                onClick("Lifts the card and turns it over") {
-                    lift()
-                    true
-                }
+                contentDescription = if (held) "${verse.book} ${verse.reference}" else "${verse.spokenHeading}. ${verse.verse}"
                 customActions = listOf(
-                    CustomAccessibilityAction(if (isFavorite) "Unstar" else "Star") {
+                    CustomAccessibilityAction("Practice This Verse") {
+                        onPractice()
+                        true
+                    },
+                    CustomAccessibilityAction(if (isFavorite) "Remove from favourites" else "Favourite") {
                         toggleStar()
                         true
                     },
@@ -1046,27 +965,36 @@ private fun FannedCard(
                     },
                 )
             }
-            .combinedClickable(
-                interactionSource = source,
-                indication = null,
-                onClick = ::lift,
-                onLongClick = {
-                    HapticEngine.light()
-                    showsMenu = true
-                },
-            ),
     ) {
-        ListCard(verse, width, onComplete)
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp).pointerInput(verse.id) {
+                detectTapGestures(onLongPress = { showsMenu = true })
+            },
+        )
+        ListCard(verse, width, onComplete, concealed = held)
+        Box(
+            Modifier.matchParentSize().padding(bottom = 44.dp).pointerInput(verse.id) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    val ended = withTimeoutOrNull(200L) {
+                        waitForUpOrCancellation()
+                        true
+                    }
+                    if (ended == true) return@awaitEachGesture
+                    held = true
+                    try {
+                        c.heldVerse()
+                        waitForUpOrCancellation()
+                    } finally {
+                        held = false
+                    }
+                }
+            },
+        )
         if (showsMenu) {
             AppMenu(
                 actions = listOf(
-                    MenuAction(
-                        if (isFavorite) "Unstar" else "Star",
-                        if (isFavorite) R.drawable.ic_star_fill else R.drawable.ic_star,
-                    ) {
-                        HapticEngine.light()
-                        toggleStar()
-                    },
+                    MenuAction("Practice This Verse", R.drawable.ic_play_fill, onClick = onPractice),
                     if (isLearnt) {
                         MenuAction("Mark as Not Learnt", R.drawable.ic_arrow_u_up_left, onClick = ::toggleLearnt)
                     } else {

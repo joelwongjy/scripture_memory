@@ -93,11 +93,6 @@ fun isUnicodeWhiteSpace(codePoint: Int): Boolean = when (codePoint) {
     else -> false
 }
 
-fun isNewlineCharacter(c: Char): Boolean = when (c.code) {
-    in 0x0A..0x0D, 0x85, 0x2028, 0x2029 -> true
-    else -> false
-}
-
 fun Double.roundedAwayFromZero(): Double {
     if (isNaN() || isInfinite() || abs(this) >= 4_503_599_627_370_496.0) return this
     return if (this >= 0) Math.round(this).toDouble() else -Math.round(-this).toDouble()

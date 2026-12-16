@@ -26,7 +26,8 @@ struct SubmitResult {
     let verseDiffs: [DiffWord]
 
     var isAllCorrect: Bool {
-        !titleDiffs.isEmpty && !verseDiffs.isEmpty
+        // Titles are optional. Skipping a real title produces .missing diffs.
+        !verseDiffs.isEmpty
             && titleDiffs.allSatisfy { $0.kind == .correct }
             && verseDiffs.allSatisfy { $0.kind == .correct }
     }

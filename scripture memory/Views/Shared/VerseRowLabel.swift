@@ -92,13 +92,6 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
     static var accessorySpacing: CGFloat { 12 }
 }
 
-extension VerseRowLabel where Leading == EmptyView, Trailing == EmptyView {
-    init(verse: Verse, showsPreview: Bool = false, highlight: String? = nil) {
-        self.init(verse: verse, showsPreview: showsPreview, highlight: highlight,
-                  leading: { EmptyView() }, trailing: { EmptyView() })
-    }
-}
-
 extension VerseRowLabel where Leading == EmptyView {
     init(verse: Verse, showsPreview: Bool = false, highlight: String? = nil,
          @ViewBuilder trailing: () -> Trailing) {

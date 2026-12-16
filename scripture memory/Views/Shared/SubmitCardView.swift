@@ -25,8 +25,7 @@ struct SubmitCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(verse.book) \(verse.reference)")
-                .font(CardFont.font(.reference, size: 18))
+            CardReference(verse: verse, size: 18)
 
             Spacer().frame(height: 10)
 
@@ -71,15 +70,16 @@ struct SubmitCardView: View {
 
     private var inputView: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TextField("Title", text: $titleText)
-                .font(CardFont.font(.title, size: 16))
-                .focused($focusedField, equals: .title)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .onSubmit { focusedField = .verse }
+            if !verse.titleWords.isEmpty {
+                TextField("Title", text: $titleText)
+                    .font(CardFont.font(.title, size: 16))
+                    .focused($focusedField, equals: .title)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .onSubmit { focusedField = .verse }
 
-            Divider().padding(.vertical, 6)
-
+                Divider().padding(.vertical, 6)
+            }
             TextEditor(text: $verseText)
                 .scrollContentBackground(.hidden)
                 .background(.clear)
@@ -107,7 +107,9 @@ struct SubmitCardView: View {
 
     private func diffView(_ result: SubmitResult) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            diffLine(result.titleDiffs, font: CardFont.font(.title, size: 16))
+            if !result.titleDiffs.isEmpty {
+                diffLine(result.titleDiffs, font: CardFont.font(.title, size: 16))
+            }
             diffLine(result.verseDiffs, font: CardFont.font(.body, size: 15))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

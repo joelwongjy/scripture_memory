@@ -108,10 +108,6 @@ enum BibleBooks {
         return byKey[k]
     }
 
-    static func book(usfm: String) -> BibleBook? {
-        all.first { $0.usfm == usfm.uppercased() }
-    }
-
     static func matching(prefix text: String, limit: Int = 4) -> [BibleBook] {
         let k = key(text)
         guard !k.isEmpty else { return [] }

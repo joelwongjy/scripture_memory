@@ -12,7 +12,7 @@ Commands
              the reference lists. Read-only.
     patch    Apply the reconciliation to Resources/verseData*.json: insert
              verses the source has and we don't, fix the known title typo, and
-             pin the two verses whose printed card is KJV.
+             preserve the printed translation exceptions.
     dump     Emit a single canonical catalog JSON (all packs, all versions) on
              stdout — the seed input for the Supabase catalog.
 
@@ -46,11 +46,6 @@ BUNDLES = {
 # no other pack's 2011 text is bundled or published.
 EDITION_PACKS = {"NIV11": {"TMS 60"}}
 
-# The widget extension has its own bundle and can't read the app's resources, so
-# it ships a byte-copy of the NIV84 file. Nothing keeps the two in step, so
-# `patch` re-mirrors it — a drifted widget quietly shows the wrong verse text.
-MIRRORS = {RESOURCES / "verseData.json": REPO / "ScriptureWidget" / "verseData.json"}
-
 # Bundled pack name -> the source pack ids that concatenate into it. TMS 60 is
 # published as five lettered booklets; we ship it as one 60-card pack.
 PACK_MAP = {
@@ -59,11 +54,11 @@ PACK_MAP = {
     "DEP 1: Assurance of Salvation": [51],
     "DEP 2: Quiet Time": [52],
     "DEP 3: The Word": [69],
-    "DEP 4: Prayer": [84],
-    "DEP 5: Fellowship": [103],
-    "DEP 6: Witnessing": [104],
-    "DEP 7: The Lordship of Christ": [105],
-    "DEP 8: World Vision": [106],
+    "DEP 4: Prayer": [101],
+    "DEP 5: Fellowship": [102],
+    "DEP 6: Witnessing": [103],
+    "DEP 7: The Lordship of Christ": [104],
+    "DEP 8: World Vision": [105],
     "TMS 180 · Getting to Know God": [56],
     "TMS 180 · Growing in Love": [59],
     "TMS 180 · Growing in Faith": [60],
@@ -80,7 +75,25 @@ INSERT_ID_BASE = 20001
 KJV_PINNED = [
     ("DEP 4: Prayer", "1 Thessalonians", "5:17"),
     ("DEP 2: Quiet Time", "Psalm", "27:8"),
+    ("DEP 6: Witnessing", "1 Corinthians", "15:3-4"),
+    ("DEP 7: The Lordship of Christ", "2 Timothy", "2:22"),
 ]
+
+# The website's NASB is the 2020 edition. NASB95 is transcribed from the
+# printed-pack spreadsheet and must not be replaced with the site's wording.
+NASB95_PINNED = [
+    ("DEP 6: Witnessing", "Colossians", "2:8"),
+    ("DEP 6: Witnessing", "John", "3:16"),
+]
+
+# The site stores whole verses even where only a portion is printed.
+PRINTED_EXCERPTS = {
+    ("DEP 4: Prayer", "Nehemiah", "1:8-9"): "1:8a,9",
+    ("DEP 7: The Lordship of Christ", "2 Chronicles", "16:9"): "16:9a",
+    ("DEP 7: The Lordship of Christ", "1 Samuel", "2:30"): "2:30b",
+    ("DEP 7: The Lordship of Christ", "Hebrews", "11:36-38"): "11:36-38a",
+    ("DEP 8: World Vision", "2 Chronicles", "16:9"): "16:9a",
+}
 
 # Cover colours, read off photographs of the printed packs.
 #
@@ -127,6 +140,7 @@ PACK_COLORS = {
 
 # Straight text corrections in bundled titles/verses, applied to both editions.
 TEXT_FIXES = [
+    ("Standing forever never changing", "Standing forever and never changing"),
     ("Moses - personal fellowship wtih the Lord",
      "Moses - personal fellowship with the Lord"),
 ]
@@ -197,7 +211,7 @@ def flatten(pack: dict) -> list[dict]:
                 "title": normalize_text(title),
                 "book": item["book"].strip(),
                 "reference": f"{item['chapter']}:{item['verses']}".strip(),
-                "verse": normalize_text(item["text"]),
+                "verse": normalize_text(item.get("text") or ""),
             })
     return out
 
@@ -205,7 +219,15 @@ def flatten(pack: dict) -> list[dict]:
 def source_pack(name: str, version: str) -> list[dict]:
     verses: list[dict] = []
     for pack_id in PACK_MAP[name]:
-        verses += flatten(fetch_pack(pack_id, version))
+        source = fetch_pack(pack_id, version)
+        if name.startswith("DEP ") and not source["name"].startswith("DEP 242 Pack " + name.split(":")[0][4:] + " -"):
+            raise ValueError(f"Unexpected source for {name}: {source['name']}")
+        for verse in flatten(source):
+            excerpt = PRINTED_EXCERPTS.get((name, verse["book"], verse["reference"]))
+            if excerpt:
+                verse["reference"] = excerpt
+                verse["verse"] = ""
+            verses.append(verse)
     return verses
 
 
@@ -334,12 +356,23 @@ def cmd_audit(_args) -> int:
         by_name = {p["name"]: p for p in bundle}
         print(f"\n===== {path.name} ({version}) =====")
         for name in PACK_MAP:
+            if version in EDITION_PACKS and name not in EDITION_PACKS[version]:
+                continue
             if name not in by_name:
                 print(f"  !! bundle is missing pack {name!r}")
                 problems += 1
                 continue
             local = by_name[name]["verses"]
             remote = source_pack(name, version)
+            for verse in local:
+                slot = (name, verse["book"], verse["reference"])
+                expected = "KJV" if slot in KJV_PINNED else "NASB95" if slot in NASB95_PINNED else None
+                if verse.get("version") != expected or not verse["verse"].strip():
+                    print(f"  !! check translation or text for {name}: {ref_key(verse)}")
+                    problems += 1
+                if any(wrong in verse["title"] for wrong, _ in TEXT_FIXES):
+                    print(f"  !! check title for {name}: {ref_key(verse)}")
+                    problems += 1
             lk = [ref_key(v) for v in local]
             rk = [ref_key(v) for v in remote]
             if lk == rk:
@@ -358,7 +391,9 @@ def cmd_audit(_args) -> int:
 # --------------------------------------------------------------------------- #
 
 def cmd_patch(args) -> int:
-    next_id = INSERT_ID_BASE
+    next_id = max(INSERT_ID_BASE, 1 + max(
+        v["id"] for path in BUNDLES.values() for p in json.loads(path.read_text()) for v in p["verses"]
+    ))
     # Both editions must give the same verse the same id — they are two
     # translations of one card, and ids are how a saved quiz finds it back.
     assigned: dict[tuple[str, str], int] = {}
@@ -371,9 +406,10 @@ def cmd_patch(args) -> int:
             if pack["name"] not in PACK_MAP:
                 continue
             remote = source_pack(pack["name"], version)
-            by_key = {ref_key(v): v for v in remote}
 
             for index, verse in missing_from_bundle(pack["verses"], remote):
+                if not verse["verse"] or (pack["name"], verse["book"], verse["reference"]) in NASB95_PINNED:
+                    raise ValueError(f"Missing printed text for {pack['name']}: {ref_key(verse)}")
                 slot = (pack["name"], ref_key(verse))
                 if slot not in assigned:
                     assigned[slot] = next_id
@@ -403,13 +439,13 @@ def cmd_patch(args) -> int:
                     continue
                 key = ref_key({"book": book, "reference": reference})
                 kjv = {ref_key(v): v for v in source_pack(pack["name"], "KJV")}.get(key)
-                if kjv is None:
+                if not kjv or not kjv["verse"]:
                     print(f"  !! no KJV text for {key} in {pin_pack}", file=sys.stderr)
                     continue
                 for verse in pack["verses"]:
                     if ref_key(verse) != key:
                         continue
-                    if verse.get("verse") != kjv["verse"] or verse.get("version") != "KJV":
+                    if verse.get("version") != "KJV":
                         verse["verse"] = kjv["verse"]
                         verse["version"] = "KJV"
                         changes.append(f"~ {pack['name']}: {key} pinned to KJV")
@@ -454,11 +490,6 @@ def cmd_patch(args) -> int:
         if changes and not args.dry_run:
             path.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n")
 
-    if not args.dry_run:
-        for source, mirror in MIRRORS.items():
-            if not mirror.exists() or mirror.read_bytes() != source.read_bytes():
-                mirror.write_bytes(source.read_bytes())
-                print(f"mirrored {source.name} -> {mirror.relative_to(REPO)}")
     return 0
 
 

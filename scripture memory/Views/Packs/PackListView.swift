@@ -13,6 +13,7 @@ struct PackListView: View {
     @State private var showOrganizer: Bool              = false
     @State private var tileFrames                       = TileFrames()
     @State private var editing:       EditedPack?       = nil
+    @State private var addingVerse = false
     @State private var importing:     Bool              = false
     @State private var createdPackID: String?           = nil
 
@@ -101,6 +102,11 @@ struct PackListView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
+                        addingVerse = true
+                    } label: {
+                        Label("Add Verse", systemImage: "plus")
+                    }
+                    Button {
                         editing = EditedPack(packID: nil)
                     } label: {
                         Label("New Pack", systemImage: "rectangle.stack.badge.plus")
@@ -113,11 +119,14 @@ struct PackListView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("Add Pack")
+                .accessibilityLabel("Add Pack or Verse")
             }
         }
         .sheet(item: $editing, onDismiss: revealNewPack) { item in
             PackEditorView(packID: item.packID, addsVerseOnOpen: item.addsVerse)
+        }
+        .sheet(isPresented: $addingVerse, onDismiss: revealNewPack) {
+            VerseEditorView()
         }
         .sheet(isPresented: $importing, onDismiss: revealNewPack) {
             AnkiImportView()

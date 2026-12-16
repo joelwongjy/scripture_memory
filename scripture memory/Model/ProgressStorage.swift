@@ -27,7 +27,7 @@ final class ProgressStorage {
     /// `userInfo[ProgressStorage.changedKeysUserInfoKey]` holds the `[String]`
     /// of affected keys when iCloud supplied them; absent means "assume all".
     static let didChangeExternally = Notification.Name("scripture.progressStorage.didChangeExternally")
-    static let changedKeysUserInfoKey = "keys"
+    nonisolated static let changedKeysUserInfoKey = "keys"
 
     private let cloud: NSUbiquitousKeyValueStore
     private let local: UserDefaults

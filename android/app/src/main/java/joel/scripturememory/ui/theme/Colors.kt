@@ -83,6 +83,5 @@ object PouchInk {
     fun body(dark: Boolean) = pick(dark, 0xFF242424.toInt(), 0xFFE6E6E0.toInt())
     fun caption(dark: Boolean) = pick(dark, 0xFF4D4D4D.toInt(), 0xFF9E9E99.toInt())
     fun green(dark: Boolean) = pick(dark, 0xFF1F8C5E.toInt(), 0xFF5CC78F.toInt())
-    fun mint(dark: Boolean) = pick(dark, 0xFFCCE8DB.toInt(), 0xFF294D3D.toInt())
     fun edgeLine(dark: Boolean) = if (dark) Color(0x1AFFFFFF) else Color(0x1A000000)
 }

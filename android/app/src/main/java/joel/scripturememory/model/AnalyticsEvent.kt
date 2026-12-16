@@ -6,7 +6,7 @@ sealed class AnalyticsEvent {
     data class OpenedFromWidget(val destination: WidgetDestination) : AnalyticsEvent()
 
     data class PackOpened(val pack: String, val from: PackSource) : AnalyticsEvent()
-    data class PackClosed(val how: PackCloseMethod, val seconds: Double, val flips: Int) : AnalyticsEvent()
+    data class PackClosed(val how: PackCloseMethod, val seconds: Double, val holds: Int) : AnalyticsEvent()
     data class LearntChanged(val learnt: Boolean, val from: VerseActionSource) : AnalyticsEvent()
     data class StarChanged(val starred: Boolean, val from: VerseActionSource) : AnalyticsEvent()
     data object PacksReordered : AnalyticsEvent()
@@ -66,7 +66,7 @@ sealed class AnalyticsEvent {
                 mapOf(
                     "how" to how.rawValue,
                     "timeOpen" to AnalyticsRange.duration(seconds),
-                    "flips" to AnalyticsRange.count(flips),
+                    "holds" to AnalyticsRange.count(holds),
                 )
             is LearntChanged -> mapOf("learnt" to learnt.toString(), "from" to from.rawValue)
             is StarChanged -> mapOf("starred" to starred.toString(), "from" to from.rawValue)
@@ -149,7 +149,7 @@ enum class VerseActionSource {
 }
 
 enum class PracticeEntry {
-    titleButton, sideButton;
+    titleButton, sideButton, cardMenu;
 
     val rawValue: String get() = name
 }
@@ -210,7 +210,7 @@ data class StudySessionSummary(
     val easy: Int = 0,
     val peeks: Int = 0,
     val undos: Int = 0,
-    val mistakes: Int = 0,
+    val mistakes: Int? = null,
     val usedVoice: Boolean = false,
     val misses: Int? = null,
 ) {
@@ -232,8 +232,10 @@ data class StudySessionSummary(
                     put("undos", AnalyticsRange.count(undos))
                 }
                 StudySessionKind.quiz, StudySessionKind.practice -> {
-                    put("mistakes", AnalyticsRange.count(mistakes))
-                    put("allCorrect", (finished && mistakes == 0).toString())
+                    if (mistakes != null) {
+                        put("mistakes", AnalyticsRange.count(mistakes))
+                        put("allCorrect", (finished && mistakes == 0).toString())
+                    }
                 }
             }
         }

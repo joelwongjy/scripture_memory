@@ -17,7 +17,7 @@ data class SubmitResult(
     val verseDiffs: List<DiffWord>,
 ) {
     val isAllCorrect: Boolean
-        get() = titleDiffs.isNotEmpty() && verseDiffs.isNotEmpty() &&
+        get() = verseDiffs.isNotEmpty() &&
             titleDiffs.all { it.kind == DiffWord.Kind.correct } &&
             verseDiffs.all { it.kind == DiffWord.Kind.correct }
 }

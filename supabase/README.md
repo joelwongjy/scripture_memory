@@ -37,6 +37,14 @@ app behaves exactly as it did before and never makes a request.
    python3 Scripts/seed_supabase.py
    ```
 
+## Catalog versions in tester builds
+
+The app and widget include every edit through version 45 plus the printed DEP
+title and translation corrections. They ignore downloads and old caches through
+45. Include those corrections in the next publication. After a database restore,
+publish with a version above 45. The app checks at launch and at most once every
+five minutes on resume. A new catalog takes effect on the next cold start.
+
 ## Editing a verse
 
 Supabase's **Table Editor** is the admin UI — no separate tool to build or host.

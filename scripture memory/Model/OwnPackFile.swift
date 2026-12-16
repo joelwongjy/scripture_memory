@@ -36,8 +36,8 @@ final class OwnPackFile {
 
     static let shared = OwnPackFile()
     static let didChange = Notification.Name("scripture.ownPackFile.didChange")
-    static let containerIdentifier = "iCloud.joel.scripture-memory"
-    private static let filename = "ownPacks.json"
+    nonisolated static let containerIdentifier = "iCloud.joel.scripture-memory"
+    nonisolated private static let filename = "ownPacks.json"
     private static let syncedKey = "ownPackFile.hasSynced.v1"
 
     private(set) var document: OwnPackDocument?
@@ -56,10 +56,6 @@ final class OwnPackFile {
                 .appendingPathComponent(Self.filename)
             Task { @MainActor in self.connect(url) }
         }
-    }
-
-    var ownKeys: Set<String> {
-        Set((document?.packs ?? []).flatMap { $0.verses.map(\.id) })
     }
 
     func adopt(_ legacy: OwnPackDocument) {

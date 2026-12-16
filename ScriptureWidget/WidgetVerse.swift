@@ -52,10 +52,12 @@ enum VerseLibrary {
     /// older app build is rejected rather than half-read.
     private struct SharedCatalog: Decodable {
         let schema: Int
+        let catalogVersion: Int
         let editions: [String: [WidgetPack]]
     }
 
     private static let currentSchema = 4
+    private static let bundledThrough = 45
 
     static let allVerses: [WidgetVerse] = shared() ?? bundled()
 
@@ -65,33 +67,33 @@ enum VerseLibrary {
                 .appendingPathComponent("verseCatalog.json"),
               let data = try? Data(contentsOf: url),
               let doc  = try? JSONDecoder().decode(SharedCatalog.self, from: data),
-              doc.schema == currentSchema
+              doc.schema == currentSchema, doc.catalogVersion > bundledThrough
         else { return nil }
 
-        // The edition the app is showing; fall back to NIV84, then to whatever
-        // the file happens to contain.
-        let preferred = UserDefaults(suiteName: SharedStore.appGroup)?
-            .string(forKey: SharedStore.editionKey)
-        var packs = doc.editions["NIV84"] ?? doc.editions.values.first
-        if preferred == "NIV11", let niv11 = doc.editions["NIV11"] {
-            packs = packs?.map { pack in
-                guard niv11PackNames.contains(pack.name) else { return pack }
-                return niv11.first { $0.name == pack.name } ?? pack
-            }
-        }
-        guard let packs, !packs.isEmpty else { return nil }
-        return flatten(packs)
+        guard let packs = doc.editions["NIV84"] ?? doc.editions.values.first, !packs.isEmpty else { return nil }
+        return flatten(selectedEdition(packs, niv11: doc.editions["NIV11"]))
     }
 
     /// Mirrors `BibleVersion.niv11PackNames` on the app side (separate target).
     private static let niv11PackNames: Set<String> = ["TMS 60"]
 
+    private static func selectedEdition(_ base: [WidgetPack], niv11: @autoclosure () -> [WidgetPack]?) -> [WidgetPack] {
+        guard UserDefaults(suiteName: SharedStore.appGroup)?.string(forKey: SharedStore.editionKey) == "NIV11",
+              let newer = niv11() else { return base }
+        return base.map { pack in
+            guard niv11PackNames.contains(pack.name) else { return pack }
+            return newer.first { $0.name == pack.name } ?? pack
+        }
+    }
+
     private static func bundled() -> [WidgetVerse] {
-        guard let url   = Bundle.main.url(forResource: "verseData", withExtension: "json"),
-              let data  = try? Data(contentsOf: url),
-              let packs = try? JSONDecoder().decode([WidgetPack].self, from: data)
-        else { return [] }
-        return flatten(packs)
+        func read(_ name: String) -> [WidgetPack]? {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+                  let data = try? Data(contentsOf: url) else { return nil }
+            return try? JSONDecoder().decode([WidgetPack].self, from: data)
+        }
+        guard let base = read("verseData") else { return [] }
+        return flatten(selectedEdition(base, niv11: read("verseDataNIV11")))
     }
 
     private static func flatten(_ packs: [WidgetPack]) -> [WidgetVerse] {

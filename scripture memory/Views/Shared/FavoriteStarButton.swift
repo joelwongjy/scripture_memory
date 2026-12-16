@@ -39,6 +39,6 @@ struct FavoriteStarButton: View {
                 .minimumTapTarget(visibleSize: 30)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isFavorite ? "Remove from favourites" : "Add to favourites")
+        .accessibilityLabel(isFavorite ? "Remove from favourites" : "Favourite")
     }
 }

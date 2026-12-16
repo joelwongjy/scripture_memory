@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -174,7 +173,7 @@ internal fun VerseSelectRow(
                 modifier = Modifier
                     .weight(1f)
                     .semantics(mergeDescendants = true) {
-                        contentDescription = "${verse.title}, ${verse.book} ${verse.reference}"
+                        contentDescription = verse.spokenHeading
                         stateDescription = if (isSelected) "Selected" else "Not selected"
                         selected = isSelected
                     }
@@ -186,7 +185,7 @@ internal fun VerseSelectRow(
                 Modifier
                     .padding(end = 8.dp)
                     .size(width = 44.dp, height = 44.dp)
-                    .semantics { contentDescription = "Select all verses up to ${verse.title}" }
+                    .semantics { contentDescription = "Select all verses up to ${verse.spokenHeading}" }
                     .dimOnPress(onClick = onSelectUpTo),
                 contentAlignment = Alignment.Center,
             ) {

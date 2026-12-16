@@ -97,12 +97,12 @@ struct HalfSheetShape: Shape {
     func path(in r: CGRect) -> Path {
         let corner = m.corner
         return Path { p in
-            p.addLines(sidePoints(m, x: r.maxX, inward: -1, inset: 0, to: r.maxY - corner))
+            p.addLines(sidePoints(x: r.maxX, inward: -1, inset: 0, to: r.maxY - corner))
             p.addQuadCurve(to: CGPoint(x: r.maxX - corner, y: r.maxY), control: CGPoint(x: r.maxX, y: r.maxY))
             p.addLine(to: CGPoint(x: r.minX + corner, y: r.maxY))
             p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - corner), control: CGPoint(x: r.minX, y: r.maxY))
             // addLine, not addLines: addLines would start a new subpath here.
-            for pt in sidePoints(m, x: r.minX, inward: 1, inset: 0, to: r.maxY - corner).reversed() { p.addLine(to: pt) }
+            for pt in sidePoints(x: r.minX, inward: 1, inset: 0, to: r.maxY - corner).reversed() { p.addLine(to: pt) }
             p.closeSubpath()
         }
     }
@@ -110,7 +110,7 @@ struct HalfSheetShape: Shape {
 
 /// One side edge from the fold down to `bottom`: straight, like the sleeve's
 /// crimped side seam. `inward` is +1 for the left side, -1 for the right.
-func sidePoints(_ m: PouchMetrics, x: CGFloat, inward: CGFloat, inset: CGFloat, to bottom: CGFloat) -> [CGPoint] {
+private func sidePoints(x: CGFloat, inward: CGFloat, inset: CGFloat, to bottom: CGFloat) -> [CGPoint] {
     [CGPoint(x: x + inward * inset, y: 0), CGPoint(x: x + inward * inset, y: bottom)]
 }
 
@@ -123,11 +123,11 @@ struct RimShape: Shape {
         let c = max(0, m.corner - inset)
         let bottom = rect.maxY - inset
         return Path { p in
-            p.addLines(sidePoints(m, x: rect.minX, inward: 1, inset: inset, to: bottom - c))
+            p.addLines(sidePoints(x: rect.minX, inward: 1, inset: inset, to: bottom - c))
             p.addQuadCurve(to: CGPoint(x: rect.minX + inset + c, y: bottom), control: CGPoint(x: rect.minX + inset, y: bottom))
             p.addLine(to: CGPoint(x: rect.maxX - inset - c, y: bottom))
             p.addQuadCurve(to: CGPoint(x: rect.maxX - inset, y: bottom - c), control: CGPoint(x: rect.maxX - inset, y: bottom))
-            for pt in sidePoints(m, x: rect.maxX, inward: -1, inset: inset, to: bottom - c).reversed() { p.addLine(to: pt) }
+            for pt in sidePoints(x: rect.maxX, inward: -1, inset: inset, to: bottom - c).reversed() { p.addLine(to: pt) }
         }
     }
 }
@@ -145,7 +145,7 @@ struct SideCrimp: View {
                 let inset = m.rim * CGFloat(k) / CGFloat(ridges + 1)
                 for (x, inward) in [(CGFloat(0), CGFloat(1)), (size.width, CGFloat(-1))] {
                     var line = Path()
-                    line.addLines(sidePoints(m, x: x, inward: inward, inset: inset, to: bottom))
+                    line.addLines(sidePoints(x: x, inward: inward, inset: inset, to: bottom))
                     ctx.stroke(line.offsetBy(dx: inward * 0.5, dy: 0), with: .color(style.edgeShade), lineWidth: 0.5)
                     ctx.stroke(line, with: .color(style.edgeLight.opacity(0.75)), lineWidth: 0.6)
                 }

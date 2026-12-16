@@ -7,7 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
-import android.text.Layout
+import android.graphics.text.LineBreaker
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
@@ -73,7 +73,7 @@ internal fun textLayout(
         .setLineSpacing(lineSpacing, 1f)
         .setMaxLines(maxLines)
         .setEllipsize(TextUtils.TruncateAt.END)
-        .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+        .setBreakStrategy(LineBreaker.BREAK_STRATEGY_HIGH_QUALITY)
         .build()
 
 internal fun oneLine(text: String, paint: TextPaint, width: Float, minimumScale: Float): TextPaint {

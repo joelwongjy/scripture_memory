@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,11 +60,18 @@ import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.StudyMode
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.Background
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import joel.scripturememory.system.NotificationManager
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
+import joel.scripturememory.ui.components.AppMenu
+import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.AppSheet
 import joel.scripturememory.ui.components.GroupedSection
 import joel.scripturememory.ui.components.Icon
@@ -131,11 +139,67 @@ fun SettingsScreen() {
     val reminderMinute = defaults.getInt(NotificationManager.Keys.minute) ?: NotificationManager.defaultMinute
 
     var showResetAlert by rememberSaveable { mutableStateOf(false) }
+    val exportScope = rememberCoroutineScope()
+    var exporting by remember { mutableStateOf(false) }
+    var showsExportMenu by remember { mutableStateOf(false) }
+    var pendingExport by rememberSaveable { mutableStateOf<String?>(null) }
+    var exportFailed by rememberSaveable { mutableStateOf(false) }
     var nothingToExport by rememberSaveable { mutableStateOf(false) }
     var showNotificationsDenied by rememberSaveable { mutableStateOf(false) }
     var showLearningSetup by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var showsCardsPicker by rememberSaveable { mutableStateOf(false) }
+
+    fun exportWork(work: suspend () -> Unit) {
+        if (exporting) return
+        exporting = true
+        exportScope.launch {
+            try {
+                work()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                exportFailed = true
+            } finally {
+                exporting = false
+            }
+        }
+    }
+
+    val saveDeck = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val path = pendingExport
+        pendingExport = null
+        if (uri != null && path != null) {
+            exportWork {
+                withContext(Dispatchers.IO) {
+                    val output = checkNotNull(context.contentResolver.openOutputStream(uri, "wt"))
+                    output.use { out -> File(path).inputStream().use { it.copyTo(out) } }
+                }
+            }
+        }
+    }
+
+    fun exportDeck(share: Boolean) {
+        val decks = AnkiExporter.decks(bibleVersion)
+        if (decks.isEmpty()) {
+            nothingToExport = true
+            return
+        }
+        exportWork {
+            val file = withContext(Dispatchers.IO) { AnkiExporter.exportFile(decks, context.cacheDir) }
+            if (share) {
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("application/octet-stream")
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.startActivity(Intent.createChooser(send, null))
+            } else {
+                pendingExport = file.path
+                saveDeck.launch(AnkiExporter.filename)
+            }
+        }
+    }
 
     fun setReminderEnabled(on: Boolean) {
         defaults.putBool(NotificationManager.Keys.enabled, on)
@@ -172,7 +236,7 @@ fun SettingsScreen() {
     LargeTitleColumn("Settings") {
         GroupedSection(
             title = "Study",
-            footer = if (hardMode) {
+            footer = if (studyMode.usesWordBlanks && hardMode) {
                 "${studyMode.instructions} Hard Mode hides the word blanks."
             } else {
                 studyMode.instructions
@@ -189,17 +253,20 @@ fun SettingsScreen() {
                     onClick = {
                         if (mode != studyMode) {
                             defaults.putString(StudyMode.storageKey, mode.rawValue)
+                            if (mode == StudyMode.flashcards) defaults.putBool(StudyMode.flashcardsNoticeKey, true)
                             logSetting("studyMode", mode.rawValue)
                         }
                     },
                     trailing = { SelectionMark(mode == studyMode) },
                 )
             }
-            RowDivider()
-            ToggleRow("Hard Mode", hardMode, onCheckedChange = {
-                defaults.putBool(hardModeKey, it)
-                logSetting("hardMode", it.toString())
-            })
+            if (studyMode.usesWordBlanks) {
+                RowDivider()
+                ToggleRow("Hard Mode", hardMode, onCheckedChange = {
+                    defaults.putBool(hardModeKey, it)
+                    logSetting("hardMode", it.toString())
+                })
+            }
         }
 
         GroupedSection(title = "Learning", footer = "Verses before this one count as learnt.") {
@@ -326,26 +393,26 @@ fun SettingsScreen() {
 
         GroupedSection(
             title = "Your Data",
-            footer = "Saves your packs and review history as an Anki deck.",
+            footer = "Export your personal packs, started packs and review schedules as an Anki deck.",
         ) {
-            ListRow(
-                "Export to Anki",
-                leading = { RowIcon(R.drawable.ic_export) },
-                titleColor = AppTheme.colors.accent,
-                onClick = {
-                    val file = runCatching { AnkiExporter.exportFile(bibleVersion, context.cacheDir) }.getOrNull()
-                    if (file == null) {
-                        nothingToExport = true
-                    } else {
-                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-                        val send = Intent(Intent.ACTION_SEND)
-                            .setType("application/octet-stream")
-                            .putExtra(Intent.EXTRA_STREAM, uri)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        context.startActivity(Intent.createChooser(send, null))
-                    }
-                },
-            )
+            Box {
+                ListRow(
+                    if (exporting) "Preparing Deck…" else "Export to Anki",
+                    leading = { RowIcon(R.drawable.ic_export) },
+                    titleColor = AppTheme.colors.accent,
+                    enabled = !exporting,
+                    onClick = { showsExportMenu = true },
+                )
+                if (showsExportMenu) {
+                    AppMenu(
+                        actions = listOf(
+                            MenuAction("Save File", R.drawable.ic_download) { exportDeck(share = false) },
+                            MenuAction("Share", R.drawable.ic_export) { exportDeck(share = true) },
+                        ),
+                        onDismiss = { showsExportMenu = false },
+                    )
+                }
+            }
             RowDivider()
             ListRow(
                 "Reset Review Progress",
@@ -439,6 +506,15 @@ fun SettingsScreen() {
                 }),
             ),
             onDismiss = { showNotificationsDenied = false },
+        )
+    }
+
+    if (exportFailed) {
+        AppAlert(
+            title = "Couldn’t Export Deck",
+            message = "Check that you have enough free space and try again.",
+            actions = listOf(AlertAction("OK", isCancel = true)),
+            onDismiss = { exportFailed = false },
         )
     }
 

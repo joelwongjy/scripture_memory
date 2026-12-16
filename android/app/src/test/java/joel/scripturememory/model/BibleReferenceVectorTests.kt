@@ -104,8 +104,8 @@ class BibleReferenceVectorTests {
                 listOf("What is grace?", "Undeserved favour"), emptyList(), emptyList(),
             ),
         )
-        val key = AnkiVerseImport.referenceKey("John", "3:16")
-        val plan = AnkiVerseImport.plan(AnkiImport(notes), bundledKeys = mapOf(key to "uid-john"))
+        val card = AnkiVerseImport.BundledCard("uid-john", "TMS 60", "John", "3:16", "NIV", notes[0].fields[1], "")
+        val plan = AnkiVerseImport.plan(AnkiImport(notes), bundled = listOf(card))
         assertEquals(listOf("uid-john"), plan.matches.map { it.cardUid })
         assertEquals(listOf("OYO"), plan.decks.map { it.name })
         assertEquals(listOf("Micah 6:8"), plan.decks.firstOrNull()?.verses?.map { it.reference.display })

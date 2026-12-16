@@ -71,12 +71,13 @@ enum VerseSearch {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !q.isEmpty else { return [] }
 
+        let reference = BibleReference.parse(q)?.display.lowercased() ?? q
         let entries = index(for: packs)
         var primary:   [VerseSearchResult] = []
         var secondary: [VerseSearchResult] = []
 
         for entry in entries {
-            let onReference = entry.reference.contains(q) || entry.title.contains(q)
+            let onReference = entry.reference.contains(reference) || entry.title.contains(q)
             if onReference {
                 var match = result(entry, in: packs)
                 match.matchedOnReference = true

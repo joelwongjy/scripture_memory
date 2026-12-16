@@ -151,6 +151,14 @@ class CatalogueBehaviourTests {
     }
 
     @Test
+    fun searchExpandsBookAbbreviations() {
+        val full = VerseSearch.results("Colossians 2:8", packsNIV84)
+        assertTrue(full.isNotEmpty())
+        assertEquals(full, VerseSearch.results("  Col 2:8 ", packsNIV84))
+        assertTrue(full.first().matchedOnReference)
+    }
+
+    @Test
     fun searchRanksReferenceHitsAboveBodyHits() {
         val packs = listOf(
             Pack(

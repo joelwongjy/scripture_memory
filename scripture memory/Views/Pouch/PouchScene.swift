@@ -23,7 +23,6 @@ struct PouchScene<CardFace: View, Cover: View>: View, Animatable {
     let m: PouchMetrics
     let style: PlasticStyle
     let slots: PouchSlots
-    let tilt: CGFloat
     let face: (PouchSlots.Card) -> CardFace
     let cover: () -> Cover
 
@@ -36,7 +35,7 @@ struct PouchScene<CardFace: View, Cover: View>: View, Animatable {
         let lidAngle = (1 - openness) * 180           // 0 flat, 180 shut
         let lidShowsOutside = lidAngle > 90
         let bottomFade: CGFloat = max(0, (180 - lidAngle) / 60 - 0.5)
-        let shine = min(1, max(0, 0.35 + tilt * 0.5 + (1 - openness) * 0.3))
+        let shine = min(1, max(0, 0.35 + (1 - openness) * 0.3))
 
         ZStack(alignment: .top) {
             // Bottom half.

@@ -87,7 +87,10 @@ class DiffEngineTests {
         assertTrue(SubmitResult(ok, ok).isAllCorrect)
         assertFalse(SubmitResult(ok, bad).isAllCorrect)
         assertFalse(SubmitResult(bad, ok).isAllCorrect)
-        assertFalse(SubmitResult(emptyList(), ok).isAllCorrect)
+        assertTrue(SubmitResult(emptyList(), ok).isAllCorrect)
+        val unanswered = DiffEngine.buildDiffs(emptyList(), listOf("Title"))
+        assertFalse(SubmitResult(unanswered, ok).isAllCorrect)
+        assertFalse(SubmitResult(emptyList(), emptyList()).isAllCorrect)
         assertFalse(SubmitResult(ok, emptyList()).isAllCorrect)
     }
 

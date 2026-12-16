@@ -30,16 +30,32 @@ class UserPackStore(private val storage: ProgressStorage) {
     private val reservedNames: Set<String>
         get() = (packsNIV84.map { it.name } + packsNIV11.map { it.name } + FavoritesStore.packName).toSet()
 
-    fun availableName(proposed: String, excluding: String? = null): String {
-        val base = proposed.trimmingWhitespacesAndNewlines()
-        val root = base.ifEmpty { UserPack.defaultName }
+    fun availableName(proposed: String, excluding: String? = null): String =
+        availableNames(listOf(proposed), excluding).single()
+
+    fun availableNames(proposed: List<String>, excluding: String? = null): List<String> {
         val taken = (reservedNames + userPacks.filter { it.id != excluding }.map { it.name })
-            .map { it.lowercase() }
-            .toSet()
-        if (root.lowercase() !in taken) return root
-        var n = 2
-        while ("$root $n".lowercase() in taken) n += 1
-        return "$root $n"
+            .mapTo(mutableSetOf()) { it.lowercase() }
+        return proposed.map { name ->
+            val root = name.trimmingWhitespacesAndNewlines().ifEmpty { UserPack.defaultName }
+            var result = root
+            var n = 2
+            while (!taken.add(result.lowercase())) {
+                result = "$root $n"
+                n += 1
+            }
+            result
+        }
+    }
+
+    fun createImportedPacks(decks: List<Pair<String, List<UserVerse>>>) {
+        if (decks.isEmpty()) return
+        val names = availableNames(decks.map { it.first })
+        val packs = decks.mapIndexed { index, (_, verses) ->
+            val color = UserPack.colors[(userPacks.size + index) % UserPack.colors.size]
+            UserPack(UserVerse.newID(), names[index], color, verses)
+        }
+        commit(userPacks + packs)
     }
 
     fun createPack(name: String, color: String, verses: List<UserVerse> = emptyList()): UserPack {
@@ -53,6 +69,7 @@ class UserPackStore(private val storage: ProgressStorage) {
         if (i < 0) return
         val oldName = userPacks[i].name
         val newName = availableName(name, excluding = id)
+        if (oldName == newName && userPacks[i].color == color) return
         commit(userPacks.toMutableList().also { it[i] = it[i].copy(name = newName, color = color) })
         if (oldName != newName) {
             PackPreferencesStore.shared.renamePack(oldName, newName)

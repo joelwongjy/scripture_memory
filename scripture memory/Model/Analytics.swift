@@ -24,11 +24,13 @@ enum Analytics {
     }()
 
     private static var started = false
+    private static let publicPacks = Set(packsNIV84.map(\.name) + [FavoritesStore.packName])
 
     static let shareUsageDefault = true
 
     static var isEnabled: Bool {
-        UserDefaults.standard.object(forKey: shareUsageKey) as? Bool ?? shareUsageDefault
+        let defaults = UserDefaults.standard
+        return defaults.object(forKey: shareUsageKey) == nil ? shareUsageDefault : defaults.bool(forKey: shareUsageKey)
     }
 
     static func start() {
@@ -49,13 +51,23 @@ enum Analytics {
 
     static func log(_ event: AnalyticsEvent) {
         guard started else { return }
-        let own = Set(UserPackStore.packs.map(\.name))
-        let safe = event.redactingPacks { own.contains($0) }
+        let safe = event.redactingPacks { !publicPacks.contains($0) }
         sinks.forEach { $0.send(safe) }
     }
 }
 
-struct TelemetryDeckSink: AnalyticsSink {
+final class TelemetryDeckSink: AnalyticsSink {
+    private var pending: Task<Void, Never>?
+
+    // Keep consent changes, initialization and navigation events in order.
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
+        let previous = pending
+        pending = Task {
+            await previous?.value
+            await work()
+        }
+    }
+
     private var isSimulator: Bool {
         #if targetEnvironment(simulator)
         return true
@@ -67,20 +79,40 @@ struct TelemetryDeckSink: AnalyticsSink {
     func start() {
         let config = TelemetryDeck.Config(appID: "0215C34A-0573-47A2-861A-A405B0F98961",
                                           namespace: "com.joelwong")
-        if AnalyticsBuild.isTest(isSimulator: isSimulator,
-                                 receiptName: Bundle.main.appStoreReceiptURL?.lastPathComponent) {
-            config.testMode = true
+        let testMode = AnalyticsBuild.isTest(isSimulator: isSimulator,
+                                             receiptName: Bundle.main.appStoreReceiptURL?.lastPathComponent)
+        enqueue {
+            guard Analytics.isEnabled else { return }
+            let cache = DefaultEventCache(cacheLimit: 256)
+            let transmitter = DefaultEventTransmitter(configuration: config, cache: cache,
+                                                       logger: DefaultLogger(), transmitInterval: 30)
+            await TelemetryDeck.setAnalyticsDisabled(false)
+            do {
+                try await TelemetryDeck.initialize(
+                    configuration: config,
+                    processors: TelemetryDeck.defaultProcessors(testMode: testMode ? true : nil),
+                    cache: cache, transmitter: transmitter)
+            } catch {
+                Logger(subsystem: "joel.scripture-memory", category: "analytics").error("Could not initialize usage reporting")
+            }
         }
-        TelemetryDeck.initialize(config: config)
     }
 
-    func stop() { TelemetryDeck.terminate() }
+    func stop() {
+        enqueue {
+            await TelemetryDeck.setAnalyticsDisabled(true)
+            await TelemetryDeck.terminate()
+        }
+    }
 
     func send(_ event: AnalyticsEvent) {
-        if case .screenViewed(let screen) = event {
-            TelemetryDeck.navigationPathChanged(to: screen.rawValue)
-        } else {
-            TelemetryDeck.signal(event.name, parameters: event.parameters)
+        enqueue {
+            guard Analytics.isEnabled else { return }
+            if case .screenViewed(let screen) = event {
+                await TelemetryDeck.navigationPathChanged(to: screen.rawValue)
+            } else {
+                await TelemetryDeck.event(event.name, parameters: EventParameters(event.parameters))
+            }
         }
     }
 }

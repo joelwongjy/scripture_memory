@@ -11,6 +11,7 @@ struct PastedVerse: Equatable {
         "new king james version": "NKJV",
         "king james version": "KJV",
         "new living translation": "NLT",
+        "new american standard bible 1995": "NASB95",
         "new american standard bible": "NASB",
         "christian standard bible": "CSB",
         "berean standard bible": "BSB",
@@ -34,6 +35,7 @@ struct PastedVerse: Equatable {
     static func parse(_ raw: String) -> PastedVerse {
         let visible = String(String.UnicodeScalarView(raw.unicodeScalars.filter { !invisible.contains($0) }))
         let lines = visible
+            .replacingOccurrences(of: #"(?i)\b(?:https?://)?(?:www\.)?bible\.com/\S+"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
             .components(separatedBy: "\n")
@@ -101,6 +103,7 @@ struct PastedVerse: Equatable {
         let trimmed = text.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "-–—,·|")))
         guard !trimmed.isEmpty else { return "" }
         let bare = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: "()[]").union(.whitespaces))
+        if let edition = nasbEdition(bare) { return edition }
         if isAbbreviation(bare) { return bare.uppercased() }
         let lower = bare.lowercased()
         for (name, code) in knownVersions where lower.hasPrefix(name) {
@@ -117,10 +120,23 @@ struct PastedVerse: Equatable {
         return nil
     }
 
+    private static func nasbEdition(_ text: String) -> String? {
+        let code = text.uppercased().filter { $0.isLetter || $0.isNumber }
+        switch code {
+        case "NASB95", "NASB1995", "NEWAMERICANSTANDARDBIBLE1995",
+             "NEWAMERICANSTANDARDBIBLE1995NASB1995", "NEWAMERICANSTANDARDBIBLE1995NASB95": return "NASB95"
+        case "NASB2020": return "NASB"
+        default: return nil
+        }
+    }
+
     private static func leadingVersion(_ text: String) -> (String?, String) {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         let first = trimmed.prefix { !$0.isWhitespace }
         let bare = first.trimmingCharacters(in: CharacterSet(charactersIn: "()[],:"))
+        if let code = nasbEdition(bare) {
+            return (code, trimmed.dropFirst(first.count).trimmingCharacters(in: .whitespaces))
+        }
         if isAbbreviation(bare), bare == bare.uppercased() {
             return (bare, trimmed.dropFirst(first.count).trimmingCharacters(in: .whitespaces))
         }

@@ -52,6 +52,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A1B2C3D4E5F600000000A00F /* Widget catalog resources */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Resources/verseData.json,
+				Resources/verseDataNIV11.json,
+			);
+			target = A1B2C3D4E5F600000000A003 /* ScriptureWidgetExtension */;
+		};
 		A1B2C3D4E5F600000000A00E /* Exceptions for "ScriptureWidget" folder in "ScriptureWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -71,6 +79,9 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		53709C0A2DBE80FE000BA559 /* scripture memory */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1B2C3D4E5F600000000A00F /* Widget catalog resources */,
+			);
 			path = "scripture memory";
 			sourceTree = "<group>";
 		};
@@ -699,8 +710,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/TelemetryDeck/SwiftSDK";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.14.2;
+				kind = exactVersion;
+				version = "3.0.0-beta.10";
 			};
 		};
 		C8E2F3A4B5C6D7E8F9A00001 /* XCRemoteSwiftPackageReference "zstd" */ = {

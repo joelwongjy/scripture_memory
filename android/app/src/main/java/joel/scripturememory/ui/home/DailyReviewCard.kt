@@ -37,6 +37,7 @@ import joel.scripturememory.model.SRSPhase
 import joel.scripturememory.model.SRSQueueBuilder
 import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.SessionKind
+import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.TestSessionViewModel
 import joel.scripturememory.ui.components.Icon
@@ -143,7 +144,8 @@ private fun NoActivePacks() {
 
 @Composable
 private fun Due(counts: DueCounts, onStart: () -> Unit) {
-    val label = "Start review, ${counts.total} ${if (counts.total == 1) "card" else "cards"}"
+    val action = if (StudyMode.saved() == StudyMode.flashcards) "Review with Flashcards" else "Start review"
+    val label = "$action, ${counts.total} ${if (counts.total == 1) "card" else "cards"}"
     Column(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(AppLayout.spacing),
@@ -154,7 +156,7 @@ private fun Due(counts: DueCounts, onStart: () -> Unit) {
             Count("Due", counts.review, ReviewColor.due, ReviewCountsTip.dueHint, Modifier.weight(1f))
         }
         PrimaryButton(
-            "Start review",
+            action,
             Modifier.semantics { contentDescription = label },
             onClick = onStart,
         )

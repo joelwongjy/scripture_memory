@@ -1,48 +1,57 @@
 import SwiftUI
 
-/// Shown under the card once every verse in a quiz is done: the result, then
-/// Try Again or Done.
+/// The result sits between the last verse and the actions at the bottom of the screen.
 struct SessionCompletePanel: View {
     @ObservedObject var vm: TestSessionViewModel
     let studyMode: StudyMode
+    let compact: Bool
+    let onRetry: () -> Void
     let onDone: () -> Void
 
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: vm.sessionScore == 0 ? "checkmark.seal.fill" : "checkmark.circle.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(vm.sessionScore == 0 ? Color.green : Color.accentColor)
-                .symbolEffect(.bounce, options: .nonRepeating)
+    private var result: some View {
+        VStack(spacing: 6) {
+            Label(vm.kind == .pack ? "Practice complete" : "Quiz complete", systemImage: "checkmark.circle.fill")
+                .font(compact ? .headline : .title3.bold())
+                .foregroundStyle(Color.primary, Color.green)
 
-            Text("Session Complete")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Color.primary)
-
-            // Only Entire Verse mode tracks mistakes, so only it has a score.
             if studyMode == .submit {
                 let mistakes = -vm.sessionScore
-                Text(mistakes == 0 ? "No mistakes" : mistakes == 1 ? "1 mistake" : "\(mistakes) mistakes")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(mistakes == 0 ? Color.green : Color.red)
-
-                Text("\(vm.perfectCount) of \(vm.verses.count) perfect")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color.secondary)
-            } else {
+                let score = mistakes == 0 ? "No mistakes" : mistakes == 1 ? "1 mistake" : "\(mistakes) mistakes"
+                Text(vm.verses.count == 1 ? score : "\(score) · \(vm.perfectCount) of \(vm.verses.count) perfect")
+                    .foregroundStyle(.secondary)
+            } else if vm.verses.count > 1 {
                 Text("\(vm.verses.count) verses reviewed")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color.secondary)
-            }
-
-            HStack(spacing: 12) {
-                Button { vm.resetAllProgress() } label: {
-                    Text("Try Again").studyActionLabel()
-                }
-                Button(action: onDone) {
-                    Text("Done").studyActionLabel(foreground: .white, background: .accentColor)
-                }
+                    .foregroundStyle(.secondary)
             }
         }
-        .transition(.scale.combined(with: .opacity))
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
+    }
+
+    var body: some View {
+        let again = vm.kind == .pack ? "Practice Again" : "Try Again"
+        VStack(spacing: 8) {
+            result.frame(maxHeight: compact ? nil : .infinity)
+            if compact {
+                HStack(spacing: 12) {
+                    Button(again, action: onRetry).frame(maxWidth: .infinity, minHeight: 44)
+                    done
+                }
+            } else {
+                done
+                Button(again, action: onRetry)
+                    .font(.headline)
+                    .frame(minHeight: 44)
+            }
+        }
+        .transition(.opacity)
+    }
+
+    private var done: some View {
+        Button(action: onDone) {
+            Text("Done").font(.headline).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
     }
 }

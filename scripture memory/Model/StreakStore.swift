@@ -10,14 +10,14 @@ import Combine
 @MainActor
 final class StreakStore: ObservableObject {
 
-    static let shared = StreakStore()
+    static let shared = StreakStore(storage: .shared)
 
     @Published private(set) var days: Set<String> = []
 
     private let storage: ProgressStorage
     private static let storageKey = "streak.days.v1"
 
-    private init(storage: ProgressStorage = .shared) {
+    private init(storage: ProgressStorage) {
         self.storage = storage
         days = Set(storage.stringArray(forKey: Self.storageKey) ?? [])
         NotificationCenter.default.addObserver(

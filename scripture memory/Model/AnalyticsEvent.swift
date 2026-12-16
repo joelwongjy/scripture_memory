@@ -11,7 +11,7 @@ enum AnalyticsEvent: Equatable {
     case openedFromWidget(destination: WidgetDestination)
 
     case packOpened(pack: String, from: PackSource)
-    case packClosed(how: PackCloseMethod, seconds: TimeInterval, flips: Int)
+    case packClosed(how: PackCloseMethod, seconds: TimeInterval, holds: Int)
     case learntChanged(learnt: Bool, from: VerseActionSource)
     case starChanged(starred: Bool, from: VerseActionSource)
     case packsReordered
@@ -79,9 +79,9 @@ enum AnalyticsEvent: Equatable {
             return ["destination": destination.rawValue]
         case .packOpened(let pack, let from):
             return ["pack": pack, "from": from.rawValue]
-        case .packClosed(let how, let seconds, let flips):
+        case .packClosed(let how, let seconds, let holds):
             return ["how": how.rawValue, "timeOpen": AnalyticsRange.duration(seconds),
-                    "flips": AnalyticsRange.count(flips)]
+                    "holds": AnalyticsRange.count(holds)]
         case .learntChanged(let learnt, let from):
             return ["learnt": String(learnt), "from": from.rawValue]
         case .starChanged(let starred, let from):
@@ -126,7 +126,7 @@ enum OwnPackSource: String { case newPack, ankiImport }
 enum OwnVerseSource: String { case typed, pasted, bundledText }
 enum PackCloseMethod: String { case edgeSwipe, closeButton }
 enum VerseActionSource: String { case card, menu }
-enum PracticeEntry: String { case titleButton, sideButton }
+enum PracticeEntry: String { case titleButton, sideButton, cardMenu }
 
 enum StudySessionKind: String {
     case review, extraRound, quiz, practice
@@ -178,7 +178,7 @@ struct StudySessionSummary: Equatable {
     var again = 0, hard = 0, good = 0, easy = 0
     var peeks = 0
     var undos = 0
-    var mistakes = 0
+    var mistakes: Int?
     var usedVoice = false
     var misses: Int?
 
@@ -200,8 +200,10 @@ struct StudySessionSummary: Equatable {
             p["easy"] = AnalyticsRange.count(easy)
             p["undos"] = AnalyticsRange.count(undos)
         case .quiz, .practice:
-            p["mistakes"] = AnalyticsRange.count(mistakes)
-            p["allCorrect"] = String(finished && mistakes == 0)
+            if let mistakes {
+                p["mistakes"] = AnalyticsRange.count(mistakes)
+                p["allCorrect"] = String(finished && mistakes == 0)
+            }
         }
         return p
     }

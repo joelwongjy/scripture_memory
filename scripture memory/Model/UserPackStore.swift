@@ -6,7 +6,7 @@ import UIKit
 @MainActor
 final class UserPackStore: ObservableObject {
 
-    static let shared = UserPackStore()
+    static let shared = UserPackStore(storage: .shared)
 
     @Published private(set) var userPacks: [UserPack] = []
 
@@ -19,13 +19,13 @@ final class UserPackStore: ObservableObject {
         var revision = 0
     }
 
-    private static let snapshot = OSAllocatedUnfairLock(initialState: Snapshot())
+    nonisolated private static let snapshot = OSAllocatedUnfairLock(initialState: Snapshot())
 
     nonisolated static var packs: [Pack] { snapshot.withLock { $0.packs } }
 
     nonisolated static var revision: Int { snapshot.withLock { $0.revision } }
 
-    private init(storage: ProgressStorage = .shared) {
+    private init(storage: ProgressStorage) {
         self.storage = storage
         load()
         NotificationCenter.default.addObserver(
@@ -113,14 +113,34 @@ final class UserPackStore: ObservableObject {
     }
 
     func availableName(_ proposed: String, excluding id: String? = nil) -> String {
-        let base = proposed.trimmingCharacters(in: .whitespacesAndNewlines)
-        let root = base.isEmpty ? UserPack.defaultName : base
-        let taken = reservedNames.union(userPacks.filter { $0.id != id }.map(\.name))
-            .map { $0.lowercased() }
-        guard taken.contains(root.lowercased()) else { return root }
-        var n = 2
-        while taken.contains("\(root) \(n)".lowercased()) { n += 1 }
-        return "\(root) \(n)"
+        availableNames([proposed], excluding: id)[0]
+    }
+
+    func availableNames(_ proposed: [String], excluding id: String? = nil) -> [String] {
+        var taken = Set(reservedNames.union(userPacks.filter { $0.id != id }.map(\.name))
+            .map { $0.lowercased() })
+        return proposed.map { name in
+            let base = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let root = base.isEmpty ? UserPack.defaultName : base
+            var result = root
+            var n = 2
+            while !taken.insert(result.lowercased()).inserted {
+                result = "\(root) \(n)"
+                n += 1
+            }
+            return result
+        }
+    }
+
+    /// Publish the whole import together. Each commit builds every pack and writes the library.
+    func createImportedPacks(_ decks: [(name: String, verses: [UserVerse])]) {
+        guard !decks.isEmpty else { return }
+        let names = availableNames(decks.map { $0.name })
+        let packs = decks.enumerated().map { i, deck in
+            let color = UserPack.colors[(userPacks.count + i) % UserPack.colors.count]
+            return UserPack(id: UserVerse.newID(), name: names[i], color: color, verses: deck.verses)
+        }
+        commit(userPacks + packs)
     }
 
     @discardableResult
@@ -135,6 +155,7 @@ final class UserPackStore: ObservableObject {
         var packs = userPacks
         let oldName = packs[i].name
         let newName = availableName(name, excluding: id)
+        guard oldName != newName || packs[i].color != color else { return }
         packs[i].name = newName
         packs[i].color = color
         commit(packs)

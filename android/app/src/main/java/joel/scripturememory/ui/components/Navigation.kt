@@ -23,8 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -52,10 +50,6 @@ class Navigator {
 
     fun pop() {
         if (entries.isNotEmpty()) pendingPop += 1
-    }
-
-    fun popToRoot() {
-        entries.clear()
     }
 
     fun popToRootAnimated() {

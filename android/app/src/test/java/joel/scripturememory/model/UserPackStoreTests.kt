@@ -22,6 +22,55 @@ class UserPackStoreTests {
     }
 
     @Test
+    fun pinnedTextIsNeverOfferedAsNiv() {
+        val ref = BibleReference.parse("Col 2:8")!!
+        val card = VerseLookup.bundled(ref, "NASB95")!!
+        assertTrue(card.pack.startsWith("DEP 6"))
+        assertTrue(card.text.contains("empty deception"))
+        assertNull(VerseLookup.bundled(ref, VerseTranslation.niv84))
+        assertNull(VerseLookup.bundled(ref, "NASB"))
+        assertEquals(card, VerseLookup.alternative(ref, VerseTranslation.niv))
+        assertEquals("https://www.bible.com/bible/100/COL.2.8.NASB1995", VerseTranslation.bibleAppURL(ref, "NASB95"))
+        assertEquals("KJV", VerseLookup.bundled(BibleReference.parse("2 Tim 2:22")!!, "KJV")?.translation)
+    }
+
+    @Test
+    fun closingAnUnchangedPackDoesNotRewriteIt() {
+        val pack = packs.createPack("My verses", UserPack.colors.first())
+        val revision = UserPackStore.revision
+        packs.updatePack(pack.id, pack.name, pack.color)
+        assertEquals(revision, UserPackStore.revision)
+    }
+
+    @Test
+    fun importCommitsOnceAndOnlyCarriesSchedulesWhenChosen() {
+        val now = Date.fromTimeIntervalSince1970(1_800_000_000.0)
+        val schedule = AnkiCardSchedule(AnkiCardSchedule.Kind.Review, false, 37.0, 2.35, now, 6, 1, now)
+        val candidate = AnkiVerseCandidate(BibleReference.parse("Jude 3")!!, "Test a verse", "", "NASB95", schedule)
+        val deck = AnkiImportPlan.Deck("OYO", listOf(candidate))
+        val plan = AnkiImportPlan(listOf(deck, deck, deck), emptyList(), emptyList())
+        packs.createPack("OYO", UserPack.colors.first())
+        val names = packs.availableNames(listOf("OYO", "oyo", "OYO"))
+        assertEquals(listOf("OYO 2", "oyo 3", "OYO 4"), names)
+        val revision = UserPackStore.revision
+        val summary = AnkiImporter.apply(plan, listOf(
+            AnkiImporter.DeckChoice(true, names[0], keepSchedule = false),
+            AnkiImporter.DeckChoice(true, names[1]),
+            AnkiImporter.DeckChoice(false, names[2]),
+        ), includeMatches = false, now = now)
+        assertEquals(AnkiImportSummary(2, 2, 1, 0), summary)
+        assertEquals(revision + 1, UserPackStore.revision)
+        assertEquals(listOf("OYO", "OYO 2", "oyo 3"), packs.userPacks.map { it.name })
+        val first = packs.userPacks[1].verses.single()
+        val second = packs.userPacks[2].verses.single()
+        assertNull(SRSStore.shared.states[first.id])
+        assertEquals(37.0, SRSStore.shared.states.getValue(second.id).interval, 0.001)
+        installModel(store = store)
+        assertEquals(second, packs.userPacks[2].verses.single())
+        assertTrue(second.id in SRSStore.shared.states)
+    }
+
+    @Test
     fun savesTheSameJsonShapeAsSwift() {
         val pack = packs.createPack("Romans", UserPack.colors[1])
         packs.addVerse(UserVerse("u1", "Grace", "For it is by grace", "Ephesians", "2:8", null), pack.id)

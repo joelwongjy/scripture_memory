@@ -13,6 +13,7 @@ data class PastedVerse(
             "new king james version" to "NKJV",
             "king james version" to "KJV",
             "new living translation" to "NLT",
+            "new american standard bible 1995" to "NASB95",
             "new american standard bible" to "NASB",
             "christian standard bible" to "CSB",
             "berean standard bible" to "BSB",
@@ -39,8 +40,11 @@ data class PastedVerse(
             return pasted
         }
 
+        private val bibleLink = Regex("""(?i)\b(?:https?://)?(?:www\.)?bible\.com/\S+""")
+
         fun parse(raw: String): PastedVerse {
             val lines = raw.filterNot { it in invisible }
+                .replace(bibleLink, "")
                 .replace("\r\n", "\n")
                 .replace("\r", "\n")
                 .split("\n")
@@ -115,7 +119,7 @@ data class PastedVerse(
             val isLeading = before.isEmpty()
             if (!isTrailing && !isLeading) return null
             if (isTrailing && before.isNotEmpty()) {
-                return Inline(found.reference, tag?.ifEmpty { null }, before)
+                return Inline(found.reference, tag.ifEmpty { null }, before)
             }
             val (leading, rest) = leadingVersion(after)
             return Inline(found.reference, leading, rest)
@@ -127,6 +131,7 @@ data class PastedVerse(
             val trimmed = text.trimming("-–—,·|")
             if (trimmed.isEmpty()) return ""
             val bare = trimmed.trimming("()[]")
+            nasbEdition(bare)?.let { return it }
             if (isAbbreviation(bare)) return bare.uppercase()
             val lower = bare.lowercase()
             for ((name, code) in knownVersions) {
@@ -146,10 +151,18 @@ data class PastedVerse(
             return null
         }
 
+        private fun nasbEdition(text: String): String? = when (text.uppercase().filter { it.isLetterOrDigit() }) {
+            "NASB95", "NASB1995", "NEWAMERICANSTANDARDBIBLE1995",
+            "NEWAMERICANSTANDARDBIBLE1995NASB1995", "NEWAMERICANSTANDARDBIBLE1995NASB95" -> "NASB95"
+            "NASB2020" -> "NASB"
+            else -> null
+        }
+
         private fun leadingVersion(text: String): Pair<String?, String> {
             val trimmed = text.trimmingWhitespaces()
             val first = trimmed.takeWhile { !it.isWhitespace() }
             val bare = first.trim { it in "()[],:" }
+            nasbEdition(bare)?.let { return it to trimmed.drop(first.length).trimmingWhitespaces() }
             if (isAbbreviation(bare) && bare == bare.uppercase()) {
                 return bare to trimmed.drop(first.length).trimmingWhitespaces()
             }

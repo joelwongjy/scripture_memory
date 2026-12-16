@@ -5,8 +5,6 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.view.HapticFeedbackConstants
-import android.view.View
 
 data class Beat(
     val timeMillis: Int,
@@ -32,8 +30,10 @@ object HapticEngine {
     )
 
     private var vibrator: Vibrator? = null
+    private val supportedEffects = mutableMapOf<Int, Boolean>()
 
     fun start(context: Context) {
+        supportedEffects.clear()
         vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
@@ -44,21 +44,22 @@ object HapticEngine {
 
     private fun predefined(effect: Int) {
         val v = vibrator ?: return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !v.hasVibrator()) return
-        val native = v.areAllEffectsSupported(effect) == Vibrator.VIBRATION_EFFECT_SUPPORT_YES
-        if (!native && !hasPrimitives(v)) return
-        v.vibrate(VibrationEffect.createPredefined(effect))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val supported = supportedEffects.getOrPut(effect) {
+            v.hasVibrator() && (v.areAllEffectsSupported(effect) == Vibrator.VIBRATION_EFFECT_SUPPORT_YES || hasPrimitives(v))
+        }
+        if (supported) v.vibrate(VibrationEffect.createPredefined(effect))
     }
 
     private fun hasPrimitives(v: Vibrator): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             v.areAllPrimitivesSupported(
                 VibrationEffect.Composition.PRIMITIVE_CLICK,
                 VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
             )
 
     fun light() = predefined(EFFECT_TICK)
-    fun soft() = predefined(EFFECT_TEXTURE_TICK)
+    fun soft() = predefined(EFFECT_TICK)
     fun medium() = predefined(EFFECT_CLICK)
     fun success() = predefined(EFFECT_DOUBLE_CLICK)
     fun error() = predefined(EFFECT_HEAVY_CLICK)
@@ -66,7 +67,7 @@ object HapticEngine {
     fun play(beats: List<Beat>) {
         stop()
         val v = vibrator ?: return
-        if (!v.hasVibrator() || !hasPrimitives(v)) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !v.hasVibrator() || !hasPrimitives(v)) return
         val composition = VibrationEffect.startComposition()
         var previous = 0
         for (beat in beats) {
@@ -89,5 +90,4 @@ object HapticEngine {
     private const val EFFECT_DOUBLE_CLICK = 1
     private const val EFFECT_TICK = 2
     private const val EFFECT_HEAVY_CLICK = 5
-    private const val EFFECT_TEXTURE_TICK = 21
 }

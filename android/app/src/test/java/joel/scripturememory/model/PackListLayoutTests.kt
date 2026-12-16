@@ -79,21 +79,6 @@ class PackListLayoutTests {
     }
 
     @Test
-    fun testALiftedCardGrowsOutOfAColumnWithoutFillingTheScreen() {
-        assertEquals(425f, PackListLayout.liftedWidth(310f, 425f, 669f, 860f, 5f / 3f, 16f))
-    }
-
-    @Test
-    fun testALiftedCardKeepsThePhoneWidth() {
-        assertEquals(450f, PackListLayout.liftedWidth(450f, 425f, 482f, 800f, 5f / 3f, 16f))
-    }
-
-    @Test
-    fun testALiftedCardFitsAShortWindow() {
-        assertEquals(168 * 5f / 3f, PackListLayout.liftedWidth(269f, 425f, 576f, 200f, 5f / 3f, 16f), 0.001f)
-    }
-
-    @Test
     fun testAFocalCardFollowsTheSystemTextSize() {
         assertEquals(400f, PackListLayout.focalCardWidth(16f), 0.001f)
         assertEquals(500f, PackListLayout.focalCardWidth(20f), 0.001f)
@@ -110,32 +95,6 @@ class PackListLayoutTests {
         assertTrue(PackListLayout.homeIsSideBySide(590f, 466f))
         assertFalse(PackListLayout.homeIsSideBySide(637f, 951f))
         assertFalse(PackListLayout.homeIsSideBySide(350f, 300f))
-    }
-
-    @Test
-    fun testALiftedCardShrinksAsItIsDraggedAndStopsAtThreeQuarters() {
-        assertEquals(1f, PackListLayout.liftedScale(0f, 340f))
-        assertEquals(0.875f, PackListLayout.liftedScale(170f, 340f), 0.001f)
-        assertEquals(0.75f, PackListLayout.liftedScale(5_000f, 340f))
-    }
-
-    @Test
-    fun testAFlickProjectsAboutHalfASecondAhead() {
-        assertEquals(0.499f, PackListLayout.flickProjectionSeconds, 0.001f)
-    }
-
-    @Test
-    fun testACardGoesBackPastAQuarterOfTheShorterSide() {
-        assertFalse(PackListLayout.putsCardBack(90f, 390f, 760f))
-        assertTrue(PackListLayout.putsCardBack(110f, 390f, 760f))
-    }
-
-    @Test
-    fun testSpringVelocityCountsOnlyMotionTowardTheTarget() {
-        assertEquals(2f, PackListLayout.springVelocity(0f, 400f, 0f, 200f), 0.001f)
-        assertEquals(0f, PackListLayout.springVelocity(0f, -400f, 0f, 200f))
-        assertEquals(0f, PackListLayout.springVelocity(400f, 0f, 0f, 200f), 0.001f)
-        assertEquals(0f, PackListLayout.springVelocity(0f, 400f, 0f, 0f))
     }
 
     @Test

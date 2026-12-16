@@ -1145,7 +1145,7 @@
       },
       {
         "id": 112,
-        "title": "Standing forever never changing",
+        "title": "Standing forever and never changing",
         "verse": "Heaven and earth will pass away, but my words will never pass away.",
         "book": "Matthew",
         "reference": "24:35",
@@ -1155,7 +1155,7 @@
       },
       {
         "id": 113,
-        "title": "Standing forever never changing",
+        "title": "Standing forever and never changing",
         "verse": "For, \"All men are like grass, and all their glory is like the flowers of the field; the grass withers and the flowers fall, but the word of the Lord stands forever.\" And this is the word that was preached to you.",
         "book": "1 Peter",
         "reference": "1:24-25",
@@ -2558,12 +2558,13 @@
       {
         "id": 219,
         "title": "Salvation not by ourselves - Philosophy and tradition",
-        "verse": "See to it that no one takes you captive through hollow and deceptive philosophy, which depends on human tradition and the basic principles of this world rather than on Christ.",
+        "verse": "See to it that no one takes you captive through philosophy and empty deception, according to the tradition of men, according to the elementary principles of the world, rather than according to Christ.",
         "book": "Colossians",
         "reference": "2:8",
         "subpack": "",
         "part": "5. Bridge Illustration",
-        "cardUid": "655f8c5a96949696"
+        "cardUid": "655f8c5a96949696",
+        "version": "NASB95"
       },
       {
         "id": 220,
@@ -2608,12 +2609,13 @@
       {
         "id": 224,
         "title": "God's solution - God gave His only begotten Son",
-        "verse": "\"For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.",
+        "verse": "For God so loved the world, that He gave His only begotten Son, that whoever believes in Him shall not perish, but have eternal life.",
         "book": "John",
         "reference": "3:16",
         "subpack": "",
         "part": "5. Bridge Illustration",
-        "cardUid": "61cb35edc10396cf"
+        "cardUid": "61cb35edc10396cf",
+        "version": "NASB95"
       },
       {
         "id": 225,
@@ -2628,12 +2630,13 @@
       {
         "id": 226,
         "title": "God's solution - Jesus resurrected",
-        "verse": "For what I received I passed on to you as of first importance: that Christ died for our sins according to the Scriptures, that he was buried, that he was raised on the third day according to the Scriptures,",
+        "verse": "For I delivered unto you first of all that which I also received, how that Christ died for our sins according to the scriptures; and that he was buried, and that he rose again the third day according to the scriptures.",
         "book": "1 Corinthians",
         "reference": "15:3-4",
         "subpack": "",
         "part": "5. Bridge Illustration",
-        "cardUid": "e9a225100315dfa4"
+        "cardUid": "e9a225100315dfa4",
+        "version": "KJV"
       },
       {
         "id": 227,
@@ -2885,12 +2888,13 @@
       {
         "id": 251,
         "title": "Lusts",
-        "verse": "Flee the evil desires of youth, and pursue righteousness, faith, love and peace, along with those who call on the Lord out of a pure heart.",
+        "verse": "Flee also youthful lusts; but follow righteousness, faith, charity, peace, with them that call on the Lord out of a pure heart.",
         "book": "2 Timothy",
         "reference": "2:22",
         "subpack": "",
         "part": "3. What to surrender in the Lordship",
-        "cardUid": "3c64366969cc14f9"
+        "cardUid": "3c64366969cc14f9",
+        "version": "KJV"
       },
       {
         "id": 252,

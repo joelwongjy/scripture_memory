@@ -90,7 +90,7 @@ struct AnkiImportView: View {
                         .accessibilityHidden(true)
                     Text("Bring Your Deck")
                         .font(.title2.weight(.bold))
-                    Text("Your review history comes too.")
+                    Text("Bring your verses and review schedule.")
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
@@ -136,7 +136,7 @@ struct AnkiImportView: View {
                     Text(plan.matches.count == 1 ? "1 verse already in the app"
                                                  : "\(plan.matches.count) verses already in the app")
                 } footer: {
-                    Text("They’re TMS or DEP cards, so they won’t be added twice.")
+                    Text("Matching text and translations use the built-in cards. Your newer reviews stay in place.")
                 }
             }
             if !plan.skipped.isEmpty {
@@ -149,8 +149,8 @@ struct AnkiImportView: View {
                                 .lineLimit(2)
                         }
                     } label: {
-                        Text(plan.skipped.count == 1 ? "1 note has no reference"
-                                                     : "\(plan.skipped.count) notes have no reference")
+                        Text(plan.skipped.count == 1 ? "1 note could not be read"
+                                                     : "\(plan.skipped.count) notes could not be read")
                     }
                 }
             }
@@ -158,7 +158,7 @@ struct AnkiImportView: View {
     }
 
     private func deckSection(_ deck: AnkiImportPlan.Deck, choice: Binding<AnkiImporter.DeckChoice>) -> some View {
-        let withProgress = deck.verses.filter(\.hasProgress).count
+        let withProgress = deck.verses.lazy.filter(\.hasProgress).count
         return Section {
             Toggle("Import as Pack", isOn: choice.include)
             if choice.wrappedValue.include {
@@ -168,9 +168,12 @@ struct AnkiImportView: View {
                         .foregroundStyle(.tint)
                         .textInputAutocapitalization(.words)
                 }
+                if withProgress > 0 {
+                    Toggle("Use Anki Schedule", isOn: choice.keepSchedule)
+                }
                 if let first = deck.verses.first {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(first.reference.display)
+                        Text([first.reference.display, first.version].compactMap { $0 }.joined(separator: " · "))
                         Text(first.text)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -183,7 +186,7 @@ struct AnkiImportView: View {
             Text(deck.name)
         } footer: {
             Text(deck.verses.count == 1 ? "1 verse" : "\(deck.verses.count) verses")
-                + Text(withProgress > 0 ? " · \(withProgress) with history" : "")
+                + Text(withProgress > 0 ? (choice.wrappedValue.keepSchedule ? " · \(withProgress) scheduled" : " · Start fresh") : "")
         }
     }
 
@@ -195,9 +198,9 @@ struct AnkiImportView: View {
                     LabeledContent(summary.packsCreated == 1 ? "New pack" : "New packs", value: "\(summary.packsCreated)")
                 }
                 if summary.matchedBundled > 0 {
-                    LabeledContent("TMS & DEP cards updated", value: "\(summary.matchedBundled)")
+                    LabeledContent("Built-in cards matched", value: "\(summary.matchedBundled)")
                 }
-                LabeledContent("History kept", value: "\(summary.progressCarried)")
+                LabeledContent("Schedules imported", value: "\(summary.progressCarried)")
             } footer: {
                 Text("Known cards come up in Daily Review when due.")
             }
@@ -228,18 +231,19 @@ struct AnkiImportView: View {
 
     private func read(_ url: URL) {
         stage = .reading
+        let edition = BibleVersion.saved()
         Task {
             let result = await Task.detached(priority: .userInitiated) {
-                Result { try AnkiImport.read(url: url) }
+                Result { try AnkiImporter.plan(for: AnkiImport.read(url: url), edition: edition) }
             }.value
             switch result {
-            case .success(let source):
-                let plan = AnkiImporter.plan(for: source)
+            case .success(let plan):
                 guard !plan.decks.isEmpty || !plan.matches.isEmpty else {
                     stage = .failed("No notes have a reference like Romans 8:28.")
                     return
                 }
-                decks = plan.decks.map { .init(include: true, name: $0.name) }
+                let names = UserPackStore.shared.availableNames(plan.decks.map(\.name))
+                decks = names.map { .init(include: true, name: $0) }
                 stage = .review(plan)
             case .failure(let error):
                 stage = .failed(message(for: error))

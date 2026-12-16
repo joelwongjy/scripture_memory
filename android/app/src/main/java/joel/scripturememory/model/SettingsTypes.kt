@@ -43,7 +43,10 @@ data class NewCardCap(val amount: Int, val unit: NewCapUnit) {
 enum class StudyMode {
     firstLetter,
     fullWord,
-    submit;
+    submit,
+    flashcards;
+
+    val usesWordBlanks: Boolean get() = this == firstLetter || this == fullWord
 
     val rawValue: String get() = name
 
@@ -52,6 +55,7 @@ enum class StudyMode {
             firstLetter -> "First Letter"
             fullWord -> "Full Word"
             submit -> "Entire Verse"
+            flashcards -> "Flashcards"
         }
 
     val instructions: String
@@ -59,6 +63,7 @@ enum class StudyMode {
             firstLetter -> "Type the first letter of each word to reveal it."
             fullWord -> "Type each word in full."
             submit -> "Type the whole verse, then tap Submit to check it."
+            flashcards -> "Recall the verse, then tap to reveal it. Rate your recall in Daily Review."
         }
 
     val inputPlaceholder: String
@@ -66,6 +71,7 @@ enum class StudyMode {
 
     companion object {
         const val storageKey = "studyMode"
+        const val flashcardsNoticeKey = "flashcardsNoticeSeen.v1"
 
         fun saved(defaults: KeyValueStore = AppDefaults.standard): StudyMode {
             val raw = defaults.getString(storageKey)

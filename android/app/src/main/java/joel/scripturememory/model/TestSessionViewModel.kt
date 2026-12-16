@@ -14,6 +14,7 @@ private data class SessionProgress(
     val titleRevealedCounts: Map<String, Int>,
     val verseRevealedCounts: Map<String, Int>,
     val completedVerseIds: List<String>,
+    val shownAnswers: Set<Int>? = null,
     val submitResultsSnapshot: Map<String, SubmitResultPersistence.StoredResult>? = null,
 )
 
@@ -38,36 +39,51 @@ class TestSessionViewModel(
 
     val isSessionComplete: Boolean
         get() {
-            if (verses.isEmpty()) return false
+            if (!isCardComplete) return false
+            val mode = studyMode
             return verses.all { verse ->
-                when (studyMode) {
-                    StudyMode.submit -> submitResults[verse.id]?.isAllCorrect == true
-                    else -> (titleRevealedCounts[verse.id] ?: 0) >= verse.titleWords.size &&
-                        (verseRevealedCounts[verse.id] ?: 0) >= verse.verseWords.size
-                }
+                if (mode == StudyMode.submit) submitResults[verse.id]?.isAllCorrect == true
+                else isComplete(verse, mode)
             }
         }
 
     fun mistakes(verseId: Int): Int = min(mistakeCounts[verseId] ?: 0, maxMistakesPerVerse)
 
     val sessionScore: Int get() = -verses.sumOf { mistakes(it.id) }
-    val perfectCount: Int get() = verses.count { mistakes(it.id) == 0 && isComplete(it) }
-    val completedCount: Int get() = verses.count { isComplete(it) }
+    val perfectCount: Int
+        get() {
+            val mode = studyMode
+            return verses.count { mistakes(it.id) == 0 && isComplete(it, mode) }
+        }
+    val completedCount: Int
+        get() {
+            val mode = studyMode
+            return verses.count { isComplete(it, mode) }
+        }
+
+    private var pendingWords = 0
 
     override fun progressDidChange() {
+        if (kind == SessionKind.srs && studyMode == StudyMode.flashcards) return
         saveProgress()
+    }
+
+    override fun wordRevealed(first: Boolean, last: Boolean) {
+        if (progressKey == null) return
+        pendingWords += 1
+        if (first || last || pendingWords >= 8) saveProgress()
+    }
+
+    fun flushProgress() {
+        if (pendingWords > 0) saveProgress()
+    }
+
+    fun finishProgress() {
+        pendingWords = 0
+        clearPersistedProgress(kind)
     }
 
     fun cardLabel(verse: Verse): String = CardFooter.label(verse)
-
-    fun recordMistake() {
-        if (studyMode != StudyMode.submit) return
-        val verse = currentVerse ?: return
-        val current = mistakeCounts[verse.id] ?: 0
-        if (current >= maxMistakesPerVerse) return
-        mistakeCounts = mistakeCounts + (verse.id to current + 1)
-        saveProgress()
-    }
 
     override fun handleSubmit(): SubmitResult? {
         val verse = currentVerse ?: return null
@@ -75,7 +91,9 @@ class TestSessionViewModel(
 
         val totalMistakes = result.titleDiffs.count { it.kind != DiffWord.Kind.correct } +
             result.verseDiffs.count { it.kind != DiffWord.Kind.correct }
-        repeat(totalMistakes) { recordMistake() }
+        if (totalMistakes > 0 && studyMode == StudyMode.submit) {
+            mistakeCounts = mistakeCounts + (verse.id to min(maxMistakesPerVerse, mistakes(verse.id) + totalMistakes))
+        }
 
         if (result.isAllCorrect) completedVerseIds = completedVerseIds + verse.id
         saveProgress()
@@ -92,12 +110,13 @@ class TestSessionViewModel(
 
     fun resetAllProgress() {
         currentIndex = 0
-        activeSection = CardSection.title
         mistakeCounts = emptyMap()
         titleRevealedCounts = emptyMap()
         verseRevealedCounts = emptyMap()
         submitResults = emptyMap()
         completedVerseIds = emptySet()
+        shownAnswers = emptySet()
+        syncActiveSection()
         clearInputs()
         saveProgress()
     }
@@ -105,6 +124,7 @@ class TestSessionViewModel(
     private val progressKey: String? get() = progressKey(kind)
 
     fun saveProgress() {
+        pendingWords = 0
         val key = progressKey ?: return
         val snapshot = if (submitResults.isEmpty()) {
             null
@@ -117,6 +137,7 @@ class TestSessionViewModel(
             titleRevealedCounts = toStringKeys(titleRevealedCounts),
             verseRevealedCounts = toStringKeys(verseRevealedCounts),
             completedVerseIds = completedVerseIds.map { it.toString() },
+            shownAnswers = shownAnswers.takeIf { it.isNotEmpty() },
             submitResultsSnapshot = snapshot,
         )
         val raw = try {
@@ -141,14 +162,16 @@ class TestSessionViewModel(
         verseRevealedCounts = toIntKeys(sp.verseRevealedCounts)
         completedVerseIds = sp.completedVerseIds.mapNotNull { it.toIntOrNull() }.toSet()
 
-        val validIds = verses.map { it.id }.toSet()
+        val byID = verses.associateBy { it.id }
+        val validIds = byID.keys
+        if (kind == SessionKind.custom) shownAnswers = sp.shownAnswers.orEmpty().intersect(validIds)
         val restored = SubmitResultPersistence
             .decodeFromMap(sp.submitResultsSnapshot, validIds)
             .toMutableMap()
 
         for (verseId in completedVerseIds) {
             if (verseId in restored) continue
-            val verse = verses.firstOrNull { it.id == verseId } ?: continue
+            val verse = byID[verseId] ?: continue
             restored[verseId] = SubmitResult(
                 titleDiffs = verse.titleWords.map { DiffWord(it, DiffWord.Kind.correct) },
                 verseDiffs = verse.verseWords.map { DiffWord(it, DiffWord.Kind.correct) },
@@ -156,12 +179,14 @@ class TestSessionViewModel(
         }
         submitResults = restored
 
-        val firstIncomplete = verses.indices.firstOrNull { !isComplete(verses[it]) }
+        val mode = studyMode
+        val firstIncomplete = verses.indices.firstOrNull { !isComplete(verses[it], mode) }
         if (firstIncomplete != null) currentIndex = firstIncomplete
         syncActiveSection()
     }
 
-    private fun isComplete(verse: Verse): Boolean = when (studyMode) {
+    private fun isComplete(verse: Verse, mode: StudyMode): Boolean = when (mode) {
+        StudyMode.flashcards -> verse.id in shownAnswers
         StudyMode.submit -> submitResults[verse.id] != null
         else -> (titleRevealedCounts[verse.id] ?: 0) >= verse.titleWords.size &&
             (verseRevealedCounts[verse.id] ?: 0) >= verse.verseWords.size
@@ -196,7 +221,7 @@ class TestSessionViewModel(
             val key = progressKey(kind) ?: return 0
             if (AppDefaults.standard.getString(key) == null) return 0
             val saved = TestSessionViewModel(verses, kind)
-            return verses.count(saved::isComplete)
+            return saved.completedCount
         }
     }
 }

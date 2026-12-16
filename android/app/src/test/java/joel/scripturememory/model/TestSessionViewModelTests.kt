@@ -41,10 +41,11 @@ class TestSessionViewModelTests {
     @Test
     fun onlyEntireVerseModeCountsMistakes() {
         val m = session()
-        m.recordMistake()
+        submit(m, "One", "alpha wrong")
         assertEquals(0, m.mistakes(1))
+        m.retrySubmit()
         setMode(StudyMode.submit)
-        m.recordMistake()
+        submit(m, "One", "alpha wrong")
         assertEquals(1, m.mistakes(1))
     }
 
@@ -63,7 +64,7 @@ class TestSessionViewModelTests {
     fun mistakesStopAtFivePerVerse() {
         setMode(StudyMode.submit)
         val m = session()
-        repeat(9) { m.recordMistake() }
+        submit(m, "One", "alpha beta one two three four five six seven eight nine")
         assertEquals(5, m.mistakes(1))
         assertEquals(-5, m.sessionScore)
     }
@@ -111,6 +112,54 @@ class TestSessionViewModelTests {
     @Test
     fun anEmptySessionIsNeverComplete() {
         assertFalse(session(deck = emptyList()).isSessionComplete)
+    }
+
+    @Test
+    fun titlelessCardStartsInTheVerseAndResetsThere() {
+        val deck = listOf(verse(1, title = "", text = "alpha beta"))
+        val m = session(deck = deck)
+        assertEquals(CardSection.verse, m.activeSection)
+        m.processFirstLetterInput("a")
+        assertEquals(1, session(deck = deck).revealedCount(1, CardSection.verse))
+        m.processFirstLetterInput("b")
+        assertTrue(m.isCardComplete)
+        m.resetAllProgress()
+        assertEquals(CardSection.verse, m.activeSection)
+        assertFalse(m.isCardComplete)
+        setMode(StudyMode.submit)
+        assertTrue(submit(m, "", "alpha beta")!!.isAllCorrect)
+        m.retrySubmit()
+        assertFalse(m.isCardComplete)
+        assertEquals(CardSection.verse, m.activeSection)
+    }
+
+    @Test
+    fun checkpointsFlushPartialWordsOnceAndNeverResurrectAFinishedSession() {
+        val deck = listOf(verse(1, title = "", text = List(25) { "alpha" }.joinToString(" ")))
+        val m = session(deck = deck)
+        repeat(20) { m.processFirstLetterInput("a") }
+        val key = "currentSessionProgress"
+        assertEquals(3, store.stringWrites[key])
+        m.flushProgress()
+        m.flushProgress()
+        assertEquals(4, store.stringWrites[key])
+        assertEquals(20, session(deck = deck).revealedCount(1, CardSection.verse))
+        m.processFirstLetterInput("a")
+        m.finishProgress()
+        m.flushProgress()
+        assertNull(store.getString(key))
+    }
+
+    @Test
+    fun entireVerseSubmissionAndRetryEachPersistOnce() {
+        setMode(StudyMode.submit)
+        val m = session()
+        submit(m, "incorrect", "extra extra extra extra extra")
+        assertEquals(5, m.mistakes(1))
+        assertEquals(1, store.stringWrites["currentSessionProgress"])
+        m.retrySubmit()
+        assertEquals(2, store.stringWrites["currentSessionProgress"])
+        assertEquals(0, session().mistakes(1))
     }
 
     @Test
@@ -163,6 +212,57 @@ class TestSessionViewModelTests {
         session(SessionKind.pack).processFirstLetterInput("o")
         assertEquals(before, store.values.filterKeys { it in before })
         assertEquals(0, session(SessionKind.pack).revealedCount(1, CardSection.title))
+    }
+
+    @Test
+    fun flashcardsResumeSeparatelyFromTypedAnswersAndResetOnRetry() {
+        setMode(StudyMode.flashcards)
+        val m = session()
+        assertFalse(m.isCardAnswered)
+        m.showAnswer()
+        m.showAnswer()
+        assertTrue(m.isCardAnswered)
+        assertEquals(1, m.completedCount)
+        assertFalse(m.isSessionComplete)
+        assertNull(m.submitResults[v1.id])
+        assertTrue(m.titleRevealedCounts.isEmpty())
+        assertTrue(m.verseRevealedCounts.isEmpty())
+        val saved = Json.parseToJsonElement(store.getString("currentSessionProgress")!!).jsonObject
+        assertEquals("[1]", saved["shownAnswers"].toString())
+
+        setMode(StudyMode.firstLetter)
+        assertFalse(session().isCardComplete)
+        assertEquals(0, session().completedCount)
+        setMode(StudyMode.flashcards)
+        val resumed = session()
+        assertEquals(1, resumed.currentIndex)
+        assertFalse(resumed.isCardComplete)
+        resumed.showAnswer()
+        assertTrue(resumed.isSessionComplete)
+        resumed.resetAllProgress()
+        assertFalse(resumed.isSessionComplete)
+        assertTrue(session().shownAnswers.isEmpty())
+    }
+
+    @Test
+    fun flashcardReviewWaitsForAGradeAndUndoRestoresTheSchedule() {
+        setMode(StudyMode.flashcards)
+        val m = session(SessionKind.srs)
+        m.showAnswer()
+        assertTrue(m.isCardComplete)
+        assertNull(SRSStore.shared.state(v1))
+        assertNull(m.suggestedGradeFor(v1))
+        assertTrue(m.sessionGrades.isEmpty())
+        assertFalse(session(SessionKind.srs).isCardComplete)
+        m.grade(SRSGrade.good)
+        assertNotNull(SRSStore.shared.state(v1))
+        m.goForward()
+        assertFalse(m.isCardAnswered)
+        assertEquals(0, m.undoLastGrade())
+        assertNull(SRSStore.shared.state(v1))
+        m.goBackward()
+        assertTrue(m.isCardAnswered)
+        assertTrue(m.sessionGrades.isEmpty())
     }
 
     @Test

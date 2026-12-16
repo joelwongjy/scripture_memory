@@ -17,7 +17,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.ui.theme.CardFont
 import joel.scripturememory.ui.theme.CardFontStyle
@@ -28,7 +27,9 @@ import kotlin.math.floor
 private const val naturalLineHeight = 1.2f
 
 object VerseFit {
-    private val sizes = HashMap<String, Float>()
+    private val sizes = object : LinkedHashMap<String, Float>(128, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Float>): Boolean = size > 512
+    }
 
     fun style(kind: CardFontStyle, size: Float, lineSpacing: Float, density: Density): TextStyle {
         val px = with(density) { size.dp.toSp() }
@@ -63,7 +64,7 @@ object VerseFit {
         density: Density,
     ): Float {
         if (width <= 1.dp || height <= 1.dp || text.isEmpty()) return maxSize
-        val key = "$kind|${width.value}|${height.value}|$lineSpacing|$minSize|$maxSize|${density.density}|$text"
+        val key = "$kind|${width.value}|${height.value}|$lineSpacing|$minSize|$maxSize|${density.density}|${density.fontScale}|$text"
         return sizes.getOrPut(key) {
             search(measurer, text, width, height.value, kind, lineSpacing, minSize, maxSize, density)
         }
@@ -81,13 +82,17 @@ object VerseFit {
         density: Density,
     ): Float {
         if (height(measurer, text, width, maxSize, kind, lineSpacing, density) <= height) return maxSize
-        var low = minSize
-        var high = maxSize
-        repeat(12) {
+        var low = floor(minSize * 2).toInt()
+        var high = ceil(maxSize * 2).toInt()
+        while (low + 1 < high) {
             val middle = (low + high) / 2
-            if (height(measurer, text, width, middle, kind, lineSpacing, density) <= height) low = middle else high = middle
+            if (height(measurer, text, width, middle / 2f, kind, lineSpacing, density) <= height) {
+                low = middle
+            } else {
+                high = middle
+            }
         }
-        return floor(low * 2) / 2
+        return maxOf(minSize, low / 2f)
     }
 }
 

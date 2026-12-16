@@ -1,6 +1,7 @@
 package joel.scripturememory.ui.pouch
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,8 +20,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import joel.scripturememory.model.CardFooter
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseCatalog
+import joel.scripturememory.ui.study.AnswerCard
+import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,7 +44,6 @@ class CardTextFitTests {
             .distinctBy { listOf(it.packName, it.title, it.book, it.reference, it.verse, it.version, it.subpack) }
     }
 
-
     @Test
     fun everyCardFitsItsText() {
         var shown by mutableStateOf(Shown(cards.first(), 256f, 1f, true))
@@ -50,11 +53,9 @@ class CardTextFitTests {
                 AppTheme {
                     PaperAppearance {
                         Box(Modifier.testTag("card")) {
-                            if (shown.front) {
-                                PouchVerseCard(shown.verse, isLearnt = true, width = shown.width.dp)
-                            } else {
-                                PouchCardBack(shown.verse, shown.width.dp)
-                            }
+                            PouchVerseCard(
+                                shown.verse, isLearnt = true, width = shown.width.dp, concealed = !shown.front,
+                            )
                         }
                     }
                 }
@@ -68,8 +69,8 @@ class CardTextFitTests {
                     for (verse in cards) {
                         compose.runOnIdle { shown = Shown(verse, width, fontScale, front) }
                         compose.waitForIdle()
-                        val face = if (front) "front" else "back"
-                        problems += problems(verse).map {
+                        val face = if (front) "visible" else "hidden"
+                        problems += problems().map {
                             "${verse.packName} · ${verse.book} ${verse.reference} ($face, ${width.toInt()}dp, text ×$fontScale): $it"
                         }
                     }
@@ -80,7 +81,36 @@ class CardTextFitTests {
         assertTrue("${problems.size} problems:\n" + problems.take(40).joinToString("\n"), problems.isEmpty())
     }
 
-    private fun problems(verse: Verse): List<String> {
+    @Test
+    fun longAnswersRemainReadable() {
+        val longCards = (cards.sortedByDescending { it.verse.length }.take(12) +
+            cards.sortedByDescending { it.title.length }.take(8)).distinct()
+        var shown by mutableStateOf(Shown(longCards.first(), 256f, 1f, true))
+        compose.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, shown.fontScale)) {
+                AppTheme {
+                    val height = maxOf(280f, shown.width / AppLayout.cardAspect)
+                    Box(Modifier.size(shown.width.dp, height.dp).testTag("card")) {
+                        AnswerCard(shown.verse, CardFooter.label(shown.verse), revealed = true, showCardLabel = true)
+                    }
+                }
+            }
+        }
+        val problems = mutableListOf<String>()
+        for (width in listOf(256f, 330f)) {
+            for (scale in listOf(1f, 2f)) {
+                for (verse in longCards) {
+                    compose.runOnIdle { shown = Shown(verse, width, scale, true) }
+                    compose.waitForIdle()
+                    problems += problems().map { "${verse.book} ${verse.reference} ($width dp, ×$scale) $it" }
+                }
+            }
+        }
+        assertTrue("${problems.size} issues:\n" + problems.take(12).joinToString("\n"), problems.isEmpty())
+    }
+
+    private fun problems(): List<String> {
         val card = compose.onNodeWithTag("card", useUnmergedTree = true).fetchSemanticsNode()
         val bounds = card.boundsInRoot
         val found = mutableListOf<String>()

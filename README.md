@@ -15,7 +15,11 @@ Memorize Bible verses a few minutes a day. The app shows each verse again just b
 
 - **487 verses in 15 packs** from The Navigators: Topical Memory System (TMS 60 and TMS 180), Design for Discipleship, and 5 Assurances.
 - **A daily review** that picks which verses are due. Rate each one Again, Hard, Good or Easy, like Anki.
-- **Practice your way.** Type the first letter of each word, every word, or the whole verse, or say it out loud.
+- **Flashcards** for practice without typing. Choose Flashcards in Settings under Study. Recall the verse, tap to reveal it, then rate yourself in Daily Review. Practice and Quiz leave your schedule alone.
+- **Typing and voice practice.** Type initials, full words or the whole verse, or say it out loud.
+- **A quick memory check.** Hold the words on a pack card to hide them until you let go. Hold the bottom label to practise that verse or change its learnt status.
+- **On Your Own (OYO) packs.** In Packs, tap + and choose Add Verse. Paste a verse with its reference and translation from your Bible app, check the filled fields, then tap Add.
+- **Anki import and export.** Choose which scripture decks to import from an `.apkg` file and whether to carry over supported review schedules. Keep the original file for Anki-specific features and full history.
 - **Search** any verse by reference or words.
 - **NIV 1984**, or NIV 2011 for TMS 60.
 - **Streaks, reminders and home-screen widgets.**
@@ -23,7 +27,7 @@ Memorize Bible verses a few minutes a day. The app shows each verse again just b
 
 ## Privacy
 
-No accounts, ads or tracking. Your verses and progress stay on your device and in your iCloud. The app sends anonymous usage stats (which screens are used, never your verses) through [TelemetryDeck](https://telemetrydeck.com). Turn it off in Settings › Privacy › Share Anonymous Usage.
+The app works without an account or ads. Anonymous usage reporting through [TelemetryDeck](https://telemetrydeck.com) is on by default. Events include screen visits and study session summaries. They exclude verse text, personal pack names and search terms. You can turn reporting off in Settings › Privacy › Share Anonymous Usage.
 
 ## Build it yourself
 

@@ -56,6 +56,8 @@ struct ContentView: View {
                     Analytics.log(.onboardingFinished(start: .restoredFromICloud, bibleVersion: bibleVersion.rawValue))
                     hasOnboarded = true
                 } else {
+                    // Fresh installs already have onboarding. The Home tip is for upgrades.
+                    UserDefaults.standard.set(true, forKey: StudyMode.flashcardsNoticeKey)
                     // Already-studying users skip the "Welcome to the app" hero and
                     // just set their starting point; fresh installs get the full intro.
                     cover = .onboarding(showsWelcome: SRSStore.shared.states.isEmpty)

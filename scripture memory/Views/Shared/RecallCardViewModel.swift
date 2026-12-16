@@ -22,6 +22,7 @@ class RecallCardViewModel: ObservableObject {
     init(verses: [Verse], initialIndex: Int = 0) {
         self.verses       = verses
         self.currentIndex = initialIndex
+        syncActiveSection()
     }
 
     // MARK: - Progress
@@ -30,6 +31,14 @@ class RecallCardViewModel: ObservableObject {
     @Published var verseRevealedCounts: [Int: Int]          = [:]
     @Published var submitResults:       [Int: SubmitResult] = [:]
 
+    @Published var shownAnswers = Set<Int>()
+
+    func showAnswer() {
+        guard studyMode == .flashcards, let id = currentVerse?.id,
+              shownAnswers.insert(id).inserted else { return }
+        progressDidChange()
+    }
+
     @Published var inputText  = ""
     private(set) var misses = 0
     @Published var titleInput = ""
@@ -37,6 +46,8 @@ class RecallCardViewModel: ObservableObject {
 
     /// Called after any change to progress that's worth keeping. No-op here.
     func progressDidChange() {}
+
+    func wordRevealed(first: Bool, last: Bool) { progressDidChange() }
 
     // MARK: - Derived State
 
@@ -47,6 +58,8 @@ class RecallCardViewModel: ObservableObject {
     var isCardComplete: Bool {
         guard let verse = currentVerse else { return false }
         switch studyMode {
+        case .flashcards:
+            return shownAnswers.contains(verse.id)
         case .submit:
             return submitResults[verse.id]?.isAllCorrect == true
         default:
@@ -158,7 +171,6 @@ class RecallCardViewModel: ObservableObject {
             submitResults[verse.id] = result
         }
         StreakStore.shared.recordToday()   // submitting a verse counts toward the streak
-        progressDidChange()
         titleInput = ""
         verseInput = ""
         return result
@@ -167,9 +179,8 @@ class RecallCardViewModel: ObservableObject {
     func retrySubmit() {
         guard let verse = currentVerse else { return }
         withAnimation(AppMotion.content) {
-            submitResults.removeValue(forKey: verse.id)
+            _ = submitResults.removeValue(forKey: verse.id)
         }
-        progressDidChange()
         titleInput = ""
         verseInput = ""
     }
@@ -304,7 +315,7 @@ class RecallCardViewModel: ObservableObject {
         withAnimation(AppMotion.content) {
             setRevealed(newCount, for: verse.id, section: activeSection)
         }
-        progressDidChange()
+        wordRevealed(first: revealed == 0, last: newCount >= sectionWords.count)
         if newCount >= sectionWords.count {
             switchSectionIfNeeded(verse: verse)
             if isCardComplete {
