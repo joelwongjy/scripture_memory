@@ -46,6 +46,19 @@ struct SRSCardState: Codable, Equatable {
     /// Absolute next-due moment.
     var due:           Date
     var lastReviewed:  Date?
+    /// Some imported schedules have no review log. Keep them when unmarking a verse.
+    var importedWithoutReviewDate: Bool?
+
+    func lastReviewLabel(now: Date = Date()) -> String? {
+        guard let lastReviewed else { return nil }
+        let elapsed = now.timeIntervalSince(lastReviewed)
+        guard elapsed >= 0 else { return nil }
+        guard elapsed >= 60 else { return "Last reviewed just now" }
+        let (seconds, unit) = elapsed < 3600 ? (60.0, "minute")
+            : elapsed < 86_400 ? (3600.0, "hour") : (86_400.0, "day")
+        let count = Int(elapsed / seconds)
+        return "Last reviewed \(count) \(unit)\(count == 1 ? "" : "s") ago"
+    }
 
     /// Initial state for a brand-new card encountered for the first time.
     static func newCard(key: String, now: Date) -> SRSCardState {
@@ -91,7 +104,7 @@ struct SRSCardState: Codable, Equatable {
 
     /// Scheduled but never graded. Only `justLearnt` leaves a stored state like
     /// this, so removing it loses no review history.
-    var isUngraded: Bool { lastReviewed == nil }
+    var isUngraded: Bool { lastReviewed == nil && importedWithoutReviewDate != true }
 }
 
 // MARK: - Config

@@ -32,8 +32,23 @@ data class SRSCardState(
     val learningStep: Int,
     val due: Date,
     val lastReviewed: Date? = null,
+    // Keep imported schedules without a review log when unmarking a verse.
+    val importedWithoutReviewDate: Boolean? = null,
 ) {
-    val isUngraded: Boolean get() = lastReviewed == null
+    fun lastReviewLabel(now: Date = Date.now()): String? {
+        val elapsed = now.timeIntervalSince(lastReviewed ?: return null)
+        if (elapsed < 0) return null
+        if (elapsed < 60) return "Last reviewed just now"
+        val (seconds, unit) = when {
+            elapsed < 3600 -> 60 to "minute"
+            elapsed < 86_400 -> 3600 to "hour"
+            else -> 86_400 to "day"
+        }
+        val count = (elapsed / seconds).toInt()
+        return "Last reviewed $count $unit" + (if (count == 1) "" else "s") + " ago"
+    }
+
+    val isUngraded: Boolean get() = lastReviewed == null && importedWithoutReviewDate != true
 
     companion object {
         fun newCard(key: String, now: Date): SRSCardState = SRSCardState(

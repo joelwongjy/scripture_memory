@@ -29,6 +29,8 @@ data class Verse(
     val part: String = "",
     @Transient val packName: String = "",
 ) {
+    val isPrintedDEP: Boolean get() = packName.startsWith("DEP ")
+
     val pinnedVersion: String?
         get() {
             val v = version?.trimmingWhitespaces()

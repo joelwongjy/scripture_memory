@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +44,8 @@ fun SessionCompletePanel(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(
-            (if (compact) Modifier else Modifier.weight(1f)).semantics(mergeDescendants = true) {},
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            (if (compact) Modifier else Modifier.weight(1f).padding(bottom = 12.dp)).semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

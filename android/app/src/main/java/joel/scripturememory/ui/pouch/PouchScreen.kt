@@ -75,10 +75,12 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -103,6 +105,7 @@ import joel.scripturememory.model.PackCloseMethod
 import joel.scripturememory.model.PackListLayout
 import joel.scripturememory.model.PackPositions
 import joel.scripturememory.model.PracticeEntry
+import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseActionSource
@@ -112,6 +115,7 @@ import joel.scripturememory.ui.components.AppMenu
 import joel.scripturememory.ui.components.ChromeIconButton
 import joel.scripturememory.ui.components.ChromeTextButton
 import joel.scripturememory.ui.components.FavoriteStarButton
+import joel.scripturememory.ui.components.FullWindowDialog
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.JumpToCurrentButton
 import joel.scripturememory.ui.components.LocalCovers
@@ -142,6 +146,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+private const val didRevealKey = "pouch.didReveal.v1"
 private const val jumpLabelShownKey = "pouch.jumpLabelShown.v1"
 private val swipeSlop = 12.dp
 private const val swipeFollow = 0.6f
@@ -201,6 +206,7 @@ fun PouchScreen(
     LaunchedEffect(liveVerses.size) {
         if (liveVerses.size == shownCount) return@LaunchedEffect
         shownCount = liveVerses.size
+        c.expandedVerse = null
         if (liveVerses.isEmpty()) {
             c.close(PackCloseMethod.closeButton)
             return@LaunchedEffect
@@ -405,6 +411,10 @@ fun PouchScreen(
         Box(Modifier.fillMaxSize().padding(bottom = below)) {
             UndoToastHost(undoToast) { undoToast = it }
         }
+    }
+
+    c.expandedVerse?.let { verse ->
+        PackRecallScreen(verse, onReveal = c::heldVerse, onClose = { c.expandedVerse = null })
     }
 
     val userPackID = pack.userPackID
@@ -782,10 +792,9 @@ private fun ListCard(
     verse: Verse,
     width: Dp,
     onComplete: (Verse, VerseActionSource) -> Unit,
-    concealed: Boolean = false,
 ) {
     PaperAppearance {
-        PouchVerseCard(verse, LearningStore.shared.isLearnt(verse), width, concealed = concealed) {
+        PouchVerseCard(verse, LearningStore.shared.isLearnt(verse), width) {
             CardAccessory(verse, onComplete)
         }
     }
@@ -925,7 +934,6 @@ private fun FannedCard(
     val learning = LearningStore.shared
     val favorites = FavoritesStore.shared
     var showsMenu by remember(verse.id) { mutableStateOf(false) }
-    var held by remember(verse.id) { mutableStateOf(false) }
     val isFavorite = favorites.isFavorite(verse)
     val isLearnt = learning.isLearnt(verse)
 
@@ -949,7 +957,12 @@ private fun FannedCard(
             .size(width, height)
             .listCardShadow()
             .clearAndSetSemantics {
-                contentDescription = if (held) "${verse.book} ${verse.reference}" else "${verse.spokenHeading}. ${verse.verse}"
+                contentDescription = "${verse.spokenHeading}. ${verse.verse}"
+                role = Role.Button
+                onClick("Open reference for recall") {
+                    c.expand(verse)
+                    true
+                }
                 customActions = listOf(
                     CustomAccessibilityAction("Practice This Verse") {
                         onPractice()
@@ -965,32 +978,15 @@ private fun FannedCard(
                     },
                 )
             }
+            .pressable(
+                onLongClick = {
+                    HapticEngine.light()
+                    showsMenu = true
+                },
+                onClick = { c.expand(verse) },
+            ),
     ) {
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp).pointerInput(verse.id) {
-                detectTapGestures(onLongPress = { showsMenu = true })
-            },
-        )
-        ListCard(verse, width, onComplete, concealed = held)
-        Box(
-            Modifier.matchParentSize().padding(bottom = 44.dp).pointerInput(verse.id) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    val ended = withTimeoutOrNull(200L) {
-                        waitForUpOrCancellation()
-                        true
-                    }
-                    if (ended == true) return@awaitEachGesture
-                    held = true
-                    try {
-                        c.heldVerse()
-                        waitForUpOrCancellation()
-                    } finally {
-                        held = false
-                    }
-                }
-            },
-        )
+        ListCard(verse, width, onComplete)
         if (showsMenu) {
             AppMenu(
                 actions = listOf(
@@ -1002,6 +998,75 @@ private fun FannedCard(
                     },
                 ),
                 onDismiss = { showsMenu = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PackRecallScreen(verse: Verse, onReveal: () -> Unit, onClose: () -> Unit) {
+    FullWindowDialog(onBack = onClose) {
+        val colors = AppTheme.colors
+        var holding by remember { mutableStateOf(false) }
+        var accessibleAnswer by remember { mutableStateOf(false) }
+        val showing = holding || accessibleAnswer
+        val reviewed = SRSStore.shared.state(verse)
+        val lastReview = remember(reviewed) { reviewed?.lastReviewLabel() }
+        var didReveal by remember { mutableStateOf(AppDefaults.standard.getBool(didRevealKey) == true) }
+        fun reveal() {
+            if (!didReveal) {
+                didReveal = true
+                AppDefaults.standard.putBool(didRevealKey, true)
+            }
+            onReveal()
+        }
+        BoxWithConstraints(
+            Modifier.fillMaxSize().background(colors.background).padding(WindowInsets.safeDrawing.asPaddingValues()),
+            contentAlignment = Alignment.Center,
+        ) {
+            val width = minOf(minOf(maxWidth, AppLayout.studyColumnWidth) - AppLayout.screenMargin * 2,
+                (maxHeight - 76.dp) * AppLayout.cardAspect)
+                .coerceAtLeast(1.dp)
+            Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { onClose() } })
+            Column(
+                Modifier
+                    .clearAndSetSemantics {
+                        contentDescription = (if (showing) "${verse.spokenHeading}. ${verse.verse}" else "${verse.book} ${verse.reference}") +
+                            (lastReview?.let { ". $it" } ?: "")
+                        role = Role.Button
+                        onClick(if (showing) "Hide verse" else "Reveal verse") {
+                            accessibleAnswer = !accessibleAnswer
+                            if (accessibleAnswer) reveal()
+                            true
+                        }
+                    }
+                    .pointerInput(verse.id) {
+                        awaitEachGesture {
+                            awaitFirstDown().consume()
+                            holding = true
+                            try {
+                                reveal()
+                                waitForUpOrCancellation()?.consume()
+                            } finally {
+                                holding = false
+                            }
+                        }
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(AppLayout.spacing),
+            ) {
+                PackRecallCard(verse, width, revealed = showing)
+                Text(
+                    if (didReveal) lastReview ?: " " else "Hold the card to reveal the verse",
+                    Modifier.padding(bottom = 20.dp),
+                    style = AppType.footnote,
+                    color = colors.secondaryLabel,
+                )
+            }
+            ChromeIconButton(
+                R.drawable.ic_x, "Close reference",
+                Modifier.align(Alignment.TopStart).padding(start = AppLayout.screenMargin, top = 8.dp),
+                onClick = onClose,
             )
         }
     }

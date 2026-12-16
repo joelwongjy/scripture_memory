@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -114,6 +115,19 @@ class BibleReferenceVectorTests {
         assertEquals(SRSPhase.review, state?.phase)
         assertEquals(37.0, state?.interval ?: 0.0, 0.0)
         assertEquals(2.35, state?.ease ?: 0.0, 0.0)
+        assertEquals(review.lastReviewed, state?.lastReviewed)
+        val now = Date.now()
+        val imported = requireNotNull(AnkiVerseImport.state(review.copy(lastReviewed = null), "k", now))
+        assertNull(imported.lastReviewed)
+        assertFalse(imported.isUngraded)
+        val graded = updateSRS(imported, SRSGrade.good, now)
+        assertEquals(now, graded.lastReviewed)
+        assertNull(graded.importedWithoutReviewDate)
+        assertNull(imported.lastReviewLabel(now))
+        assertEquals("Last reviewed just now", graded.lastReviewLabel(now))
+        assertEquals("Last reviewed 1 minute ago", graded.lastReviewLabel(now.addingTimeInterval(60.0)))
+        assertEquals("Last reviewed 3 hours ago", graded.lastReviewLabel(now.addingTimeInterval(10_800.0)))
+        assertEquals("Last reviewed 12 days ago", graded.lastReviewLabel(now.addingTimeInterval(12 * 86_400.0)))
     }
 
     @Test

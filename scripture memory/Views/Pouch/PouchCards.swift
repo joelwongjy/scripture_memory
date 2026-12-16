@@ -99,7 +99,6 @@ struct PouchVerseCard<Accessory: View>: View {
     let verse: Verse
     let isLearnt: Bool
     let width: CGFloat
-    var concealed = false
     @ViewBuilder var accessory: () -> Accessory
 
     @Environment(\.dynamicTypeSize) private var dynamicType
@@ -147,12 +146,11 @@ struct PouchVerseCard<Accessory: View>: View {
             .padding(.top, 1.4 * u)
         }
         .padding(.horizontal, 7 * u)
-        .padding(.top, 5.2 * u)
-        .padding(.bottom, 3.6 * u)
+        .padding(.vertical, 4.4 * u)
         .frame(width: width, height: width / PouchMetrics.cardAspect)
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(concealed ? reference : "\(verse.spokenHeading). \(verse.verse)")
+        .accessibilityLabel("\(verse.spokenHeading). \(verse.verse)")
     }
 
     private var reference: String { "\(verse.book) \(verse.reference)" }
@@ -165,7 +163,6 @@ struct PouchVerseCard<Accessory: View>: View {
             Text(verse.title.isEmpty ? reference : verse.title)
                 .font(CardFont.font(.title, size: 4.6 * u))
                 .foregroundStyle(PouchInk.title)
-                .opacity(concealed && !verse.title.isEmpty ? 0 : 1)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 2 * u)
@@ -183,14 +180,12 @@ struct PouchVerseCard<Accessory: View>: View {
                         maxSize: ceiling(share: PackListLayout.verseTextShare))
             .foregroundStyle(PouchInk.body)
             .padding(.top, 1.4 * u)
-            .opacity(concealed ? 0 : 1)
     }
 
     @ViewBuilder
     private func printedHeading(_ u: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(VerseNumbering.numberedTitle(for: verse))
-                .opacity(concealed ? 0 : 1)
                 .font(CardFont.font(.printTitle, size: 4.4 * u))
                 .foregroundStyle(PouchInk.body)
                 .lineLimit(2)
@@ -214,11 +209,36 @@ struct PouchVerseCard<Accessory: View>: View {
             }
         }
         .padding(.top, 1.2 * u)
-        FittedVerseText(text: verse.verse, lineSpacing: 0.5 * u, minSize: 2 * u, maxSize: ceiling(share: PackListLayout.printedVerseShare),
+        FittedVerseText(text: verse.verse, lineSpacing: 0.5 * u, minSize: 2 * u, maxSize: ceiling(share: PackListLayout.verseTextShare),
                         style: .printBody, closingLine: reference)
             .foregroundStyle(PouchInk.body)
             .padding(.top, 0.6 * u)
-            .opacity(concealed ? 0 : 1)
+    }
+}
+
+/// Use the same printed face when checking a pack and studying DEP Flashcards.
+struct PackRecallCard: View {
+    let verse: Verse
+    let width: CGFloat
+    let revealed: Bool
+
+    var body: some View {
+        Group {
+            if revealed {
+                PouchVerseCard(verse: verse, isLearnt: false, width: width) { EmptyView() }
+            } else {
+                Text("\(verse.book) \(verse.reference)")
+                    .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
+                    .foregroundStyle(PouchInk.body)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, width * 0.07)
+                    .frame(width: width, height: width / PouchMetrics.cardAspect)
+                    .background(PaperFace())
+            }
+        }
+        .paperAppearance()
+        .listCardShadow()
+        .contentShape(Rectangle())
     }
 }
 

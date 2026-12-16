@@ -29,9 +29,22 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
 
     var shownAnswers: Set<Int> by mutableStateOf(emptySet())
 
+    // Hiding an answer is temporary. Keep the record of cards already checked.
+    private var hiddenAnswerID by mutableStateOf<Int?>(null)
+
+    fun answerIsVisible(id: Int) = id in shownAnswers && hiddenAnswerID != id
+
+    fun toggleAnswer() {
+        val id = currentVerse?.id ?: return
+        if (studyMode != StudyMode.flashcards) return
+        if (answerIsVisible(id)) hiddenAnswerID = id else showAnswer()
+    }
+
     fun showAnswer() {
         val id = currentVerse?.id ?: return
-        if (studyMode != StudyMode.flashcards || id in shownAnswers) return
+        if (studyMode != StudyMode.flashcards) return
+        hiddenAnswerID = null
+        if (id in shownAnswers) return
         shownAnswers = shownAnswers + id
         progressDidChange()
     }

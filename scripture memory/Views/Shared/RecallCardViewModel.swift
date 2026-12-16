@@ -33,9 +33,24 @@ class RecallCardViewModel: ObservableObject {
 
     @Published var shownAnswers = Set<Int>()
 
+    // Hiding an answer is temporary. Keep the record of cards already checked.
+    @Published private var hiddenAnswerID: Int?
+
+    func answerIsVisible(_ id: Int) -> Bool {
+        shownAnswers.contains(id) && hiddenAnswerID != id
+    }
+
+    func toggleAnswer() {
+        guard studyMode == .flashcards, let id = currentVerse?.id else { return }
+        if answerIsVisible(id) { hiddenAnswerID = id }
+        else { showAnswer() }
+    }
+
     func showAnswer() {
-        guard studyMode == .flashcards, let id = currentVerse?.id,
-              shownAnswers.insert(id).inserted else { return }
+        guard studyMode == .flashcards, let id = currentVerse?.id else { return }
+        if hiddenAnswerID != nil { hiddenAnswerID = nil }
+        guard !shownAnswers.contains(id) else { return }
+        shownAnswers.insert(id)
         progressDidChange()
     }
 

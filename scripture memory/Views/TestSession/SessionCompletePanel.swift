@@ -31,7 +31,9 @@ struct SessionCompletePanel: View {
     var body: some View {
         let again = vm.kind == .pack ? "Practice Again" : "Try Again"
         VStack(spacing: 8) {
-            result.frame(maxHeight: compact ? nil : .infinity)
+            result
+                .frame(maxHeight: compact ? nil : .infinity, alignment: .bottom)
+                .padding(.bottom, compact ? 0 : 12)
             if compact {
                 HStack(spacing: 12) {
                     Button(again, action: onRetry).frame(maxWidth: .infinity, minHeight: 44)

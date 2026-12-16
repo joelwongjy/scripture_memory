@@ -146,7 +146,7 @@ struct HomeView: View {
                 .accessibilityLabel("Dismiss Flashcards tip")
                 .padding(.trailing, -12)
             }
-            Text("Tap to reveal a verse, then rate your recall in Daily Review. In Packs, hold a card to hide the words.")
+            Text("In Daily Review, tap to reveal the verse and rate your recall. In Packs, tap a card to see the reference, then hold to reveal the verse.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

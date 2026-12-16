@@ -47,15 +47,14 @@ struct PackEditorView: View {
             .sheet(item: $verseSheet) { sheet in
                 if let packID { VerseEditorView(packID: packID, editing: sheet.verse) }
             }
-            .confirmationDialog("Delete \(pack?.name ?? "this pack")?", isPresented: $confirmDelete,
-                                titleVisibility: .visible) {
+            .alert("Delete \(pack?.name ?? "this pack")?", isPresented: $confirmDelete) {
+                Button("Cancel", role: .cancel) {}
                 Button("Delete Pack", role: .destructive) {
                     if let packID { store.deletePack(id: packID) }
                     dismiss()
                 }
             } message: {
-                Text(pack?.verses.count == 1 ? "Deletes 1 card and its history on all your devices."
-                                              : "Deletes \(pack?.verses.count ?? 0) cards and their history on all your devices.")
+                if let pack { Text(pack.deletionMessage) }
             }
             .onAppear {
                 if pack == nil { nameFocused = true }
@@ -124,17 +123,18 @@ struct PackEditorView: View {
                             Text("\(verse.book) \(verse.reference)")
                                 .foregroundStyle(Color.primary)
                             if let version = verse.version {
-                                Text(version).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                                Text(version).font(.caption.weight(.medium)).foregroundStyle(Color.secondary)
                             }
                         }
                         Text(verse.title.isEmpty ? verse.text : verse.title)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .foregroundStyle(Color.secondary)
+                            .lineLimit(2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
             .onDelete { offsets in
                 store.deleteVerses(Set(offsets.map { pack.verses[$0].id }), in: pack.id)
@@ -189,6 +189,13 @@ struct PackEditorView: View {
         guard let pack else { return }
         store.updatePack(id: pack.id, name: name, color: color)
         name = store.pack(id: pack.id)?.name ?? name
+    }
+}
+
+extension UserPack {
+    var deletionMessage: String {
+        verses.count == 1 ? "Deletes 1 card and its history on all your devices."
+                          : "Deletes \(verses.count) cards and their history on all your devices."
     }
 }
 

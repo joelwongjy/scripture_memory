@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -322,7 +323,7 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
         val columnWidth = min(maxWidth, AppLayout.studyColumnWidth)
         val cardWidth = columnWidth - AppLayout.screenMargin * 2
         val flashcards = state.studyMode == StudyMode.flashcards
-        val cardHeight = maxOf(cardWidth / AppLayout.cardAspect, if (flashcards) 280.dp else 0.dp)
+        val cardHeight = cardWidth / AppLayout.cardAspect
         val isShort = maxHeight < AppLayout.shortStudyHeight
         val compactSummary = maxHeight < cardHeight + 280.dp
 
@@ -361,6 +362,19 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
                         PeekLayer(state, cardWidth, cardH)
                     }
                     if (showsPosition) PositionLabel(state, Modifier.align(Alignment.TopEnd))
+                }
+                if (!state.showSessionSummary && room >= cardHeight + 44.dp) {
+                    val card = vm.currentVerse?.let { vm.displayState(it) }
+                    val label = remember(card?.key, card?.lastReviewed) { card?.lastReviewLabel() }
+                    if (label != null) {
+                        Text(
+                            label,
+                            Modifier.align(Alignment.TopCenter).padding(top = cardHeight + 28.dp),
+                            style = AppType.footnote,
+                            color = AppTheme.colors.secondaryLabel,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
 
@@ -429,7 +443,7 @@ private fun Modifier.cardGestures(state: TestSessionState): Modifier = pointerIn
                     val velocity = tracker.calculateVelocity()
                     state.dragEnded(translation, Offset(velocity.x, velocity.y) * dpPerPx)
                 } else if (!wandered && !taken && !change.isConsumed) {
-                    if (state.studyMode == StudyMode.flashcards) state.vm.showAnswer()
+                    if (state.studyMode == StudyMode.flashcards) state.vm.toggleAnswer()
                     else if (state.studyMode != StudyMode.submit) state.focusInput()
                 }
                 break
@@ -525,9 +539,15 @@ private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, int
         (interactive || (isDirectNext && !hasResult) || (isDirectPrev && !hasResult))
 
     if (studyMode == StudyMode.flashcards) {
+        val visible = vm.answerIsVisible(verse.id)
         AnswerCard(
-            verse, vm.cardLabel(verse), revealed = verse.id in vm.shownAnswers, showCardLabel = state.showsCardLabel,
-            modifier = if (interactive) Modifier else Modifier.clearAndSetSemantics {},
+            verse, vm.cardLabel(verse), revealed = visible, showCardLabel = state.showsCardLabel,
+            modifier = if (interactive) Modifier.semantics(mergeDescendants = true) {
+                onClick(if (visible) "Hide answer" else "Show answer") {
+                    vm.toggleAnswer()
+                    true
+                }
+            } else Modifier.clearAndSetSemantics {},
         )
     } else if (showSubmitSurface) {
         SubmitCardView(
@@ -627,8 +647,8 @@ private fun bandFor(state: TestSessionState): Band {
     val vm = state.vm
     val verse = vm.currentVerse
     val kind = when {
+        state.studyMode == StudyMode.flashcards && (verse == null || !vm.answerIsVisible(verse.id)) -> BandKind.ShowAnswer
         vm.isCardComplete -> if (state.isReview) BandKind.Grading else BandKind.Next
-        state.studyMode == StudyMode.flashcards -> BandKind.ShowAnswer
         state.studyMode != StudyMode.submit -> BandKind.Recall
         verse != null && verse.id in vm.submitResults ->
             if (state.isReview) BandKind.Grading else BandKind.SubmitRetry

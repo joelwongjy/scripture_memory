@@ -13,6 +13,7 @@ struct PackListView: View {
     @State private var showOrganizer: Bool              = false
     @State private var tileFrames                       = TileFrames()
     @State private var editing:       EditedPack?       = nil
+    @State private var deleting:      UserPack?
     @State private var addingVerse = false
     @State private var importing:     Bool              = false
     @State private var createdPackID: String?           = nil
@@ -122,6 +123,14 @@ struct PackListView: View {
                 .accessibilityLabel("Add Pack or Verse")
             }
         }
+        .alert("Delete \(deleting?.name ?? "this pack")?", isPresented: Binding(
+            get: { deleting != nil }, set: { if !$0 { deleting = nil } }
+        ), presenting: deleting) { pack in
+            Button("Cancel", role: .cancel) {}
+            Button("Delete Pack", role: .destructive) { userPacks.deletePack(id: pack.id) }
+        } message: { pack in
+            Text(pack.deletionMessage)
+        }
         .sheet(item: $editing, onDismiss: revealNewPack) { item in
             PackEditorView(packID: item.packID, addsVerseOnOpen: item.addsVerse)
         }
@@ -218,6 +227,11 @@ struct PackListView: View {
                     editing = EditedPack(packID: id)
                 } label: {
                     Label("Edit Pack", systemImage: "pencil")
+                }
+                Button(role: .destructive) {
+                    deleting = userPacks.pack(id: id)
+                } label: {
+                    Label("Delete Pack", systemImage: "trash")
                 }
             }
         }

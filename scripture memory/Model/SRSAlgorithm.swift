@@ -21,6 +21,7 @@ func updateSRS(
 ) -> SRSCardState {
     var s = state
     s.lastReviewed = now
+    s.importedWithoutReviewDate = nil
 
     switch s.phase {
     case .learning:

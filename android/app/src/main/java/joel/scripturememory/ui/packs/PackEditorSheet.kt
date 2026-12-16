@@ -261,20 +261,11 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
         }
 
         if (confirmDelete && pack != null) {
-            AppAlert(
-                title = "Delete ${pack.name}?",
-                message = if (pack.verses.size == 1) "Deletes 1 card and its history on all your devices."
-                else "Deletes ${pack.verses.size} cards and their history on all your devices.",
-                actions = listOf(
-                    AlertAction("Cancel", isCancel = true),
-                    AlertAction("Delete Pack", isDestructive = true) {
-                        currentID = null
-                        store.deletePack(pack.id)
-                        sheet.dismiss()
-                    },
-                ),
-                onDismiss = { confirmDelete = false },
-            )
+            DeletePackAlert(pack, onDismiss = { confirmDelete = false }) {
+                currentID = null
+                store.deletePack(pack.id)
+                sheet.dismiss()
+            }
         }
     }
 
@@ -282,6 +273,20 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
     verseSheet?.let { sheet ->
         if (id != null) VerseEditorSheet(id, sheet.verse, onDismiss = { verseSheet = null })
     }
+}
+
+@Composable
+internal fun DeletePackAlert(pack: UserPack, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    AppAlert(
+        title = "Delete ${pack.name}?",
+        message = if (pack.verses.size == 1) "Deletes 1 card and its history on all your devices."
+        else "Deletes ${pack.verses.size} cards and their history on all your devices.",
+        actions = listOf(
+            AlertAction("Cancel", isCancel = true),
+            AlertAction("Delete Pack", isDestructive = true, onClick = onDelete),
+        ),
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable
@@ -318,7 +323,7 @@ private fun VerseRow(
                 Text("${verse.book} ${verse.reference}", style = AppType.body, color = colors.label)
                 verse.version?.let { Text(it, style = AppType.footnote, color = colors.secondaryLabel) }
             }
-            Text(verse.title.ifEmpty { verse.text }, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 1)
+            Text(verse.title.ifEmpty { verse.text }, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 2)
         }
         if (editing) grip()
     }

@@ -9,7 +9,7 @@ fun updateSRS(
     now: Date,
     config: SRSConfig = SRSConfig.default,
 ): SRSCardState {
-    val s = state.copy(lastReviewed = now)
+    val s = state.copy(lastReviewed = now, importedWithoutReviewDate = null)
     return when (s.phase) {
         SRSPhase.learning -> applyLearning(s, grade, now, config)
         SRSPhase.review -> applyReview(s, grade, now, config)

@@ -5,8 +5,8 @@ import SwiftUI
 ///
 /// Opening, the pouch comes off its shelf tile, unfolds and fans its cards out
 /// into the list. Closing (the ×, a swipe in from the leading edge, or a swipe
-/// left across the list) gathers them back in and folds it shut. Hold a verse
-/// to recall it without moving the card or losing your place in the pack.
+/// left across the list) gathers them back in and folds it shut. Tapping a card
+/// opens its reference for recall without losing your place in the list.
 struct PouchView: View {
     let openedPack: Pack
     /// The pack's tile on the shelf, in global coordinates, to fly out of and
@@ -46,7 +46,8 @@ struct PouchView: View {
     @State private var flight: CGFloat
     @State private var practice: TestSession?
     @State private var lastPractised: Verse?
-    @GestureState private var heldCard: Int?
+    @State private var expandedVerse: Verse?
+    @State private var expansions = 0
     @State private var holdCount = 0
     @State private var undoToastState: UndoToastState?
     @AppStorage("pouch.jumpLabelShown.v1") private var jumpLabelShown = false
@@ -107,6 +108,12 @@ struct PouchView: View {
         }
         .background(Color(.systemGroupedBackground).opacity(Double(1 - flight)).ignoresSafeArea())
         .undoToast($undoToastState)
+        .accessibilityHidden(expandedVerse != nil)
+        .overlay {
+            if let verse = expandedVerse {
+                PackRecallView(verse: verse, onReveal: { holdCount += 1 }, onClose: { expandedVerse = nil })
+            }
+        }
         .fullScreenCover(item: $practice, onDismiss: returnToPractisedCard) { session in
             TestSessionView(session: session, onSessionEnded: { practice = nil },
                             onCardShown: { lastPractised = $0 })
@@ -116,6 +123,7 @@ struct PouchView: View {
             if let id = pack.userPackID { PackEditorView(packID: id) }
         }
         .onChange(of: verses.count) { _, count in
+            expandedVerse = nil
             guard count > 0 else { close(.closeButton); return }
             index = min(index, count - 1)
             if let listIndex { self.listIndex = min(listIndex, count - 1) }
@@ -145,12 +153,6 @@ struct PouchView: View {
             if hasRail {
                 sideButtons
                     .frame(width: max(insets.leading, insets.trailing))
-            }
-        }
-        .onChange(of: heldCard) { _, card in
-            if card != nil {
-                holdCount += 1
-                HapticEngine.light()
             }
         }
     }
@@ -270,19 +272,18 @@ struct PouchView: View {
 
     private func listCells(width: CGFloat, height: CGFloat) -> some View {
         ForEach(verses.indices, id: \.self) { i in
-            listCard(i, width: width, concealed: heldCard == i)
-                .frame(width: width, height: height)
-                .listCardShadow()
-                // Keep the context menu on the footer, away from the hold gesture.
-                .contextMenu { cardMenu(verses[i]) }
-                .overlay(alignment: .top) {
-                    Color.clear
-                        .frame(height: max(0, height - 44))
-                        .contentShape(Rectangle())
-                        .simultaneousGesture(holdCard(i))
-                        .accessibilityHidden(true)
-                }
-                .id(i)
+            Button {
+                expandedVerse = verses[i]
+                expansions += 1
+            } label: {
+                listCard(i, width: width)
+                    .frame(width: width, height: height)
+                    .listCardShadow()
+            }
+            .buttonStyle(CardButtonStyle())
+            .accessibilityHint("Open the reference to test your recall")
+            .contextMenu { cardMenu(verses[i]) }
+            .id(i)
         }
     }
 
@@ -552,18 +553,9 @@ struct PouchView: View {
         }
     }
 
-    private func holdCard(_ index: Int) -> some Gesture {
-        LongPressGesture(minimumDuration: 0.2, maximumDistance: 10)
-            .sequenced(before: DragGesture(minimumDistance: 0))
-            .updating($heldCard) { phase, held, _ in
-                if case .second(true, _) = phase { held = index }
-            }
-    }
-
-    private func listCard(_ i: Int, width: CGFloat, concealed: Bool = false) -> some View {
+    private func listCard(_ i: Int, width: CGFloat) -> some View {
         let verse = verses[i]
-        return PouchVerseCard(verse: verse, isLearnt: learning.isLearnt(verse), width: width,
-                              concealed: concealed) {
+        return PouchVerseCard(verse: verse, isLearnt: learning.isLearnt(verse), width: width) {
             cardAccessory(verse)
         }
         .paperAppearance()
@@ -701,7 +693,7 @@ struct PouchView: View {
     private func close(_ how: PackCloseMethod) {
         guard !closing else { return }
         closing = true
-        Analytics.log(.packClosed(how: how, seconds: openTime.elapsed(), holds: holdCount))
+        Analytics.log(.packClosed(how: how, seconds: openTime.elapsed(), expansions: expansions, holds: holdCount))
         if AppMotion.reduceMotion || !animatesPouch { HapticEngine.light(); dismissOrPutBack(); return }
         HapticEngine.play(HapticEngine.packClose)
         var t = Transaction()
@@ -859,6 +851,70 @@ private struct ListScrollTracking: ViewModifier {
 
         } else {
             content
+        }
+    }
+}
+
+private struct PackRecallView: View {
+    let verse: Verse
+    let onReveal: () -> Void
+    let onClose: () -> Void
+
+    @ObservedObject private var reviews = SRSStore.shared
+    @AppStorage("pouch.didReveal.v1") private var didReveal = false
+    @GestureState private var holding = false
+    @State private var accessibleAnswer = false
+
+    private var showing: Bool { holding || accessibleAnswer }
+    private var reference: String { "\(verse.book) \(verse.reference)" }
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = max(1, min(min(geo.size.width, AppLayout.studyColumnWidth) - 2 * AppLayout.screenMargin,
+                                   (geo.size.height - 76) * PouchMetrics.cardAspect))
+            let lastReview = reviews.state(for: verse)?.lastReviewLabel()
+            ZStack {
+                Color(.systemGroupedBackground)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: onClose)
+                    .accessibilityHidden(true)
+
+                VStack(spacing: 16) {
+                    PackRecallCard(verse: verse, width: width, revealed: showing)
+
+                    Text(didReveal ? (lastReview ?? " ") : "Hold the card to reveal the verse")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.bottom, 20)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).updating($holding) { _, held, _ in held = true })
+                .onChange(of: showing) { _, visible in
+                    if visible {
+                        if !didReveal { didReveal = true }
+                        onReveal()
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(showing ? "\(verse.spokenHeading). \(verse.verse)" : reference)
+                .accessibilityValue(lastReview ?? "")
+                .accessibilityHint(showing ? "Hide verse" : "Reveal verse")
+                .accessibilityAction { accessibleAnswer.toggle() }
+            }
+            .overlay(alignment: .topLeading) {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.medium))
+                        .frame(width: 30, height: 30)
+                }
+                .buttonBorderShape(.circle)
+                .systemGlassButton()
+                .accessibilityLabel("Close reference")
+                .padding(.horizontal, AppLayout.screenMargin)
+                .padding(.top, 8)
+            }
+            .accessibilityAction(.escape, onClose)
         }
     }
 }

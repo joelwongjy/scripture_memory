@@ -35,12 +35,15 @@ fun PaperAppearance(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun Modifier.flashcardStyle(): Modifier {
+fun Modifier.flashcardStyle(compact: Boolean = false): Modifier {
     val isDark = AppTheme.isDark
     return this
         .softShadow(PaperShape, 8.dp)
         .clip(PaperShape)
         .background(PouchInk.paper(isDark))
         .border(AppLayout.hairline, PouchInk.edgeLine(isDark), PaperShape)
-        .padding(AppLayout.cardPadding)
+        .padding(
+            horizontal = if (compact) 16.dp else AppLayout.cardPadding,
+            vertical = if (compact) 12.dp else AppLayout.cardPadding,
+        )
 }

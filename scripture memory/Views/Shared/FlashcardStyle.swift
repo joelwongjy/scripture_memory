@@ -5,10 +5,11 @@ import SwiftUI
 extension View {
     /// The printed card: paper stock with near-square corners, a soft shadow,
     /// on light paper unless the Cards setting says otherwise.
-    func flashcardStyle() -> some View {
+    func flashcardStyle(compact: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: 2, style: .continuous)
         return self
-            .padding(AppLayout.cardPadding)
+            .padding(.horizontal, compact ? 16 : AppLayout.cardPadding)
+            .padding(.vertical, compact ? 12 : AppLayout.cardPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(PaperFace())
             .clipShape(shape)

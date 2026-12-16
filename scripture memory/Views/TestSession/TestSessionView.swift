@@ -109,7 +109,7 @@ struct TestSessionView: View {
             // Full width on a phone; a centred column on a wide window.
             let columnWidth = min(geo.size.width, AppLayout.studyColumnWidth)
             let cardWidth   = columnWidth - 2 * AppLayout.screenMargin
-            let cardHeight = max(cardWidth / AppLayout.cardAspect, studyMode == .flashcards ? 280 : 0)
+            let cardHeight = cardWidth / AppLayout.cardAspect
             let isShort     = geo.size.height < AppLayout.shortStudyHeight
 
             // Reserve the same card footprint when the keyboard gives way to the result.
@@ -140,6 +140,15 @@ struct TestSessionView: View {
                     }
                     .padding(.top, 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    if !showSessionSummary, room >= cardHeight + 44, let verse = vm.currentVerse,
+                       let label = vm.displayState(for: verse).lastReviewLabel() {
+                        Text(label)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .padding(.top, cardHeight + 28)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 .frame(height: showSessionSummary && !compactResult ? cardHeight + 12 : nil)
 
@@ -292,7 +301,10 @@ struct TestSessionView: View {
                     // steal focus from the verse editor.
                     swipingCard
                 } else if studyMode == .flashcards {
-                    swipingCard.onTapGesture { vm.showAnswer() }
+                    swipingCard
+                        .onTapGesture { vm.toggleAnswer() }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { vm.toggleAnswer() }
                 } else {
                     swipingCard
                         // Tap anywhere on the card to bring the keyboard back.
@@ -336,7 +348,7 @@ struct TestSessionView: View {
 
         if studyMode == .flashcards {
             AnswerCard(verse: verse, cardLabel: vm.cardLabel(for: verse),
-                       revealed: vm.shownAnswers.contains(verse.id), showCardLabel: showsCardLabel)
+                       revealed: vm.answerIsVisible(verse.id), showCardLabel: showsCardLabel)
                 .accessibilityHidden(!interactive)
         } else if showSubmitSurface {
             SubmitCardView(
@@ -449,18 +461,18 @@ struct TestSessionView: View {
                     .transition(.opacity)
             }
             Group {
-                if vm.isCardComplete {
-                    if isReview, let verse = vm.currentVerse {
-                        gradingButtons(for: verse)
-                    } else {
-                        nextButton
-                    }
-                } else if studyMode == .flashcards {
+                if studyMode == .flashcards, let verse = vm.currentVerse, !vm.answerIsVisible(verse.id) {
                     Button(action: vm.showAnswer) {
                         Text("Show Answer").font(.headline).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
+                } else if vm.isCardComplete {
+                    if isReview, let verse = vm.currentVerse {
+                        gradingButtons(for: verse)
+                    } else {
+                        nextButton
+                    }
                 } else if studyMode == .submit {
                     submitControls
                 } else {

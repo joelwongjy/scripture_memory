@@ -14,7 +14,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -53,9 +56,8 @@ class CardTextFitTests {
                 AppTheme {
                     PaperAppearance {
                         Box(Modifier.testTag("card")) {
-                            PouchVerseCard(
-                                shown.verse, isLearnt = true, width = shown.width.dp, concealed = !shown.front,
-                            )
+                            if (shown.front) PouchVerseCard(shown.verse, isLearnt = true, width = shown.width.dp)
+                            else PackRecallCard(shown.verse, shown.width.dp, revealed = false)
                         }
                     }
                 }
@@ -90,7 +92,7 @@ class CardTextFitTests {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, shown.fontScale)) {
                 AppTheme {
-                    val height = maxOf(280f, shown.width / AppLayout.cardAspect)
+                    val height = shown.width / AppLayout.cardAspect
                     Box(Modifier.size(shown.width.dp, height.dp).testTag("card")) {
                         AnswerCard(shown.verse, CardFooter.label(shown.verse), revealed = true, showCardLabel = true)
                     }
@@ -103,11 +105,42 @@ class CardTextFitTests {
                 for (verse in longCards) {
                     compose.runOnIdle { shown = Shown(verse, width, scale, true) }
                     compose.waitForIdle()
+                    compose.onAllNodesWithText(verse.verse, useUnmergedTree = true).assertCountEquals(1)
+                    compose.onAllNodes(hasScrollAction(), useUnmergedTree = true).assertCountEquals(0)
                     problems += problems().map { "${verse.book} ${verse.reference} ($width dp, ×$scale) $it" }
                 }
             }
         }
         assertTrue("${problems.size} issues:\n" + problems.take(12).joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun depFlashcardRevealsThePrintedFaceOnlyAfterRecall() {
+        val verse = cards.first { it.isPrintedDEP && it.book == "Psalm" && it.reference == "143:8, 10" }
+        val reference = "${verse.book} ${verse.reference}"
+        var revealed by mutableStateOf(false)
+        compose.setContent {
+            AppTheme {
+                Box(Modifier.size(330.dp, 198.dp).testTag("card")) {
+                    AnswerCard(verse, CardFooter.label(verse), revealed = revealed, showCardLabel = true)
+                }
+            }
+        }
+
+        fun count(text: String, n: Int) = compose.onAllNodesWithText(text, useUnmergedTree = true).assertCountEquals(n)
+        count(reference, 1)
+        count(verse.verse, 0)
+        count("4) ${verse.title}", 0)
+        compose.runOnIdle { revealed = true }
+        count("4) ${verse.title}", 1)
+        count("(2-8)", 1)
+        count(reference, 2)
+        count(verse.verse, 1)
+        count("II. Quiet Time", 1)
+        assertTrue(problems().isEmpty())
+        compose.runOnIdle { revealed = false }
+        count(verse.verse, 0)
+        count(reference, 1)
     }
 
     private fun problems(): List<String> {

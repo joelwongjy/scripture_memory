@@ -115,6 +115,8 @@ internal class PouchController(
     var listSettled by mutableStateOf(false)
     var closing by mutableStateOf(false)
     var columns by mutableIntStateOf(1)
+    var expandedVerse by mutableStateOf<Verse?>(null)
+    private var expansions = 0
     private var holdCount = 0
     var listScrolled = false
     var closeCenterY by mutableStateOf<Float?>(null)
@@ -185,15 +187,19 @@ internal class PouchController(
         }
     }
 
+    fun expand(verse: Verse) {
+        expansions++
+        expandedVerse = verse
+    }
+
     fun heldVerse() {
         holdCount++
-        HapticEngine.light()
     }
 
     fun close(how: PackCloseMethod) {
         if (closing) return
         closing = true
-        Analytics.log(AnalyticsEvent.PackClosed(how, openTime.elapsed(), holdCount))
+        Analytics.log(AnalyticsEvent.PackClosed(how, openTime.elapsed(), expansions, holdCount))
         if (AppMotion.reduceMotion || !animatesPouch) {
             HapticEngine.light()
             onClosed()

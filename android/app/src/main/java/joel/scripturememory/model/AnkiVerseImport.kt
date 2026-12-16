@@ -224,19 +224,20 @@ object AnkiVerseImport {
     ): SRSCardState? {
         val ease = if (schedule.ease > 0) maxOf(schedule.ease, config.easeFloor) else config.startingEase
         val due = schedule.due ?: now
-        val lastReviewed = schedule.lastReviewed ?: now
+        val lastReviewed = schedule.lastReviewed
+        val undated = if (lastReviewed == null) true else null
         return when (schedule.kind) {
             AnkiCardSchedule.Kind.New -> null
             AnkiCardSchedule.Kind.Learning -> SRSCardState(
-                key, SRSPhase.learning, 0.0, ease, schedule.reps, schedule.lapses, 0, due, lastReviewed,
+                key, SRSPhase.learning, 0.0, ease, schedule.reps, schedule.lapses, 0, due, lastReviewed, undated,
             )
             AnkiCardSchedule.Kind.Relearning -> SRSCardState(
                 key, SRSPhase.learning, maxOf(schedule.intervalDays, 1.0), ease, schedule.reps, schedule.lapses, 0,
-                due, lastReviewed,
+                due, lastReviewed, undated,
             )
             AnkiCardSchedule.Kind.Review -> SRSCardState(
                 key, SRSPhase.review, maxOf(schedule.intervalDays, 1.0), ease, maxOf(schedule.reps, 1),
-                schedule.lapses, 0, due, lastReviewed,
+                schedule.lapses, 0, due, lastReviewed, undated,
             )
         }
     }

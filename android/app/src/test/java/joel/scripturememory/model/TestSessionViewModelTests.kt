@@ -215,6 +215,22 @@ class TestSessionViewModelTests {
     }
 
     @Test
+    fun hidingAndRevealingAgainDoesNotGradeOrCountTwice() {
+        setMode(StudyMode.flashcards)
+        val m = session(SessionKind.srs)
+        m.toggleAnswer()
+        assertTrue(m.answerIsVisible(v1.id))
+        m.toggleAnswer()
+        assertFalse(m.answerIsVisible(v1.id))
+        assertTrue(m.isCardAnswered)
+        assertNull(SRSStore.shared.state(v1))
+        m.toggleAnswer()
+        assertTrue(m.answerIsVisible(v1.id))
+        assertEquals(setOf(v1.id), m.shownAnswers)
+        assertNull(SRSStore.shared.state(v1))
+    }
+
+    @Test
     fun flashcardsResumeSeparatelyFromTypedAnswersAndResetOnRetry() {
         setMode(StudyMode.flashcards)
         val m = session()

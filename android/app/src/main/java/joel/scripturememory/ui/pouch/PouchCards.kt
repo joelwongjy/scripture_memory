@@ -16,8 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -107,7 +107,6 @@ internal fun PouchVerseCard(
     isLearnt: Boolean,
     width: Dp,
     modifier: Modifier = Modifier,
-    concealed: Boolean = false,
     accessory: @Composable RowScope.() -> Unit = {},
 ) {
     val dark = AppTheme.isDark
@@ -118,14 +117,14 @@ internal fun PouchVerseCard(
     fun ceiling(share: Float) = PackListLayout.verseTextCeiling(width.value, share, readable)
     val footer = CardFooter.label(verse).split(" · ")
     val caption = PouchInk.caption(dark)
-    val isPrintedDEP = verse.packName.startsWith("DEP ")
+    val isPrintedDEP = verse.isPrintedDEP
 
     Box(modifier.size(width, width / AppLayout.cardAspect)) {
         PaperFace(Modifier.matchParentSize())
         Column(
             Modifier
                 .matchParentSize()
-                .padding(start = (7 * u).dp, end = (7 * u).dp, top = (5.2f * u).dp, bottom = (3.6f * u).dp),
+                .padding(horizontal = (7 * u).dp, vertical = (4.4f * u).dp),
         ) {
             val body = PouchInk.body(dark)
             val reference = "${verse.book} ${verse.reference}"
@@ -134,7 +133,7 @@ internal fun PouchVerseCard(
                     val title = VerseNumbering.numberedTitle(verse)
                     Text(
                         title,
-                        Modifier.weight(1f).alignBy(FirstBaseline).alpha(if (concealed) 0f else 1f),
+                        Modifier.weight(1f).alignBy(FirstBaseline),
                         style = CardFont.style(CardFontStyle.PrintTitle, sp(4.4f)),
                         color = body,
                         maxLines = 2,
@@ -173,8 +172,8 @@ internal fun PouchVerseCard(
                     verse.verse,
                     lineSpacing = 0.5f * u,
                     minSize = 2 * u,
-                    maxSize = ceiling(PackListLayout.printedVerseShare),
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (0.6f * u).dp).alpha(if (concealed) 0f else 1f),
+                    maxSize = ceiling(PackListLayout.verseTextShare),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (0.6f * u).dp),
                     kind = CardFontStyle.PrintBody,
                     closingLine = reference,
                     color = body,
@@ -183,7 +182,7 @@ internal fun PouchVerseCard(
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         verse.title.ifEmpty { reference },
-                        Modifier.weight(1f).alignBy(FirstBaseline).alpha(if (concealed && verse.title.isNotEmpty()) 0f else 1f),
+                        Modifier.weight(1f).alignBy(FirstBaseline),
                         style = CardFont.style(CardFontStyle.Title, sp(4.6f)),
                         color = PouchInk.title(dark),
                         maxLines = 2,
@@ -210,7 +209,7 @@ internal fun PouchVerseCard(
                     lineSpacing = 0.8f * u,
                     minSize = 2 * u,
                     maxSize = ceiling(PackListLayout.verseTextShare),
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (1.4f * u).dp).alpha(if (concealed) 0f else 1f),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (1.4f * u).dp),
                     color = body,
                 )
             }
@@ -231,6 +230,33 @@ internal fun PouchVerseCard(
                 accessory()
             }
         }
+    }
+}
+
+@Composable
+internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean) {
+    val measuredWidth = with(LocalDensity.current) { width.roundToPx().toDp() }
+    Box(Modifier.listCardShadow()) {
+        PaperAppearance {
+            if (revealed) PouchVerseCard(verse, isLearnt = false, width = measuredWidth)
+            else PackReferenceCard(verse, measuredWidth)
+        }
+    }
+}
+
+@Composable
+private fun PackReferenceCard(verse: Verse, width: Dp) {
+    val kind = if (verse.isPrintedDEP) CardFontStyle.PrintBody else CardFontStyle.Body
+    val size = with(LocalDensity.current) { (width * 0.064f).toSp() }
+    Box(Modifier.size(width, width / AppLayout.cardAspect), contentAlignment = Alignment.Center) {
+        PaperFace(Modifier.matchParentSize())
+        Text(
+            "${verse.book} ${verse.reference}",
+            Modifier.padding(horizontal = width * 0.07f),
+            style = CardFont.style(kind, size),
+            color = PouchInk.body(AppTheme.isDark),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

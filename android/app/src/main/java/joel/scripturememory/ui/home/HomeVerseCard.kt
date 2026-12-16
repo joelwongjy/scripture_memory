@@ -71,7 +71,7 @@ internal fun HomeVerseCard(
             .clip(PaperShape)
             .background(PouchInk.paper(dark))
             .border(0.5.dp, PouchInk.edgeLine(dark), PaperShape)
-            .padding(start = (7 * u).dp, end = (7 * u).dp, top = (5.2f * u).dp, bottom = (3.6f * u).dp)
+            .padding(horizontal = (7 * u).dp, vertical = (4.4f * u).dp)
             .clearAndSetSemantics {},
     ) {
         if (verse.packName.startsWith("DEP ")) {
@@ -181,7 +181,7 @@ private fun PrintedHeading(verse: Verse, u: Float, dark: Boolean, size: (Float) 
         verse.verse,
         lineSpacing = 0.5f * u,
         minSize = 2 * u,
-        maxSize = verseCeiling,
+        maxSize = PackListLayout.verseTextCeiling(100 * u, PackListLayout.verseTextShare, AppType.caption.sizeInDp()),
         modifier = verseModifier.fillMaxWidth().padding(top = (0.6f * u).dp),
         kind = CardFontStyle.PrintBody,
         closingLine = reference,

@@ -62,7 +62,7 @@ import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
 @Composable
-private fun FullWindowDialog(onBack: () -> Unit, content: @Composable () -> Unit) {
+internal fun FullWindowDialog(onBack: () -> Unit, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onBack,
         properties = DialogProperties(

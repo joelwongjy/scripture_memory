@@ -100,6 +100,7 @@ fun PackListScreen() {
     var addingVerse by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var showsAddMenu by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<String?>(null) }
     var menuPack by remember { mutableStateOf<String?>(null) }
     val tileFrames = remember { TileFrames() }
     val userPacks = UserPackStore.shared
@@ -187,6 +188,10 @@ fun PackListScreen() {
                                         editing = EditedPack(id)
                                         true
                                     },
+                                    CustomAccessibilityAction("Delete Pack") {
+                                        deleting = id
+                                        true
+                                    },
                                 )
                             }
                         }
@@ -206,6 +211,7 @@ fun PackListScreen() {
                             actions = listOf(
                                 MenuAction("Add Verse", R.drawable.ic_plus) { editing = EditedPack(id, addsVerse = true) },
                                 MenuAction("Edit Pack", R.drawable.ic_pencil) { editing = EditedPack(id) },
+                                MenuAction("Delete Pack", R.drawable.ic_trash, isDestructive = true) { deleting = id },
                             ),
                             onDismiss = { menuPack = null },
                         )
@@ -277,6 +283,12 @@ fun PackListScreen() {
         }
     }
 
+    deleting?.let { userPacks.pack(it) }?.let { pack ->
+        DeletePackAlert(pack, onDismiss = { deleting = null }) {
+            deleting = null
+            userPacks.deletePack(pack.id)
+        }
+    }
     if (showOrganizer) {
         PackOrganizerSheet(allPacks = packs, onDismiss = { showOrganizer = false })
     }

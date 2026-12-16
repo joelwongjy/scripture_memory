@@ -230,15 +230,18 @@ enum AnkiVerseImport {
         case .learning:
             return SRSCardState(key: key, phase: .learning, interval: 0, ease: ease,
                                 reps: schedule.reps, lapses: schedule.lapses, learningStep: 0,
-                                due: schedule.due ?? now, lastReviewed: schedule.lastReviewed ?? now)
+                                due: schedule.due ?? now, lastReviewed: schedule.lastReviewed,
+                                importedWithoutReviewDate: schedule.lastReviewed == nil ? true : nil)
         case .relearning:
             return SRSCardState(key: key, phase: .learning, interval: max(schedule.intervalDays, 1), ease: ease,
                                 reps: schedule.reps, lapses: schedule.lapses, learningStep: 0,
-                                due: schedule.due ?? now, lastReviewed: schedule.lastReviewed ?? now)
+                                due: schedule.due ?? now, lastReviewed: schedule.lastReviewed,
+                                importedWithoutReviewDate: schedule.lastReviewed == nil ? true : nil)
         case .review:
             return SRSCardState(key: key, phase: .review, interval: max(schedule.intervalDays, 1), ease: ease,
                                 reps: max(schedule.reps, 1), lapses: schedule.lapses, learningStep: 0,
-                                due: schedule.due ?? now, lastReviewed: schedule.lastReviewed ?? now)
+                                due: schedule.due ?? now, lastReviewed: schedule.lastReviewed,
+                                importedWithoutReviewDate: schedule.lastReviewed == nil ? true : nil)
         }
     }
 }

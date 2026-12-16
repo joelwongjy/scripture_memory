@@ -195,6 +195,23 @@ final class BibleReferenceVectorTests: XCTestCase {
         XCTAssertEqual(state?.phase, .review)
         XCTAssertEqual(state?.interval, 37)
         XCTAssertEqual(state?.ease, 2.35)
+        XCTAssertEqual(state?.lastReviewed, review.lastReviewed)
+        let undated = AnkiCardSchedule(kind: .review, isSuspended: false, intervalDays: 37, ease: 2.35,
+                                       due: review.due, reps: 6, lapses: 1, lastReviewed: nil)
+        let now = Date()
+        let imported = AnkiVerseImport.state(for: undated, key: "k", now: now)
+        XCTAssertNil(imported?.lastReviewed)
+        XCTAssertEqual(imported?.isUngraded, false)
+        if let imported {
+            let graded = updateSRS(state: imported, grade: .good, now: now)
+            XCTAssertEqual(graded.lastReviewed, now)
+            XCTAssertNil(graded.importedWithoutReviewDate)
+            XCTAssertNil(imported.lastReviewLabel(now: now))
+            XCTAssertEqual(graded.lastReviewLabel(now: now), "Last reviewed just now")
+            XCTAssertEqual(graded.lastReviewLabel(now: now.addingTimeInterval(60)), "Last reviewed 1 minute ago")
+            XCTAssertEqual(graded.lastReviewLabel(now: now.addingTimeInterval(10_800)), "Last reviewed 3 hours ago")
+            XCTAssertEqual(graded.lastReviewLabel(now: now.addingTimeInterval(12 * 86_400)), "Last reviewed 12 days ago")
+        }
     }
 
     func testAnkiPlanReadsVersionFieldsAndReferencesWithVersions() {

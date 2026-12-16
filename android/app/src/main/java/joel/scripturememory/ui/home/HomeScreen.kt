@@ -208,7 +208,7 @@ private fun FlashcardsNotice() {
             }
         }
         Text(
-            "Tap to reveal a verse, then rate your recall in Daily Review. In Packs, hold a card to hide the words.",
+            "In Daily Review, tap to reveal the verse and rate your recall. In Packs, tap a card to see the reference, then hold to reveal the verse.",
             Modifier.padding(end = AppLayout.panelPadding),
             style = AppType.subheadline,
             color = colors.secondaryLabel,
