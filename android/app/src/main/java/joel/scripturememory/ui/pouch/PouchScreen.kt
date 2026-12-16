@@ -800,10 +800,10 @@ private fun CardFace(
 }
 
 @Composable
-private fun ListCard(
+internal fun ListCard(
     verse: Verse,
     width: Dp,
-    onComplete: (Verse, VerseActionSource) -> Unit,
+    onComplete: ((Verse, VerseActionSource) -> Unit)? = null,
 ) {
     PaperAppearance {
         PouchVerseCard(verse, LearningStore.shared.isLearnt(verse), width) {
@@ -813,13 +813,13 @@ private fun ListCard(
 }
 
 @Composable
-private fun CardAccessory(verse: Verse, onComplete: (Verse, VerseActionSource) -> Unit) {
+private fun CardAccessory(verse: Verse, onComplete: ((Verse, VerseActionSource) -> Unit)?) {
     val density = LocalDensity.current
     if (LearningStore.shared.isCurrent(verse)) {
         val green = PouchInk.green(AppTheme.isDark)
         Row(
             Modifier
-                .pressable { onComplete(verse, VerseActionSource.card) }
+                .pressable(enabled = onComplete != null) { onComplete?.invoke(verse, VerseActionSource.card) }
                 .clip(completeShape)
                 .background(green)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -840,7 +840,7 @@ private fun CardAccessory(verse: Verse, onComplete: (Verse, VerseActionSource) -
         }
     }
     Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-        FavoriteStarButton(verse, Modifier.requiredSize(44.dp), alignment = Alignment.CenterEnd)
+        FavoriteStarButton(verse, Modifier.requiredSize(44.dp), alignment = Alignment.CenterEnd, enabled = onComplete != null)
     }
 }
 

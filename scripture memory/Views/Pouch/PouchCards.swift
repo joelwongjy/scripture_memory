@@ -222,29 +222,33 @@ struct PackRecallCard: View {
     let width: CGFloat
     let revealed: Bool
     var showTapHint = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // Keep the gesture target alive when the face changes during a hold.
-        ZStack {
-            if revealed {
-                PouchVerseCard(verse: verse, isLearnt: false, width: width) { EmptyView() }
-            } else {
-                VStack(spacing: width * 0.024) {
-                    Text("\(verse.book) \(verse.reference)")
-                        .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
-                        .foregroundStyle(PouchInk.body)
-                    if showTapHint {
-                        Text("Tap to reveal")
-                            .font(.system(size: width * 0.036, weight: .medium))
-                            .foregroundStyle(PouchInk.caption)
-                    }
-                }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, width * 0.07)
-                .frame(width: width, height: width / PouchMetrics.cardAspect)
-                .background(PaperFace())
+        // Keep the paper and gesture target still. Only the answer fades.
+        VStack(spacing: width * 0.024) {
+            Text("\(verse.book) \(verse.reference)")
+                .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
+                .foregroundStyle(PouchInk.body)
+            if showTapHint {
+                Text("Tap to reveal")
+                    .font(.system(size: width * 0.036, weight: .medium))
+                    .foregroundStyle(PouchInk.caption)
             }
         }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, width * 0.07)
+        .frame(width: width, height: width / PouchMetrics.cardAspect)
+        .background(PaperFace())
+        .accessibilityHidden(revealed)
+        .overlay {
+            if revealed {
+                PouchVerseCard(verse: verse, isLearnt: false, width: width) { EmptyView() }
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.1), value: revealed)
+        .id(verse.id)
         .paperAppearance()
         .listCardShadow()
         .contentShape(Rectangle())

@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +61,9 @@ private const val didRevealKey = "pouch.didReveal.v1"
 internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, onClose: () -> Unit) {
     val colors = AppTheme.colors
     val scope = rememberCoroutineScope()
-    val lift = remember { Animatable(0f) }
+    // The default 1% spring threshold can still leave the card several pixels from its row.
+    val lift = remember { Animatable(0f, visibilityThreshold = 0.00025f) }
+    val inTransit by remember { derivedStateOf { lift.value < 1f } }
     var closing by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf(Offset.Zero) }
     var settling by remember { mutableStateOf<Job?>(null) }
@@ -172,7 +176,7 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
             Box(
                 Modifier
                     .graphicsLayer {
-                        val progress = lift.value
+                        val progress = lift.value.coerceIn(0f, 1f)
                         val delta = origin * (1 - progress) + drag * progress
                         val scale = (1 + (source.width / paperWidth - 1) * (1 - progress)) *
                             PackListLayout.liftedScale(drag.getDistance() * progress, paperWidth)
@@ -194,6 +198,23 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
                     },
             ) {
                 PackRecallCard(verse, width, revealed = showing)
+                if (!reduced && inTransit) {
+                    // The footer controls affect line fitting. Scale the original list layout
+                    // into place so the last frame has exactly the same text and controls.
+                    val sourceWidth = with(LocalDensity.current) { source.width.toDp() }
+                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.requiredSize(sourceWidth, sourceWidth / AppLayout.cardAspect)
+                                .graphicsLayer {
+                                    alpha = (1f - lift.value).coerceIn(0f, 1f)
+                                    scaleX = paperWidth / source.width
+                                    scaleY = scaleX
+                                },
+                        ) {
+                            ListCard(verse, sourceWidth)
+                        }
+                    }
+                }
             }
             Column(
                 Modifier

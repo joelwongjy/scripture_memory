@@ -1,6 +1,9 @@
 package joel.scripturememory.ui.pouch
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -44,6 +48,7 @@ import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.packs.ShadowRadiusScale
 import joel.scripturememory.ui.theme.AppLayout
+import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.CardFont
@@ -236,10 +241,17 @@ internal fun PouchVerseCard(
 @Composable
 internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean, showTapHint: Boolean = false) {
     val measuredWidth = with(LocalDensity.current) { width.roundToPx().toDp() }
-    Box(Modifier.listCardShadow()) {
+    key(verse.id) {
         PaperAppearance {
-            if (revealed) PouchVerseCard(verse, isLearnt = false, width = measuredWidth)
-            else PackReferenceCard(verse, measuredWidth, showTapHint)
+            Crossfade(
+                targetState = revealed,
+                modifier = Modifier.listCardShadow().background(PouchInk.paper(AppTheme.isDark), paperCorner),
+                animationSpec = tween(if (AppMotion.reduceMotion) 0 else 100),
+                label = "Reveal verse",
+            ) { showAnswer ->
+                if (showAnswer) PouchVerseCard(verse, isLearnt = false, width = measuredWidth)
+                else PackReferenceCard(verse, measuredWidth, showTapHint)
+            }
         }
     }
 }

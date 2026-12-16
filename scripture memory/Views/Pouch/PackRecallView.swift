@@ -2,11 +2,12 @@ import SwiftUI
 
 /// A reference lifted from its place in the pack. A hold checks the words,
 /// while dragging the card or its backdrop puts it back in the list.
-struct PackRecallView: View {
+struct PackRecallView<ListCard: View>: View {
     let verse: Verse
     let source: CGRect
     let onReveal: () -> Void
     let onClose: () -> Void
+    @ViewBuilder let listCard: () -> ListCard
 
     @ObservedObject private var reviews = SRSStore.shared
     @AppStorage("pouch.didReveal.v1") private var didReveal = false
@@ -34,7 +35,18 @@ struct PackRecallView: View {
                     .onTapGesture { close() }
                     .accessibilityHidden(true)
 
-                PackRecallCard(verse: verse, width: width, revealed: showing || (!lifted && !reduceMotion))
+                PackRecallCard(verse: verse, width: width, revealed: showing)
+                    .overlay {
+                        // The list's controls determine the footer height and the space left for text.
+                        // Keep that face at its original layout width even in a multi-column grid.
+                        if !lifted && !reduceMotion {
+                            listCard()
+                                .scaleEffect(width / max(1, source.width))
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                                .transition(.opacity)
+                        }
+                    }
                     .gesture(hold)
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isButton)
@@ -119,7 +131,8 @@ struct PackRecallView: View {
 
     private func close(with motion: Animation = AppMotion.repeated) {
         guard lifted else { return }
-        withAnimation(motion, completionCriteria: .logicallyComplete) {
+        // Let the card reach its exact list position before swapping back to the live row.
+        withAnimation(motion, completionCriteria: .removed) {
             lifted = false
             drag = .zero
         } completion: {

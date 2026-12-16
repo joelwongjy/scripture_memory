@@ -115,7 +115,9 @@ struct PouchView: View {
         .overlay {
             if let expanded {
                 PackRecallView(verse: expanded.verse, source: expanded.source,
-                               onReveal: { holdCount += 1 }, onClose: { self.expanded = nil })
+                               onReveal: { holdCount += 1 }, onClose: { self.expanded = nil }) {
+                    listCard(expanded.verse, width: expanded.source.width)
+                }
             }
         }
         .fullScreenCover(item: $practice, onDismiss: returnToPractisedCard) { session in
@@ -304,7 +306,7 @@ struct PouchView: View {
                         expanded = (verse, cell.frame(in: .global))
                         expansions += 1
                     } label: {
-                        listCard(i, width: width)
+                        listCard(verse, width: width)
                             .frame(width: width, height: height - caption)
                             .listCardShadow()
                     }
@@ -582,7 +584,7 @@ struct PouchView: View {
     private func cardFace(_ card: PouchSlots.Card, width: CGFloat) -> some View {
         switch card {
         case .verse(let i) where verses.indices.contains(i):
-            listCard(i, width: width)
+            listCard(verses[i], width: width)
         case .backPage:
             PouchBackPageCard(packName: pack.name, verseCount: verses.count,
                               learntCount: verses.filter(learning.isLearnt).count, width: width)
@@ -596,9 +598,8 @@ struct PouchView: View {
         }
     }
 
-    private func listCard(_ i: Int, width: CGFloat) -> some View {
-        let verse = verses[i]
-        return PouchVerseCard(verse: verse, isLearnt: learning.isLearnt(verse), width: width) {
+    private func listCard(_ verse: Verse, width: CGFloat) -> some View {
+        PouchVerseCard(verse: verse, isLearnt: learning.isLearnt(verse), width: width) {
             cardAccessory(verse)
         }
         .paperAppearance()

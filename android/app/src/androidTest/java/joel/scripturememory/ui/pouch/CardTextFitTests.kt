@@ -1,6 +1,8 @@
 package joel.scripturememory.ui.pouch
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -180,6 +183,39 @@ class CardTextFitTests {
             val answer = card.captureToImage().asAndroidBitmap()
             compose.runOnIdle { inPack = true }
             assertTrue(sample.packName, answer.sameAs(card.captureToImage().asAndroidBitmap()))
+        }
+    }
+
+    @Test
+    fun liftingFromANarrowRowPreservesThePrintedVerseAndFooter() {
+        val verse = cards.first { it.packName == "5 Assurances" }
+        var source by mutableStateOf<Rect?>(null)
+        compose.setContent {
+            AppTheme {
+                Box(Modifier.fillMaxSize()) {
+                    val slot = source
+                    if (slot == null) {
+                        Box(Modifier.offset(16.dp, 100.dp).testTag("row")) {
+                            ListCard(verse, 280.dp) { _, _ -> }
+                        }
+                    } else {
+                        PackRecallScreen(verse, slot, onReveal = {}, onClose = {})
+                    }
+                }
+            }
+        }
+
+        fun bounds(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val slot = compose.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+        val labels = listOf(verse.verse, "Beginning with Christ")
+        val positions = labels.associateWith(::bounds)
+        // The first frame of the lift is also the frame handed back to the row on close.
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { source = slot }
+        compose.mainClock.advanceTimeByFrame()
+        for ((text, original) in positions) {
+            val lifted = bounds(text)
+            assertTrue("$text moved from $original to $lifted", original.inflate(1f).contains(lifted) && lifted.inflate(1f).contains(original))
         }
     }
 
