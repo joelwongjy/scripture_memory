@@ -72,9 +72,14 @@ enum VerseNumbering {
 
     static func topic(of verse: Verse) -> Int? { topics[verse.srsKey] }
 
+    static func titlePrefix(for verse: Verse) -> String? {
+        guard let topic = topic(of: verse) else { return nil }
+        return verse.packName.hasPrefix("DEP 1:") ? "\(topic). " : "\(topic)) "
+    }
+
     static func numberedTitle(for verse: Verse) -> String {
-        guard let topic = topic(of: verse) else { return verse.title }
-        return verse.packName.hasPrefix("DEP 1:") ? "\(topic). \(verse.title)" : "\(topic)) \(verse.title)"
+        guard let prefix = titlePrefix(for: verse) else { return verse.title }
+        return "\(prefix)\(verse.title)"
     }
 
     static func printedNumber(for verse: Verse) -> String? {

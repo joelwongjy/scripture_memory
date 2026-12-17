@@ -3,10 +3,14 @@ import UIKit
 
 /// Thin wrappers around UIKit feedback generators for consistent haptic responses.
 enum HapticEngine {
-    static func light()   { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func soft()    { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func error()   { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+    private static let lightGenerator  = UIImpactFeedbackGenerator(style: .light)
+    private static let softGenerator   = UIImpactFeedbackGenerator(style: .soft)
+    private static let notifyGenerator = UINotificationFeedbackGenerator()
+
+    static func light()   { lightGenerator.impactOccurred() }
+    static func soft()    { softGenerator.impactOccurred() }
+    static func success() { notifyGenerator.notificationOccurred(.success) }
+    static func error()   { notifyGenerator.notificationOccurred(.error) }
 
     struct Beat {
         var time: TimeInterval

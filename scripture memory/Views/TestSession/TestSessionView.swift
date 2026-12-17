@@ -131,9 +131,9 @@ struct TestSessionView: View {
                         }
                     }
                     .offset(y: pans ? (room - cardHeight) * typingProgress : 0)
-                    .animation(AppMotion.control, value: typingProgress)
+                    .animation(AppMotion.control, value: pans ? typingProgress : 0)
                     .frame(width: cardWidth, height: pans ? room : nil, alignment: .top)
-                    .mask { Rectangle().padding(pans ? 0 : -400) }
+                    .modifier(ClipWhen(active: pans))
                     .overlay(alignment: .topTrailing) {
                         if isShortWindow { shortWindowPosition }
                     }
@@ -163,6 +163,7 @@ struct TestSessionView: View {
         .speechErrorAlert(speech)
         .onAppear(perform: logStart)
         .onDisappear {
+            if speech.isListening { speech.stopListening() }
             vm.flushProgress()
             logEnd(finished: showSessionSummary)
         }
@@ -373,6 +374,7 @@ struct TestSessionView: View {
                 showCardLabel: showsCardLabel,
                 isCurrentLearning: learning.isCurrent(verse)
             )
+            .equatable()
         }
     }
 
@@ -782,5 +784,14 @@ struct TestSessionView: View {
         undoCount += 1
         HapticEngine.light()
         moveProgrammatically(refocus: false) { vm.currentIndex = index }
+    }
+}
+
+/// Only clips the card stack when short-window panning needs it, avoiding an
+/// offscreen GPU mask pass on normal portrait typing frames.
+private struct ClipWhen: ViewModifier {
+    let active: Bool
+    func body(content: Content) -> some View {
+        if active { content.clipped() } else { content }
     }
 }

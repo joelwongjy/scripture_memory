@@ -14,11 +14,10 @@ class SpeechRecognizer: ObservableObject {
     private var recognizer: SFSpeechRecognizer?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
-    private let audioEngine = AVAudioEngine()
+    private var audioEngine: AVAudioEngine?
+    private var audioSessionActive = false
 
-    init() {
-        recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
-    }
+    init() {}
 
     func startListening() {
         guard !isListening else { return }
@@ -38,13 +37,19 @@ class SpeechRecognizer: ObservableObject {
     }
 
     func stopListening() {
-        audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
+        if let engine = audioEngine {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+        }
         recognitionRequest?.endAudio()
         recognitionTask?.cancel()
         recognitionTask = nil
         recognitionRequest = nil
         isListening = false
+        if audioSessionActive {
+            audioSessionActive = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     private func requestMicAndBegin() {
@@ -61,6 +66,9 @@ class SpeechRecognizer: ObservableObject {
     }
 
     private func beginRecognition() {
+        if recognizer == nil {
+            recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+        }
         // Commonly false in the Simulator, and on device when the speech assets
         // aren't downloaded or the network is down for a locale that needs it.
         guard let recognizer, recognizer.isAvailable else {
@@ -92,12 +100,15 @@ class SpeechRecognizer: ObservableObject {
         do {
             try audioSession.setCategory(.record, mode: .measurement, options: .duckOthers)
             try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
+            audioSessionActive = true
         } catch {
             errorMessage = "Couldn't start the microphone. Another app may be using it."
             return
         }
 
-        let inputNode = audioEngine.inputNode
+        let engine = audioEngine ?? AVAudioEngine()
+        audioEngine = engine
+        let inputNode = engine.inputNode
         let format = inputNode.outputFormat(forBus: 0)
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             request.append(buffer)
@@ -124,7 +135,7 @@ class SpeechRecognizer: ObservableObject {
         }
 
         do {
-            try audioEngine.start()
+            try engine.start()
             transcript = ""
             isListening = true
         } catch {

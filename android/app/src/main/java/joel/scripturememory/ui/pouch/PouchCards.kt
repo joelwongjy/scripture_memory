@@ -41,11 +41,15 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -192,20 +196,40 @@ internal fun PouchVerseCard(
         Column(
             Modifier
                 .matchParentSize()
-                .padding(horizontal = (7.5f * u).dp)
-                .padding(top = (3.8f * u).dp, bottom = (4.4f * u).dp),
+                .padding(horizontal = ((if (isPrintedDEP) 6.0f else 7.5f) * u).dp)
+                .padding(
+                    top = ((if (isPrintedDEP) 4.6f else 3.8f) * u).dp,
+                    bottom = ((if (isPrintedDEP) 3.0f else 4.4f) * u).dp,
+                ),
         ) {
             val body = PouchInk.body(dark)
             val reference = "${verse.book} ${verse.reference}"
             if (isPrintedDEP) {
                 val printReference = reference.replace(", ", ",")
                 val referenceSize = width.value * PackListLayout.printedVerseShare
+                val titleStyle = CardFont.style(CardFontStyle.PrintTitle, sp(4.65f))
+                val titleMeasurer = rememberTextMeasurer()
                 Row(Modifier.fillMaxWidth()) {
                     val title = VerseNumbering.numberedTitle(verse)
+                    val prefix = VerseNumbering.titlePrefix(verse)
+                    val displayTitle = remember(title, prefix, titleStyle, density) {
+                        if (prefix == null) {
+                            buildAnnotatedString { append(title) }
+                        } else {
+                            val indent = with(density) {
+                                titleMeasurer.measure(prefix, titleStyle, maxLines = 1, softWrap = false).size.width.toSp()
+                            }
+                            buildAnnotatedString {
+                                withStyle(ParagraphStyle(textIndent = TextIndent(restLine = indent))) {
+                                    append(title)
+                                }
+                            }
+                        }
+                    }
                     Text(
-                        title,
+                        displayTitle,
                         Modifier.weight(1f).alignBy(FirstBaseline),
-                        style = CardFont.style(CardFontStyle.PrintTitle, sp(4.65f)),
+                        style = titleStyle,
                         color = body,
                         maxLines = 2,
                         autoSize = TextAutoSize.StepBased(sp(3.72f), sp(4.65f), sp(0.1f)),
@@ -222,10 +246,10 @@ internal fun PouchVerseCard(
                 }
                 FittedVerseText(
                     verse.verse,
-                    lineSpacing = 0.15f * u,
+                    lineSpacing = 0.30f * u,
                     minSize = 2 * u,
                     maxSize = referenceSize,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (1.85f * u).dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (2.0f * u).dp),
                     kind = CardFontStyle.PrintBody,
                     reference = printReference,
                     printedLines = remember(verse) { VerseCatalog.printedLines(verse) },
@@ -284,7 +308,7 @@ internal fun PouchVerseCard(
                 )
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = (0.6f * u).dp).heightIn(min = max(16f, 6 * u).dp),
+                Modifier.fillMaxWidth().padding(top = (0.6f * u).dp).heightIn(min = max(16f, (if (isPrintedDEP) 4.8f else 6.0f) * u).dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp),
             ) {

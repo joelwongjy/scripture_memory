@@ -194,12 +194,12 @@ struct PouchVerseCard<Accessory: View>: View {
             }
             .font(.system(size: 2.9 * u))
             .foregroundStyle(PouchInk.caption)
-            .frame(minHeight: max(16, 6 * u))
+            .frame(minHeight: max(16, (isPrintedDEP ? 4.8 : 6.0) * u))
             .padding(.top, 0.6 * u)
         }
-        .padding(.horizontal, 7.5 * u)
-        .padding(.top, 3.8 * u)
-        .padding(.bottom, 4.4 * u)
+        .padding(.horizontal, (isPrintedDEP ? 6.0 : 7.5) * u)
+        .padding(.top, (isPrintedDEP ? 4.6 : 3.8) * u)
+        .padding(.bottom, (isPrintedDEP ? 3.0 : 4.4) * u)
         .frame(width: width, height: width / PouchMetrics.cardAspect)
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
@@ -240,11 +240,22 @@ struct PouchVerseCard<Accessory: View>: View {
         let reference = reference.replacingOccurrences(of: ", ", with: ",")
         let referenceSize = width * PackListLayout.printedVerseShare
         HStack(alignment: .firstTextBaseline) {
-            Text(VerseNumbering.numberedTitle(for: verse))
-                .font(.system(size: 4.65 * u, weight: .medium))
-                .foregroundStyle(PouchInk.body)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+            Group {
+                if let prefix = VerseNumbering.titlePrefix(for: verse) {
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text(prefix).fixedSize()
+                        Text(verse.title)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                    }
+                } else {
+                    Text(verse.title)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+            .font(.system(size: 4.65 * u, weight: .medium))
+            .foregroundStyle(PouchInk.body)
             Spacer(minLength: 2 * u)
             if let number = VerseNumbering.printedNumber(for: verse) {
                 Text("(\(number))")
@@ -252,11 +263,11 @@ struct PouchVerseCard<Accessory: View>: View {
                     .foregroundStyle(PouchInk.caption)
             }
         }
-        FittedVerseText(text: verse.verse, lineSpacing: 0.15 * u, minSize: 2 * u,
+        FittedVerseText(text: verse.verse, lineSpacing: 0.30 * u, minSize: 2 * u,
                         maxSize: referenceSize, style: .printBody, reference: reference,
                         version: verse.pinnedVersion, printedLines: VerseCatalog.printedLines(for: verse))
             .foregroundStyle(PouchInk.body)
-            .padding(.top, 1.85 * u)
+            .padding(.top, 2.0 * u)
     }
 }
 

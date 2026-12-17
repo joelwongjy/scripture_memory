@@ -147,7 +147,7 @@ class CardTextFitTests {
         assertEquals(2, references.size)
         assertEquals(original.height, body.height, 2f)
         val paper = compose.onNodeWithTag("card", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertEquals(paper.width * 0.075f, body.left - paper.left, 1f)
+        assertEquals(paper.width * 0.06f, body.left - paper.left, 1f)
         assertEquals(body.left - paper.left, paper.right - body.right, 1f)
         assertTrue(body.bottom <= references.last().boundsInRoot.top)
         val errors = problems()

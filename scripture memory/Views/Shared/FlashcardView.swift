@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct FlashcardView: View {
+struct FlashcardView: View, Equatable {
     let verse:               Verse
     let cardLabel:           String
     let titleRevealedCount:  Int
@@ -12,6 +12,20 @@ struct FlashcardView: View {
     var isCurrentLearning:   Bool = false
 
     @AppStorage("hardMode") private var hardMode = false
+
+    static func == (lhs: FlashcardView, rhs: FlashcardView) -> Bool {
+        lhs.verse.id == rhs.verse.id
+            && lhs.verse.title == rhs.verse.title
+            && lhs.verse.verse == rhs.verse.verse
+            && lhs.verse.pinnedVersion == rhs.verse.pinnedVersion
+            && lhs.cardLabel == rhs.cardLabel
+            && lhs.titleRevealedCount == rhs.titleRevealedCount
+            && lhs.verseRevealedCount == rhs.verseRevealedCount
+            && lhs.activeSection == rhs.activeSection
+            && lhs.showCardLabel == rhs.showCardLabel
+            && lhs.isCurrentLearning == rhs.isCurrentLearning
+            && (lhs.onSectionTap == nil) == (rhs.onSectionTap == nil)
+    }
 
     // MARK: - Adaptive Typography
     //

@@ -16,6 +16,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -40,6 +43,13 @@ object VerseFit {
         return CardFont.style(kind, px).copy(lineHeight = line)
     }
 
+    fun passageStyle(kind: CardFontStyle, style: TextStyle): TextStyle =
+        if (kind == CardFontStyle.PrintBody) {
+            style.copy(textAlign = TextAlign.Justify, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
+        } else {
+            style
+        }
+
     fun height(
         measurer: TextMeasurer,
         text: String,
@@ -53,7 +63,7 @@ object VerseFit {
         if (width <= 1.dp) return Float.MAX_VALUE
         val constraints = Constraints(maxWidth = with(density) { width.roundToPx() })
         val style = style(kind, size, lineSpacing, density)
-        val result = measurer.measure(text, style, constraints = constraints)
+        val result = measurer.measure(text, passageStyle(kind, style), constraints = constraints)
         val ref = reference?.let { measurer.measure(it, style) }
         val extra = when {
             ref == null -> 0
@@ -130,12 +140,15 @@ fun FittedVerseText(
     BoxWithConstraints(modifier) {
         val (style, inline) = remember(text, reference, printedLines, maxWidth, maxHeight, lineSpacing, minSize, maxSize, kind, density) {
             if (printedLines != null) {
-                val pitch = maxSize * naturalLineHeight
-                val inline = pitch * (printedLines.size + 2) > maxHeight.value
+                val basePitch = maxSize * naturalLineHeight
+                val targetPitch = maxSize * 1.28f
+                val inline = basePitch * (printedLines.size + 2) > maxHeight.value
                 val rows = printedLines.size + if (inline) 1 else 2
                 val available = with(density) { (constraints.maxHeight / rows).toDp().value }
-                val size = min(pitch, available) / naturalLineHeight
-                return@remember VerseFit.style(kind, size, 0f, density) to inline
+                val pitch = min(targetPitch, available)
+                val size = min(maxSize, pitch / naturalLineHeight)
+                val extraSpacing = (pitch - size * naturalLineHeight).coerceAtLeast(0f)
+                return@remember VerseFit.style(kind, size, extraSpacing, density) to inline
             }
             val full = VerseFit.height(measurer, text, maxWidth, maxSize, kind, lineSpacing, density, reference)
             val style = if (full <= maxHeight.value) {
@@ -146,7 +159,7 @@ fun FittedVerseText(
                 VerseFit.style(kind, size, tight, density)
             }
             val inline = reference != null && run {
-                val body = measurer.measure(text, style, constraints = Constraints(maxWidth = constraints.maxWidth))
+                val body = measurer.measure(text, VerseFit.passageStyle(kind, style), constraints = Constraints(maxWidth = constraints.maxWidth))
                 val ref = measurer.measure(reference, style)
                 body.size.height + 2 * ref.size.height > constraints.maxHeight &&
                     sharesLastLine(body, ref, constraints.maxWidth)
@@ -157,7 +170,14 @@ fun FittedVerseText(
             heading(style)
             Box(Modifier.fillMaxWidth()) {
                 if (printedLines == null) {
-                    Text(text, Modifier.fillMaxWidth(), style = style, color = color)
+                    val bodyStyle = VerseFit.passageStyle(kind, style)
+                    Text(
+                        text,
+                        Modifier.fillMaxWidth(),
+                        style = bodyStyle,
+                        color = color,
+                        textAlign = bodyStyle.textAlign,
+                    )
                 } else {
                     Column(Modifier.fillMaxWidth()) {
                         printedLines.forEachIndexed { index, line ->
