@@ -268,7 +268,7 @@ struct PouchVerseCard<Accessory: View>: View {
                         version: verse.pinnedVersion.map(VerseTranslation.badgeLabel),
                         printedLines: VerseCatalog.printedLines(for: verse))
             .foregroundStyle(PouchInk.body)
-            .padding(.top, 2.6 * u)
+            .padding(.top, 2.0 * u)
     }
 }
 

@@ -250,7 +250,7 @@ internal fun PouchVerseCard(
                     lineSpacing = 0.30f * u,
                     minSize = 2 * u,
                     maxSize = referenceSize,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (2.6f * u).dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (2.0f * u).dp),
                     kind = CardFontStyle.PrintBody,
                     reference = printReference,
                     printedLines = remember(verse) { VerseCatalog.printedLines(verse) },
