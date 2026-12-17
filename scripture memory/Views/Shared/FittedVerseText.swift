@@ -67,11 +67,13 @@ enum VerseFit {
     private final class JustifiedFitBox: NSObject {
         let size: CGFloat
         let spacing: CGFloat
+        let referenceGap: CGFloat
         let inline: Bool
         let bodyHeight: CGFloat
-        init(size: CGFloat, spacing: CGFloat, inline: Bool, bodyHeight: CGFloat) {
+        init(size: CGFloat, spacing: CGFloat, referenceGap: CGFloat, inline: Bool, bodyHeight: CGFloat) {
             self.size = size
             self.spacing = spacing
+            self.referenceGap = referenceGap
             self.inline = inline
             self.bodyHeight = bodyHeight
         }
@@ -114,53 +116,56 @@ enum VerseFit {
     @MainActor
     static func fitJustified(_ text: String, reference: String, width: CGFloat, height: CGFloat,
                              style: CardFont.Style, lineSpacing: CGFloat,
-                             minSize: CGFloat, maxSize: CGFloat) -> (size: CGFloat, spacing: CGFloat, inline: Bool, bodyHeight: CGFloat) {
-        guard width > 1, height > 1, !text.isEmpty else { return (maxSize, lineSpacing, false, 0) }
+                             minSize: CGFloat, maxSize: CGFloat) -> (size: CGFloat, spacing: CGFloat, referenceGap: CGFloat, inline: Bool, bodyHeight: CGFloat) {
+        guard width > 1, height > 1, !text.isEmpty else { return (maxSize, lineSpacing, lineSpacing, false, 0) }
         let key = "\(style)|\(width)|\(height)|\(lineSpacing)|\(minSize)|\(maxSize)|\(reference)|\(text)"
         if let cached = justifiedFits.object(forKey: key as NSString) {
-            return (cached.size, cached.spacing, cached.inline, cached.bodyHeight)
+            return (cached.size, cached.spacing, cached.referenceGap, cached.inline, cached.bodyHeight)
         }
         let unbrokenRef = reference
             .replacingOccurrences(of: " ", with: "\u{00a0}")
             .replacingOccurrences(of: "-", with: "\u{2011}")
         let withRef = "\(text) \u{00a0}\(unbrokenRef)"
+        let fullRefGap = lineSpacing + 0.30 * minSize
+        let tightRefGap = lineSpacing * 0.3 + 0.15 * minSize
 
-        func evaluate(_ size: CGFloat, _ spacing: CGFloat) -> (fits: Bool, inline: Bool, bodyHeight: CGFloat) {
+        func evaluate(_ size: CGFloat, _ spacing: CGFloat, _ refGap: CGFloat) -> (fits: Bool, inline: Bool, bodyHeight: CGFloat) {
             let font = CardFont.uiFont(style, size: size)
             let refHeight = ceil(font.lineHeight)
             let bodyHeight = measureJustifiedHeight(text, width: width, font: font, lineSpacing: spacing)
-            let separateTotal = refHeight + bodyHeight + spacing + refHeight
+            let separateTotal = refHeight + refGap + bodyHeight + spacing + refHeight
             if separateTotal <= height { return (true, false, bodyHeight) }
             // Measure with the exact same UILabel + non-breaking reference suffix so
             // TextKit 2 confirms the closing reference shares the last line without overlap.
             let reservedHeight = measureJustifiedHeight(withRef, width: width, font: font, lineSpacing: spacing)
             let sharesLast = reservedHeight <= bodyHeight + 1
-            if sharesLast && refHeight + bodyHeight <= height { return (true, true, bodyHeight) }
+            if sharesLast && refHeight + refGap + bodyHeight <= height { return (true, true, bodyHeight) }
             return (false, false, bodyHeight)
         }
-        let result: (size: CGFloat, spacing: CGFloat, inline: Bool, bodyHeight: CGFloat)
-        let full = evaluate(maxSize, lineSpacing)
+        let result: (size: CGFloat, spacing: CGFloat, referenceGap: CGFloat, inline: Bool, bodyHeight: CGFloat)
+        let full = evaluate(maxSize, lineSpacing, fullRefGap)
         if full.fits {
-            result = (maxSize, lineSpacing, full.inline, full.bodyHeight)
+            result = (maxSize, lineSpacing, fullRefGap, full.inline, full.bodyHeight)
         } else {
             let tight = lineSpacing * 0.3
-            let tightMax = evaluate(maxSize, tight)
+            let tightMax = evaluate(maxSize, tight, tightRefGap)
             if tightMax.fits {
-                result = (maxSize, tight, tightMax.inline, tightMax.bodyHeight)
+                result = (maxSize, tight, tightRefGap, tightMax.inline, tightMax.bodyHeight)
             } else {
                 var low = Int(floor(minSize * 2))
                 var high = Int(ceil(maxSize * 2))
                 while low + 1 < high {
                     let mid = (low + high) / 2
-                    if evaluate(CGFloat(mid) / 2, tight).fits { low = mid } else { high = mid }
+                    if evaluate(CGFloat(mid) / 2, tight, tightRefGap).fits { low = mid } else { high = mid }
                 }
                 let chosen = max(minSize, CGFloat(low) / 2)
-                let finalEval = evaluate(chosen, tight)
-                result = (chosen, tight, finalEval.inline, finalEval.bodyHeight)
+                let finalEval = evaluate(chosen, tight, tightRefGap)
+                result = (chosen, tight, tightRefGap, finalEval.inline, finalEval.bodyHeight)
             }
         }
         justifiedFits.setObject(
-            JustifiedFitBox(size: result.size, spacing: result.spacing, inline: result.inline, bodyHeight: result.bodyHeight),
+            JustifiedFitBox(size: result.size, spacing: result.spacing, referenceGap: result.referenceGap,
+                            inline: result.inline, bodyHeight: result.bodyHeight),
             forKey: key as NSString,
             cost: key.utf8.count
         )
@@ -270,6 +275,7 @@ struct FittedVerseText: View {
             JustifiedLabel(text: text, font: CardFont.uiFont(style, size: fit.size),
                            lineSpacing: fit.spacing, width: area.width)
                 .frame(width: area.width, alignment: .topLeading)
+                .padding(.top, fit.referenceGap)
                 .overlay(alignment: .bottomTrailing) {
                     if fit.inline { Text(reference) }
                 }

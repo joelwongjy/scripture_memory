@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -59,6 +60,7 @@ object VerseFit {
         lineSpacing: Float,
         density: Density,
         reference: String? = null,
+        referenceGap: Float = 0f,
     ): Float {
         if (width <= 1.dp) return Float.MAX_VALUE
         val constraints = Constraints(maxWidth = with(density) { width.roundToPx() })
@@ -70,7 +72,8 @@ object VerseFit {
             sharesLastLine(result, ref, constraints.maxWidth) -> ref.size.height
             else -> 2 * ref.size.height
         }
-        return ceil(with(density) { (result.size.height + extra).toDp().value })
+        val gapPx = if (ref == null) 0 else with(density) { referenceGap.dp.roundToPx() }
+        return ceil(with(density) { (result.size.height + extra + gapPx).toDp().value })
     }
 
     fun fontSize(
@@ -84,11 +87,12 @@ object VerseFit {
         maxSize: Float,
         density: Density,
         reference: String? = null,
+        referenceGap: Float = 0f,
     ): Float {
         if (width <= 1.dp || height <= 1.dp || text.isEmpty()) return maxSize
-        val key = "$kind|${width.value}|${height.value}|$lineSpacing|$minSize|$maxSize|${density.density}|${density.fontScale}|$reference|$text"
+        val key = "$kind|${width.value}|${height.value}|$lineSpacing|$referenceGap|$minSize|$maxSize|${density.density}|${density.fontScale}|$reference|$text"
         return sizes.getOrPut(key) {
-            search(measurer, text, width, height.value, kind, lineSpacing, minSize, maxSize, density, reference)
+            search(measurer, text, width, height.value, kind, lineSpacing, minSize, maxSize, density, reference, referenceGap)
         }
     }
 
@@ -103,13 +107,14 @@ object VerseFit {
         maxSize: Float,
         density: Density,
         reference: String?,
+        referenceGap: Float,
     ): Float {
-        if (height(measurer, text, width, maxSize, kind, lineSpacing, density, reference) <= height) return maxSize
+        if (height(measurer, text, width, maxSize, kind, lineSpacing, density, reference, referenceGap) <= height) return maxSize
         var low = floor(minSize * 2).toInt()
         var high = ceil(maxSize * 2).toInt()
         while (low + 1 < high) {
             val middle = (low + high) / 2
-            if (height(measurer, text, width, middle / 2f, kind, lineSpacing, density, reference) <= height) {
+            if (height(measurer, text, width, middle / 2f, kind, lineSpacing, density, reference, referenceGap) <= height) {
                 low = middle
             } else {
                 high = middle
@@ -138,7 +143,7 @@ fun FittedVerseText(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
-        val (style, inline) = remember(text, reference, printedLines, maxWidth, maxHeight, lineSpacing, minSize, maxSize, kind, density) {
+        val (style, inline, referenceGap) = remember(text, reference, printedLines, maxWidth, maxHeight, lineSpacing, minSize, maxSize, kind, density) {
             if (printedLines != null) {
                 val basePitch = maxSize * naturalLineHeight
                 val targetPitch = maxSize * 1.28f
@@ -148,27 +153,30 @@ fun FittedVerseText(
                 val pitch = min(targetPitch, available)
                 val size = min(maxSize, pitch / naturalLineHeight)
                 val extraSpacing = (pitch - size * naturalLineHeight).coerceAtLeast(0f)
-                return@remember VerseFit.style(kind, size, extraSpacing, density) to inline
+                return@remember Triple(VerseFit.style(kind, size, extraSpacing, density), inline, 0f)
             }
-            val full = VerseFit.height(measurer, text, maxWidth, maxSize, kind, lineSpacing, density, reference)
-            val style = if (full <= maxHeight.value) {
-                VerseFit.style(kind, maxSize, lineSpacing, density)
+            val fullGap = if (kind == CardFontStyle.PrintBody && reference != null) 0.30f * minSize else 0f
+            val tightGap = if (kind == CardFontStyle.PrintBody && reference != null) 0.15f * minSize else 0f
+            val full = VerseFit.height(measurer, text, maxWidth, maxSize, kind, lineSpacing, density, reference, fullGap)
+            val (style, gap) = if (full <= maxHeight.value) {
+                VerseFit.style(kind, maxSize, lineSpacing, density) to fullGap
             } else {
                 val tight = lineSpacing * 0.3f
-                val size = VerseFit.fontSize(measurer, text, maxWidth, maxHeight, kind, tight, minSize, maxSize, density, reference)
-                VerseFit.style(kind, size, tight, density)
+                val size = VerseFit.fontSize(measurer, text, maxWidth, maxHeight, kind, tight, minSize, maxSize, density, reference, tightGap)
+                VerseFit.style(kind, size, tight, density) to tightGap
             }
+            val gapPx = with(density) { gap.dp.roundToPx() }
             val inline = reference != null && run {
                 val body = measurer.measure(text, VerseFit.passageStyle(kind, style), constraints = Constraints(maxWidth = constraints.maxWidth))
                 val ref = measurer.measure(reference, style)
-                body.size.height + 2 * ref.size.height > constraints.maxHeight &&
+                body.size.height + gapPx + 2 * ref.size.height > constraints.maxHeight &&
                     sharesLastLine(body, ref, constraints.maxWidth)
             }
-            style to inline
+            Triple(style, inline, gap)
         }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             heading(style)
-            Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().padding(top = referenceGap.dp)) {
                 if (printedLines == null) {
                     val bodyStyle = VerseFit.passageStyle(kind, style)
                     Text(

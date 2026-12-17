@@ -200,7 +200,7 @@ internal fun PouchVerseCard(
                 .padding(horizontal = ((if (isPrintedDEP) 6.0f else 7.5f) * u).dp)
                 .padding(
                     top = ((if (isPrintedDEP) 4.6f else 3.8f) * u).dp,
-                    bottom = ((if (isPrintedDEP) 3.0f else 4.4f) * u).dp,
+                    bottom = ((if (isPrintedDEP) 3.4f else 4.4f) * u).dp,
                 ),
         ) {
             val body = PouchInk.body(dark)
@@ -250,7 +250,7 @@ internal fun PouchVerseCard(
                     lineSpacing = 0.30f * u,
                     minSize = 2 * u,
                     maxSize = referenceSize,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (2.0f * u).dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (2.6f * u).dp),
                     kind = CardFontStyle.PrintBody,
                     reference = printReference,
                     printedLines = remember(verse) { VerseCatalog.printedLines(verse) },
@@ -309,7 +309,9 @@ internal fun PouchVerseCard(
                 )
             }
             Row(
-                Modifier.fillMaxWidth().padding(top = (0.6f * u).dp).heightIn(min = max(16f, (if (isPrintedDEP) 4.8f else 6.0f) * u).dp),
+                Modifier.fillMaxWidth()
+                    .padding(top = ((if (isPrintedDEP) 1.8f else 0.6f) * u).dp)
+                    .heightIn(min = max(16f, (if (isPrintedDEP) 4.8f else 6.0f) * u).dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp),
             ) {

@@ -195,11 +195,11 @@ struct PouchVerseCard<Accessory: View>: View {
             .font(.system(size: 2.9 * u))
             .foregroundStyle(PouchInk.caption)
             .frame(minHeight: max(16, (isPrintedDEP ? 4.8 : 6.0) * u))
-            .padding(.top, 0.6 * u)
+            .padding(.top, (isPrintedDEP ? 1.8 : 0.6) * u)
         }
         .padding(.horizontal, (isPrintedDEP ? 6.0 : 7.5) * u)
         .padding(.top, (isPrintedDEP ? 4.6 : 3.8) * u)
-        .padding(.bottom, (isPrintedDEP ? 3.0 : 4.4) * u)
+        .padding(.bottom, (isPrintedDEP ? 3.4 : 4.4) * u)
         .frame(width: width, height: width / PouchMetrics.cardAspect)
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
@@ -268,7 +268,7 @@ struct PouchVerseCard<Accessory: View>: View {
                         version: verse.pinnedVersion.map(VerseTranslation.badgeLabel),
                         printedLines: VerseCatalog.printedLines(for: verse))
             .foregroundStyle(PouchInk.body)
-            .padding(.top, 2.0 * u)
+            .padding(.top, 2.6 * u)
     }
 }
 
