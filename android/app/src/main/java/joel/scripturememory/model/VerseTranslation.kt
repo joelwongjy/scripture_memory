@@ -7,6 +7,12 @@ object VerseTranslation {
 
     val choices: List<String> = listOf(niv, niv84, "ESV", "NKJV", "KJV", "NLT", "NASB", "NASB95", "CSB")
 
+    fun badgeLabel(code: String): String = when (code) {
+        "NASB95" -> "NASB"
+        niv84 -> niv
+        else -> code
+    }
+
     fun displayName(code: String): String = when (code) {
         niv -> "NIV (2011)"
         niv84 -> "NIV (1984)"

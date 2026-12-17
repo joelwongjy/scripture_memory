@@ -219,7 +219,7 @@ struct PouchVerseCard<Accessory: View>: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 2 * u)
-            Text(verse.pinnedVersion ?? "NIV")
+            Text(verse.pinnedVersion.map(VerseTranslation.badgeLabel) ?? "NIV")
                 .font(.custom("TimesNewRomanPSMT", size: 3.4 * u))
                 .foregroundStyle(PouchInk.caption)
         }
@@ -265,7 +265,8 @@ struct PouchVerseCard<Accessory: View>: View {
         }
         FittedVerseText(text: verse.verse, lineSpacing: 0.30 * u, minSize: 2 * u,
                         maxSize: referenceSize, style: .printBody, reference: reference,
-                        version: verse.pinnedVersion, printedLines: VerseCatalog.printedLines(for: verse))
+                        version: verse.pinnedVersion.map(VerseTranslation.badgeLabel),
+                        printedLines: VerseCatalog.printedLines(for: verse))
             .foregroundStyle(PouchInk.body)
             .padding(.top, 2.0 * u)
     }

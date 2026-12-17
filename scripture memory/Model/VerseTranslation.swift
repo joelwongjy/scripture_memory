@@ -7,6 +7,14 @@ enum VerseTranslation {
 
     static let choices: [String] = [niv, niv84, "ESV", "NKJV", "KJV", "NLT", "NASB", "NASB95", "CSB"]
 
+    static func badgeLabel(_ code: String) -> String {
+        switch code {
+        case "NASB95": return "NASB"
+        case niv84:    return niv
+        default:       return code
+        }
+    }
+
     static func displayName(_ code: String) -> String {
         switch code {
         case niv:   return "NIV (2011)"

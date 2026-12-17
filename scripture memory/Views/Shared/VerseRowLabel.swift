@@ -28,7 +28,7 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                     if let pinned = verse.pinnedVersion {
-                        Text(pinned)
+                        Text(VerseTranslation.badgeLabel(pinned))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                     }

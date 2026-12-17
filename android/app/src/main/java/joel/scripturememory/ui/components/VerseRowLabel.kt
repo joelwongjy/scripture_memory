@@ -19,6 +19,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseNumbering
+import joel.scripturememory.model.VerseTranslation
 import joel.scripturememory.model.trimmingWhitespacesAndNewlines
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -58,7 +59,7 @@ fun VerseRowLabel(
                 )
                 verse.pinnedVersion?.let { pinned ->
                     Text(
-                        pinned,
+                        VerseTranslation.badgeLabel(pinned),
                         Modifier.alignByBaseline(),
                         style = AppType.caption.copy(fontWeight = FontWeight.SemiBold),
                         color = colors.secondaryLabel,

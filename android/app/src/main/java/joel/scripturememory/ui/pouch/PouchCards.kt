@@ -66,6 +66,7 @@ import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseCatalog
 import joel.scripturememory.model.VerseNumbering
+import joel.scripturememory.model.VerseTranslation
 import joel.scripturememory.ui.components.FittedVerseText
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.Text
@@ -264,7 +265,7 @@ internal fun PouchVerseCard(
                         )
                         verse.pinnedVersion?.let { version ->
                             Text(
-                                "($version)",
+                                "(${VerseTranslation.badgeLabel(version)})",
                                 Modifier.alignBy(FirstBaseline),
                                 style = CardFont.style(CardFontStyle.PrintBody, sp(3.2f)),
                                 color = caption,
@@ -284,7 +285,7 @@ internal fun PouchVerseCard(
                     )
                     Spacer(Modifier.size((2 * u).dp, 0.dp))
                     Text(
-                        verse.pinnedVersion ?: "NIV",
+                        verse.pinnedVersion?.let(VerseTranslation::badgeLabel) ?: "NIV",
                         Modifier.alignBy(FirstBaseline),
                         style = CardFont.serif(sp(3.4f)),
                         color = caption,

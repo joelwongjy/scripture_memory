@@ -259,7 +259,7 @@ struct CardReference: View {
                 .font(CardFont.font(.reference, size: size))
             if let code = verse.pinnedVersion {
                 Spacer(minLength: 0)
-                Text(code)
+                Text(VerseTranslation.badgeLabel(code))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 7)

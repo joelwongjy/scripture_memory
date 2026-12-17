@@ -191,7 +191,7 @@ internal fun CardReference(verse: Verse, size: Float) {
         )
         verse.pinnedVersion?.let { code ->
             Text(
-                code,
+                VerseTranslation.badgeLabel(code),
                 Modifier
                     .semantics { contentDescription = if (code == "KJV") "King James Version" else VerseTranslation.displayName(code) }
                     .clip(CapsuleShape)
