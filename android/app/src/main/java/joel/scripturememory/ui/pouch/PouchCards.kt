@@ -199,16 +199,17 @@ internal fun PouchVerseCard(
                 .matchParentSize()
                 .padding(horizontal = ((if (isPrintedDEP) 6.0f else 7.5f) * u).dp)
                 .padding(
-                    top = ((if (isPrintedDEP) 4.6f else 3.8f) * u).dp,
-                    bottom = ((if (isPrintedDEP) 3.4f else 4.4f) * u).dp,
+                    top = ((if (isPrintedDEP) 5.0f else 3.8f) * u).dp,
+                    bottom = ((if (isPrintedDEP) 3.2f else 4.4f) * u).dp,
                 ),
         ) {
             val body = PouchInk.body(dark)
+            val printInk = if (dark) Color(0xFFE0E0DB) else Color(0xFF363636)
             val reference = "${verse.book} ${verse.reference}"
             if (isPrintedDEP) {
                 val printReference = reference.replace(", ", ",")
-                val referenceSize = width.value * PackListLayout.printedVerseShare
-                val titleStyle = CardFont.style(CardFontStyle.PrintTitle, sp(4.65f))
+                val referenceSize = 4.0f * u
+                val titleStyle = CardFont.style(CardFontStyle.PrintBody, sp(4.2f))
                 val titleMeasurer = rememberTextMeasurer()
                 Row(Modifier.fillMaxWidth()) {
                     val title = VerseNumbering.numberedTitle(verse)
@@ -231,37 +232,37 @@ internal fun PouchVerseCard(
                         displayTitle,
                         Modifier.weight(1f).alignBy(FirstBaseline),
                         style = titleStyle,
-                        color = body,
+                        color = printInk,
                         maxLines = 2,
-                        autoSize = TextAutoSize.StepBased(sp(3.72f), sp(4.65f), sp(0.1f)),
+                        autoSize = TextAutoSize.StepBased(sp(3.36f), sp(4.2f), sp(0.1f)),
                     )
                     Spacer(Modifier.size((2 * u).dp, 0.dp))
                     VerseNumbering.printedNumber(verse)?.let { number ->
                         Text(
                             "($number)",
                             Modifier.alignBy(FirstBaseline),
-                            style = CardFont.style(CardFontStyle.PrintBody, sp(3.2f)),
+                            style = CardFont.style(CardFontStyle.PrintBody, sp(3.1f)),
                             color = caption,
                         )
                     }
                 }
                 FittedVerseText(
                     verse.verse,
-                    lineSpacing = 0.30f * u,
+                    lineSpacing = 0.38f * u,
                     minSize = 2 * u,
                     maxSize = referenceSize,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (2.0f * u).dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (1.8f * u).dp),
                     kind = CardFontStyle.PrintBody,
                     reference = printReference,
                     printedLines = remember(verse) { VerseCatalog.printedLines(verse) },
-                    color = body,
+                    color = printInk,
                 ) { style ->
                     Row(Modifier.fillMaxWidth()) {
                         Text(
                             printReference,
                             Modifier.weight(1f).alignBy(FirstBaseline),
                             style = style,
-                            color = body,
+                            color = printInk,
                         )
                         verse.pinnedVersion?.let { version ->
                             Text(
@@ -310,14 +311,14 @@ internal fun PouchVerseCard(
             }
             Row(
                 Modifier.fillMaxWidth()
-                    .padding(top = ((if (isPrintedDEP) 1.8f else 0.6f) * u).dp)
+                    .padding(top = ((if (isPrintedDEP) 1.6f else 0.6f) * u).dp)
                     .heightIn(min = max(16f, (if (isPrintedDEP) 4.8f else 6.0f) * u).dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp),
             ) {
                 val style = TextStyle(
                     fontFamily = InterText,
-                    fontSize = sp(2.9f),
+                    fontSize = sp(2.8f),
                     platformStyle = PlatformTextStyle(includeFontPadding = false),
                 )
                 CardFooterCaption(footer, isPrintedDEP, style, caption, (1.6f * u).dp, Modifier.weight(1f))

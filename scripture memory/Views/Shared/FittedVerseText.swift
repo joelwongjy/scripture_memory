@@ -126,8 +126,8 @@ enum VerseFit {
             .replacingOccurrences(of: " ", with: "\u{00a0}")
             .replacingOccurrences(of: "-", with: "\u{2011}")
         let withRef = "\(text) \u{00a0}\(unbrokenRef)"
-        let fullRefGap = lineSpacing + 0.30 * minSize
-        let tightRefGap = lineSpacing * 0.3 + 0.15 * minSize
+        let fullRefGap = lineSpacing + 0.18 * minSize
+        let tightRefGap = lineSpacing * 0.3 + 0.10 * minSize
 
         func evaluate(_ size: CGFloat, _ spacing: CGFloat, _ refGap: CGFloat) -> (fits: Bool, inline: Bool, bodyHeight: CGFloat) {
             let font = CardFont.uiFont(style, size: size)
@@ -337,7 +337,7 @@ private struct JustifiedLabel: UIViewRepresentable {
         label.overrideUserInterfaceStyle = context.environment.colorScheme == .dark ? .dark : .light
         label.preferredMaxLayoutWidth = width
         var attrs = VerseFit.justifiedAttributes(font: font, lineSpacing: lineSpacing)
-        attrs[.foregroundColor] = UIColor(PouchInk.body)
+        attrs[.foregroundColor] = UIColor(PouchInk.printInk)
         label.attributedText = NSAttributedString(string: text, attributes: attrs)
     }
 

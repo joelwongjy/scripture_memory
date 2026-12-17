@@ -15,6 +15,7 @@ enum PouchInk {
     static let paperEdge = adaptive(light: (0.890, 0.890, 0.890), dark: (0.235, 0.233, 0.225))
     static let title     = adaptive(light: (0.33, 0.33, 0.33), dark: (0.74, 0.74, 0.72))
     static let body      = adaptive(light: (0.14, 0.14, 0.14), dark: (0.90, 0.90, 0.88))
+    static let printInk  = adaptive(light: (0.21, 0.21, 0.21), dark: (0.88, 0.88, 0.86))
     static let caption   = adaptive(light: (0.30, 0.30, 0.30), dark: (0.62, 0.62, 0.60))
     static let activityInk  = adaptive(light: (0.20, 0.29, 0.39), dark: (0.86, 0.91, 0.97))
     static let activityFill = adaptive(light: (0.88, 0.92, 0.96), dark: (0.19, 0.24, 0.31))
@@ -192,14 +193,14 @@ struct PouchVerseCard<Accessory: View>: View {
                 .fixedSize()
                 .layoutPriority(1)
             }
-            .font(.system(size: 2.9 * u))
+            .font(.system(size: 2.8 * u))
             .foregroundStyle(PouchInk.caption)
             .frame(minHeight: max(16, (isPrintedDEP ? 4.8 : 6.0) * u))
-            .padding(.top, (isPrintedDEP ? 1.8 : 0.6) * u)
+            .padding(.top, (isPrintedDEP ? 1.6 : 0.6) * u)
         }
         .padding(.horizontal, (isPrintedDEP ? 6.0 : 7.5) * u)
-        .padding(.top, (isPrintedDEP ? 4.6 : 3.8) * u)
-        .padding(.bottom, (isPrintedDEP ? 3.4 : 4.4) * u)
+        .padding(.top, (isPrintedDEP ? 5.0 : 3.8) * u)
+        .padding(.bottom, (isPrintedDEP ? 3.2 : 4.4) * u)
         .frame(width: width, height: width / PouchMetrics.cardAspect)
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
@@ -238,7 +239,7 @@ struct PouchVerseCard<Accessory: View>: View {
     @ViewBuilder
     private func printedHeading(_ u: CGFloat) -> some View {
         let reference = reference.replacingOccurrences(of: ", ", with: ",")
-        let referenceSize = width * PackListLayout.printedVerseShare
+        let referenceSize = 4.0 * u
         HStack(alignment: .firstTextBaseline) {
             Group {
                 if let prefix = VerseNumbering.titlePrefix(for: verse) {
@@ -254,21 +255,21 @@ struct PouchVerseCard<Accessory: View>: View {
                         .minimumScaleFactor(0.8)
                 }
             }
-            .font(.system(size: 4.65 * u, weight: .medium))
-            .foregroundStyle(PouchInk.body)
+            .font(.system(size: 4.2 * u, weight: .regular))
+            .foregroundStyle(PouchInk.printInk)
             Spacer(minLength: 2 * u)
             if let number = VerseNumbering.printedNumber(for: verse) {
                 Text("(\(number))")
-                    .font(CardFont.font(.printBody, size: 3.2 * u))
+                    .font(CardFont.font(.printBody, size: 3.1 * u))
                     .foregroundStyle(PouchInk.caption)
             }
         }
-        FittedVerseText(text: verse.verse, lineSpacing: 0.30 * u, minSize: 2 * u,
+        FittedVerseText(text: verse.verse, lineSpacing: 0.38 * u, minSize: 2 * u,
                         maxSize: referenceSize, style: .printBody, reference: reference,
                         version: verse.pinnedVersion.map(VerseTranslation.badgeLabel),
                         printedLines: VerseCatalog.printedLines(for: verse))
-            .foregroundStyle(PouchInk.body)
-            .padding(.top, 2.0 * u)
+            .foregroundStyle(PouchInk.printInk)
+            .padding(.top, 1.8 * u)
     }
 }
 

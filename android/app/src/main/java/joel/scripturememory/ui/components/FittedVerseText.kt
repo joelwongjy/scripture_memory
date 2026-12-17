@@ -155,8 +155,8 @@ fun FittedVerseText(
                 val extraSpacing = (pitch - size * naturalLineHeight).coerceAtLeast(0f)
                 return@remember Triple(VerseFit.style(kind, size, extraSpacing, density), inline, 0f)
             }
-            val fullGap = if (kind == CardFontStyle.PrintBody && reference != null) 0.30f * minSize else 0f
-            val tightGap = if (kind == CardFontStyle.PrintBody && reference != null) 0.15f * minSize else 0f
+            val fullGap = if (kind == CardFontStyle.PrintBody && reference != null) 0.18f * minSize else 0f
+            val tightGap = if (kind == CardFontStyle.PrintBody && reference != null) 0.10f * minSize else 0f
             val full = VerseFit.height(measurer, text, maxWidth, maxSize, kind, lineSpacing, density, reference, fullGap)
             val (style, gap) = if (full <= maxHeight.value) {
                 VerseFit.style(kind, maxSize, lineSpacing, density) to fullGap
