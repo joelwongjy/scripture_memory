@@ -1,60 +1,75 @@
 {
-  "fill" : {
-    "solid" : "extended-gray:1.00000,1.00000"
+  "fill": {
+    "solid": "extended-gray:1.00000,1.00000"
   },
-  "groups" : [
+  "groups": [
     {
-      "layers" : [
+      "layers": [
         {
-          "image-name" : "60 (5).svg",
-          "name" : "60 (5)",
-          "position" : {
-            "scale" : 1.98,
-            "translation-in-points" : [
-              -0.025782239999898593,
-              23.6328125
-            ]
-          }
-        },
-        {
-          "image-name" : "60 (2).svg",
-          "name" : "60 (2)",
-          "position" : {
-            "scale" : 2.06,
-            "translation-in-points" : [
-              -0.2521357599999874,
-              -3
-            ]
-          }
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.12000,0.40000,0.28000,1.00000"
+              }
+            }
+          ],
+          "image-name": "band.svg",
+          "name": "Mint Band"
         }
       ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.0
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
       }
     },
     {
-      "layers" : [
-
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.62000,0.65000,0.64000,1.00000"
+              }
+            }
+          ],
+          "image-name": "title.svg",
+          "name": "Title Bar"
+        },
+        {
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.18000,0.80000,0.49000,1.00000"
+              }
+            }
+          ],
+          "image-name": "marks.svg",
+          "name": "60 and Bars"
+        }
       ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.25
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
       }
     }
   ],
-  "supported-platforms" : {
-    "circles" : [
+  "supported-platforms": {
+    "circles": [
       "watchOS"
     ],
-    "squares" : "shared"
+    "squares": "shared"
   }
 }

@@ -11,38 +11,44 @@ Scripture Memory: Bible Verses
 ## Short description (80 characters max)
 
 ```
-Memorize Bible verses a few minutes a day with spaced repetition.
+Memorize Bible verses daily with flashcards, spaced repetition, and your packs.
 ```
 
 ## Full description (4,000 characters max)
 
 ```
-Memorize Scripture a few minutes a day. Scripture Memory shows each verse again just before you'd forget it, so what you learn stays with you.
+Memorize Scripture in a few quiet minutes a day. Scripture Memory brings back each verse right before you'd forget it, so what you hide in your heart stays with you.
 
-487 VERSES IN 15 PACKS
-Learn from The Navigators' Topical Memory System, including TMS 60 and TMS 180, along with Design for Discipleship and 5 Assurances. Start from the beginning, or pick up where you stopped.
+487 VERSES IN 15 CLASSIC PACKS
+Learn from The Navigators' Topical Memory System (TMS 60 & TMS 180), Design for Discipleship (DEP 1–8), and 5 Assurances — presented as clean, pocket-sized printed cards. Start from card one, or pick up right where you left off.
+
+MAKE IT YOUR OWN (OYO PACKS)
+• Create personal verse packs for your church, small group, or quiet time
+• Paste any Bible passage — or share straight from your Bible app — and the reference and translation fill in automatically
+• Import and export Anki (.apkg) decks, including your existing review schedules
 
 A DAILY REVIEW YOU CAN TRUST
-The app works out which verses are due. Rate each one Again, Hard, Good or Easy, and it schedules the next review. If you've used Anki, this will feel familiar. New cards and reviews are counted separately, with daily limits you control.
+Every day, the app gathers only the verses that are due. Recall each one, rate it Again, Hard, Good, or Easy, and spaced repetition schedules the next review. Separate daily limits for new verses and reviews keep your habit sustainable.
 
 PRACTICE YOUR WAY
-• Type the first letter of each word
-• Type every word
-• Type the whole verse and see exactly what you missed
-• Say it out loud
+• Flashcards — recall from memory, tap to reveal, tap to hide
+• First letter — type the first letter of each word
+• Word by word — build accuracy one word at a time
+• Full verse — type the passage and see an exact diff of what you missed
+• Voice — say the verse out loud
 
 Hold to peek when you're stuck, or take a hint one word at a time.
 
-EVERYTHING ELSE YOU NEED
-• Search any verse by reference or words
-• Daily streaks and a calendar of the days you studied
-• Reminders at the time you choose
-• Home screen widgets for your verse and progress
-• NIV 1984, or NIV 2011 for TMS 60
-• Light and dark mode
+DESIGNED FOR FOCUS
+• Quick Quiz for any pack, favourites, or due verses
+• Search every verse by reference or words
+• Daily streaks, study calendar, and last-reviewed badges
+• Gentle daily reminders and Home Screen widgets
+• NIV 1984 & NIV 2011 (plus KJV and NASB in DEP packs)
+• Light and dark mode, with optional always-light paper cards
 
 PRIVATE BY DESIGN
-No account, no ads and no tracking. Your verses and progress stay on your device. The app sends anonymous usage statistics, never your verses, and you can turn that off in Settings.
+No account, no ads, and no tracking. Your verses and progress stay on your device. Optional anonymous usage stats help improve the app — never your verses — and can be turned off anytime in Settings.
 
 Scripture quotations taken from The Holy Bible, New International Version® NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.® All rights reserved worldwide.
 
