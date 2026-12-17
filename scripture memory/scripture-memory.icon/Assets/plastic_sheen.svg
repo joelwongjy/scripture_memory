@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="sc"><path d="M 92 404 Q 92 364 132 364 L 368 364 C 412 364 434 432 512 432 C 590 432 612 364 656 364 L 892 364 Q 932 364 932 404 L 932 806 Q 932 890 848 890 L 176 890 Q 92 890 92 806 Z"/></clipPath>
+    <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="32%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+      <stop offset="72%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#sc)">
+    <polygon points="100,360 440,360 220,890 90,890" fill="url(#sh)"/>
+    <polygon points="520,360 660,360 430,890 310,890" fill="#FFFFFF" fill-opacity="0.14"/>
+  </g>
+  <path d="M 116 404 L 116 802 Q 116 866 180 866 L 844 866 Q 908 866 908 802 L 908 404" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="8" stroke-linecap="round"/>
+  <path d="M 116 404 L 116 802 Q 116 866 180 866 L 844 866 Q 908 866 908 802 L 908 404" fill="none" stroke="#000000" stroke-opacity="0.10" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 92 404 Q 92 364 132 364 L 368 364 C 412 364 434 432 512 432 C 590 432 612 364 656 364 L 892 364 Q 932 364 932 404 L 932 806 Q 932 890 848 890 L 176 890 Q 92 890 92 806 Z" fill="none" stroke="#000000" stroke-opacity="0.10" stroke-width="3"/>
+  <path d="M 92 404 Q 92 364 132 364 L 368 364 C 412 364 434 432 512 432 C 590 432 612 364 656 364 L 892 364 Q 932 364 932 404 L 932 806 Q 932 890 848 890 L 176 890 Q 92 890 92 806 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.90" stroke-width="5"/>
+</svg>

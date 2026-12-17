@@ -1,8 +1,51 @@
 {
   "fill": {
-    "solid": "extended-gray:1.00000,1.00000"
+    "linear-gradient": [
+      "srgb:0.955,0.962,0.972,1.0",
+      "srgb:0.875,0.892,0.912,1.0"
+    ]
   },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.17,0.18,0.195,1.0",
+          "srgb:0.095,0.105,0.118,1.0"
+        ]
+      }
+    }
+  ],
   "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "plastic_sheen.svg",
+          "name": "Plastic Sheen & Rim"
+        },
+        {
+          "image-name": "plastic_sleeve.svg",
+          "name": "Clear Vinyl Sleeve",
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-gray:1.0,0.08"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.16
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.9
+      }
+    },
     {
       "layers": [
         {
@@ -10,17 +53,53 @@
             {
               "appearance": "dark",
               "value": {
-                "solid": "srgb:0.12000,0.40000,0.28000,1.00000"
+                "solid": "srgb:0.13,0.44,0.30,1.0"
               }
             }
           ],
-          "image-name": "band.svg",
-          "name": "Mint Band"
+          "image-name": "card_mint.svg",
+          "name": "Mint Strip"
+        },
+        {
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.65,0.68,0.67,1.0"
+              }
+            }
+          ],
+          "image-name": "card_title.svg",
+          "name": "Title"
+        },
+        {
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.20,0.84,0.52,1.0"
+              }
+            }
+          ],
+          "image-name": "card_60.svg",
+          "name": "60"
+        },
+        {
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.19,0.21,0.22,1.0"
+              }
+            }
+          ],
+          "image-name": "front_card.svg",
+          "name": "TMS Card"
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.0
+        "opacity": 0.18
       },
       "specular": false,
       "translucency": {
@@ -31,35 +110,27 @@
     {
       "layers": [
         {
-          "fill-specializations": [
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.62000,0.65000,0.64000,1.00000"
-              }
-            }
-          ],
-          "image-name": "title.svg",
-          "name": "Title Bar"
+          "image-name": "dep_blue.svg",
+          "name": "DEP 6 Witnessing"
         },
         {
-          "fill-specializations": [
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.18000,0.80000,0.49000,1.00000"
-              }
-            }
-          ],
-          "image-name": "marks.svg",
-          "name": "60 and Bars"
+          "image-name": "dep_green.svg",
+          "name": "DEP 5 Fellowship"
+        },
+        {
+          "image-name": "dep_gold.svg",
+          "name": "DEP 4 Prayer"
+        },
+        {
+          "image-name": "dep_red.svg",
+          "name": "DEP 2 Quiet Time"
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.25
+        "opacity": 0.14
       },
-      "specular": true,
+      "specular": false,
       "translucency": {
         "enabled": false,
         "value": 0.0
