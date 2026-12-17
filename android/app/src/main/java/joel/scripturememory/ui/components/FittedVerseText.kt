@@ -10,8 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -29,7 +27,6 @@ import joel.scripturememory.ui.theme.CardFontStyle
 import joel.scripturememory.ui.theme.LocalContentColor
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.min
 
 private const val naturalLineHeight = 1.2f
 
@@ -136,25 +133,13 @@ fun FittedVerseText(
     modifier: Modifier = Modifier,
     kind: CardFontStyle = CardFontStyle.Body,
     reference: String? = null,
-    printedLines: List<String>? = null,
     color: Color = LocalContentColor.current,
     heading: @Composable (TextStyle) -> Unit = {},
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
-        val (style, inline, referenceGap) = remember(text, reference, printedLines, maxWidth, maxHeight, lineSpacing, minSize, maxSize, kind, density) {
-            if (printedLines != null) {
-                val basePitch = maxSize * naturalLineHeight
-                val targetPitch = maxSize * 1.28f
-                val inline = basePitch * (printedLines.size + 2) > maxHeight.value
-                val rows = printedLines.size + if (inline) 1 else 2
-                val available = with(density) { (constraints.maxHeight / rows).toDp().value }
-                val pitch = min(targetPitch, available)
-                val size = min(maxSize, pitch / naturalLineHeight)
-                val extraSpacing = (pitch - size * naturalLineHeight).coerceAtLeast(0f)
-                return@remember Triple(VerseFit.style(kind, size, extraSpacing, density), inline, 0f)
-            }
+        val (style, inline, referenceGap) = remember(text, reference, maxWidth, maxHeight, lineSpacing, minSize, maxSize, kind, density) {
             val fullGap = if (kind == CardFontStyle.PrintBody && reference != null) 0.18f * minSize else 0f
             val tightGap = if (kind == CardFontStyle.PrintBody && reference != null) 0.10f * minSize else 0f
             val full = VerseFit.height(measurer, text, maxWidth, maxSize, kind, lineSpacing, density, reference, fullGap)
@@ -177,39 +162,19 @@ fun FittedVerseText(
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             heading(style)
             Box(Modifier.fillMaxWidth().padding(top = referenceGap.dp)) {
-                if (printedLines == null) {
-                    val bodyStyle = VerseFit.passageStyle(kind, style)
-                    Text(
-                        text,
-                        Modifier.fillMaxWidth(),
-                        style = bodyStyle,
-                        color = color,
-                        textAlign = bodyStyle.textAlign,
-                    )
-                } else {
-                    Column(Modifier.fillMaxWidth()) {
-                        printedLines.forEachIndexed { index, line ->
-                            val justify = index != printedLines.lastIndex
-                            Text(line, Modifier.printedLine(justify), style = style, color = color, maxLines = 1)
-                        }
-                    }
-                }
+                val bodyStyle = VerseFit.passageStyle(kind, style)
+                Text(
+                    text,
+                    Modifier.fillMaxWidth(),
+                    style = bodyStyle,
+                    color = color,
+                    textAlign = bodyStyle.textAlign,
+                )
                 if (inline && reference != null) {
                     Text(reference, Modifier.align(Alignment.BottomEnd), style = style, color = color)
                 }
             }
             if (!inline && reference != null) Text(reference, style = style, color = color)
-        }
-    }
-}
-
-private fun Modifier.printedLine(justify: Boolean) = layout { measurable, bounds ->
-    val row = measurable.measure(bounds.copy(maxWidth = Constraints.Infinity))
-    layout(bounds.maxWidth, row.height) {
-        row.placeWithLayer(0, 0) {
-            transformOrigin = TransformOrigin(0f, 0.5f)
-            val ratio = bounds.maxWidth.toFloat() / row.width.coerceAtLeast(1)
-            scaleX = if (justify) ratio else min(1f, ratio)
         }
     }
 }

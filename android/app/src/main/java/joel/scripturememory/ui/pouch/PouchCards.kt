@@ -64,7 +64,6 @@ import joel.scripturememory.model.PackListLayout
 import joel.scripturememory.model.SRSCardState
 import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.Verse
-import joel.scripturememory.model.VerseCatalog
 import joel.scripturememory.model.VerseNumbering
 import joel.scripturememory.model.VerseTranslation
 import joel.scripturememory.ui.components.FittedVerseText
@@ -200,7 +199,7 @@ internal fun PouchVerseCard(
                 .padding(horizontal = ((if (isPrintedDEP) 6.0f else 7.5f) * u).dp)
                 .padding(
                     top = ((if (isPrintedDEP) 5.0f else 3.8f) * u).dp,
-                    bottom = ((if (isPrintedDEP) 3.2f else 4.4f) * u).dp,
+                    bottom = ((if (isPrintedDEP) 4.8f else 4.4f) * u).dp,
                 ),
         ) {
             val body = PouchInk.body(dark)
@@ -209,7 +208,7 @@ internal fun PouchVerseCard(
             if (isPrintedDEP) {
                 val printReference = reference.replace(", ", ",")
                 val referenceSize = 4.0f * u
-                val titleStyle = CardFont.style(CardFontStyle.PrintBody, sp(4.2f))
+                val titleStyle = CardFont.style(CardFontStyle.PrintTitle, sp(4.2f))
                 val titleMeasurer = rememberTextMeasurer()
                 Row(Modifier.fillMaxWidth()) {
                     val title = VerseNumbering.numberedTitle(verse)
@@ -254,7 +253,6 @@ internal fun PouchVerseCard(
                     modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (1.8f * u).dp),
                     kind = CardFontStyle.PrintBody,
                     reference = printReference,
-                    printedLines = remember(verse) { VerseCatalog.printedLines(verse) },
                     color = printInk,
                 ) { style ->
                     Row(Modifier.fillMaxWidth()) {

@@ -58,18 +58,6 @@ object VerseCatalog {
         return withPackNames(shipped(bundledPacks(bundledFile), edition))
     }
 
-    private val printedLines: Map<String, List<String>> by lazy {
-        val input = openAsset ?: return@lazy emptyMap()
-        input("printedLines.json").bufferedReader().use {
-            ProgressJson.decodeFromString<Map<String, List<String>>>(it.readText())
-        }
-    }
-
-    fun printedLines(verse: Verse): List<String>? {
-        val lines = printedLines[verse.srsKey] ?: return null
-        return lines.takeIf { it.isNotEmpty() && it.joinToString(" ").replace("- ", "") == verse.verse }
-    }
-
     val partialEditions: Map<String, Set<String>> get() = mapOf("NIV11" to BibleVersion.niv11PackNames)
 
     fun shipped(packs: List<Pack>, edition: String): List<Pack> {

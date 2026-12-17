@@ -199,13 +199,10 @@ struct FittedVerseText: View {
     var style: CardFont.Style = .body
     var reference: String?
     var version: String?
-    var printedLines: [String]?
 
     var body: some View {
         GeometryReader { geo in
-            if let printedLines, let reference {
-                printed(printedLines, reference: reference, in: geo.size)
-            } else if style == .printBody, let reference {
+            if style == .printBody, let reference {
                 justifiedPrinted(reference: reference, in: geo.size)
             } else {
                 let tight = lineSpacing * 0.3
@@ -285,36 +282,6 @@ struct FittedVerseText: View {
         }
         .font(font)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func printed(_ lines: [String], reference: String, in area: CGSize) -> some View {
-        let separate = maxSize * 1.2 * CGFloat(lines.count + 2) <= area.height
-        let rows = lines.count + (separate ? 2 : 1)
-        let pitch = min(maxSize * 1.28, area.height / CGFloat(rows))
-        let size = min(maxSize, pitch / 1.2)
-        let font = CardFont.uiFont(style, size: size)
-        return VStack(alignment: .leading, spacing: 0) {
-            referenceRow(reference).frame(height: pitch)
-            ForEach(lines.indices, id: \.self) { index in
-                let line = lines[index]
-                let last = index == lines.count - 1
-                let natural = (line as NSString).size(withAttributes: [.font: font]).width
-                let tracking = (area.width - natural) / CGFloat(max(1, line.count))
-                HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    Text(line).tracking(last ? min(0, tracking) : tracking)
-                    if last && !separate {
-                        Spacer(minLength: minSize)
-                        Text(reference)
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: pitch, maxHeight: pitch, alignment: .leading)
-            }
-            if separate {
-                Text(reference).frame(maxWidth: .infinity, minHeight: pitch, maxHeight: pitch, alignment: .trailing)
-            }
-        }
-        .lineLimit(1)
-        .font(CardFont.font(style, size: size))
     }
 }
 

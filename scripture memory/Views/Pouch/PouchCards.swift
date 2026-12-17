@@ -200,7 +200,7 @@ struct PouchVerseCard<Accessory: View>: View {
         }
         .padding(.horizontal, (isPrintedDEP ? 6.0 : 7.5) * u)
         .padding(.top, (isPrintedDEP ? 5.0 : 3.8) * u)
-        .padding(.bottom, (isPrintedDEP ? 3.2 : 4.4) * u)
+        .padding(.bottom, (isPrintedDEP ? 4.8 : 4.4) * u)
         .frame(width: width, height: width / PouchMetrics.cardAspect)
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
@@ -255,7 +255,7 @@ struct PouchVerseCard<Accessory: View>: View {
                         .minimumScaleFactor(0.8)
                 }
             }
-            .font(.system(size: 4.2 * u, weight: .regular))
+            .font(.system(size: 4.2 * u, weight: .medium))
             .foregroundStyle(PouchInk.printInk)
             Spacer(minLength: 2 * u)
             if let number = VerseNumbering.printedNumber(for: verse) {
@@ -266,8 +266,7 @@ struct PouchVerseCard<Accessory: View>: View {
         }
         FittedVerseText(text: verse.verse, lineSpacing: 0.38 * u, minSize: 2 * u,
                         maxSize: referenceSize, style: .printBody, reference: reference,
-                        version: verse.pinnedVersion.map(VerseTranslation.badgeLabel),
-                        printedLines: VerseCatalog.printedLines(for: verse))
+                        version: verse.pinnedVersion.map(VerseTranslation.badgeLabel))
             .foregroundStyle(PouchInk.printInk)
             .padding(.top, 1.8 * u)
     }

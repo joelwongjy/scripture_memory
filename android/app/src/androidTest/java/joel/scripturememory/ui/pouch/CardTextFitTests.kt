@@ -178,20 +178,9 @@ class CardTextFitTests {
         val printReference = "Psalm 143:8,10"
         count(printReference, 2)
         count("Tap to reveal", 0)
-        val lines = requireNotNull(VerseCatalog.printedLines(verse))
-        assertEquals(6, lines.size)
-        assertTrue(lines.first().endsWith("un-") && lines[1].startsWith("failing"))
-        assertEquals("ground.", lines.last())
-        assertEquals(verse.verse, lines.joinToString(" ").replace("- ", ""))
-        assertEquals(null, VerseCatalog.printedLines(verse.copy(verse = "Changed wording.")))
-        lines.forEach { count(it, 1) }
-        val last = compose.onNodeWithText(lines.last(), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val repeated = compose.onAllNodesWithText(printReference, useUnmergedTree = true)
-            .fetchSemanticsNodes().last().boundsInRoot
-        assertEquals(last.center.y, repeated.center.y, 1f)
-        assertTrue(last.right < repeated.left)
+        count(verse.verse, 1)
         count("II. Quiet Time", 1)
-        val errors = problems()
+        val errors = problems(verse)
         assertTrue(errors.joinToString("\n"), errors.isEmpty())
         compose.runOnIdle { revealed = false }
         count("Tap to reveal", 1)
@@ -234,8 +223,7 @@ class CardTextFitTests {
                 }
             }
         }
-        val labels = listOf("4) ${verse.title}", "(2-8)", "II. Quiet Time", "1. Why do we have Quiet Time?") +
-            requireNotNull(VerseCatalog.printedLines(verse))
+        val labels = listOf("4) ${verse.title}", "(2-8)", "II. Quiet Time", "1. Why do we have Quiet Time?", verse.verse)
         fun bounds(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val original = labels.associateWith(::bounds)
         compose.runOnIdle { inPack = true }
@@ -323,11 +311,10 @@ class CardTextFitTests {
         val layouts = texts(card)
         if (printed != null) {
             val reference = "${printed.book} ${printed.reference}".replace(", ", ",")
-            val passage = VerseCatalog.printedLines(printed) ?: listOf(printed.verse)
             val sizes = layouts.map { it.second.layoutInput }
-                .filter { it.text.text == reference || it.text.text in passage }
+                .filter { it.text.text == reference || it.text.text == printed.verse }
                 .map { it.style.fontSize }
-            if (sizes.size != passage.size + 2 || sizes.distinct().size != 1) {
+            if (sizes.size != 3 || sizes.distinct().size != 1) {
                 found += "The passage and both references must have one font size, found $sizes"
             }
         }

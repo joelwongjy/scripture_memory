@@ -26,20 +26,6 @@ enum VerseCatalog {
         return withPackNames(shipped(bundledPacks(bundledFile), edition: edition))
     }
 
-    // Keep the printed breaks separate from the words used for recall, sharing and search.
-    // A change in the catalogue automatically returns the card to normal wrapping.
-    private static let printedLines: [String: [String]] = {
-        guard let url = Bundle.main.url(forResource: "printedLines", withExtension: "json"),
-              let data = try? Data(contentsOf: url) else { return [:] }
-        return (try? JSONDecoder().decode([String: [String]].self, from: data)) ?? [:]
-    }()
-
-    static func printedLines(for verse: Verse) -> [String]? {
-        guard let lines = printedLines[verse.srsKey], !lines.isEmpty,
-              lines.joined(separator: " ").replacingOccurrences(of: "- ", with: "") == verse.verse else { return nil }
-        return lines
-    }
-
     static let partialEditions: [String: Set<String>] = ["NIV11": BibleVersion.niv11PackNames]
 
     static func shipped(_ packs: [Pack], edition: String) -> [Pack] {
