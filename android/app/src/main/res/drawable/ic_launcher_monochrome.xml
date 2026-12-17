@@ -8,18 +8,22 @@
         android:scaleY="0.57"
         android:translateX="220.16"
         android:translateY="220.16">
-        <!-- Peeking DEP pack stack tabs -->
+        <!-- 3 peeking DEP pack stack tabs (DEP 2, DEP 4, DEP 6) -->
         <path
-            android:fillAlpha="0.45"
+            android:fillAlpha="0.34"
             android:fillColor="#FF000000"
-            android:pathData="M240,164 L784,164 A44,44 0 0,1 828,208 L828,236 L196,236 L196,208 A44,44 0 0,1 240,164 Z" />
+            android:pathData="M254,152 L770,152 A48,48 0 0,1 818,200 L818,210 L206,210 L206,200 A48,48 0 0,1 254,152 Z" />
         <path
-            android:fillAlpha="0.68"
+            android:fillAlpha="0.54"
             android:fillColor="#FF000000"
-            android:pathData="M204,250 L820,250 A48,48 0 0,1 868,298 L868,332 L156,332 L156,298 A48,48 0 0,1 204,250 Z" />
+            android:pathData="M224,218 L800,218 A48,48 0 0,1 848,266 L848,276 L176,276 L176,266 A48,48 0 0,1 224,218 Z" />
+        <path
+            android:fillAlpha="0.76"
+            android:fillColor="#FF000000"
+            android:pathData="M194,284 L830,284 A48,48 0 0,1 878,332 L878,350 L146,350 L146,332 A48,48 0 0,1 194,284 Z" />
         <!-- Outer pouch outline with U-notch -->
         <path
-            android:pathData="M108,404 Q108,368 144,368 L368,368 C412,368 434,432 512,432 C590,432 612,368 656,368 L880,368 Q916,368 916,404 L916,800 Q916,876 840,876 L184,876 Q108,876 108,800 Z"
+            android:pathData="M108,404 Q108,364 148,364 L368,364 C412,364 434,432 512,432 C590,432 612,364 656,364 L876,364 Q916,364 916,404 L916,804 Q916,884 836,884 L188,884 Q108,884 108,804 Z"
             android:strokeColor="#FF000000"
             android:strokeWidth="28" />
         <!-- Slashed 6Ø + bars inside pouch -->

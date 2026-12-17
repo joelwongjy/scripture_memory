@@ -20,12 +20,6 @@
     {
       "layers": [
         {
-          "image-name": "plastic_sheen.svg",
-          "name": "Plastic Sheen & Rim"
-        },
-        {
-          "image-name": "plastic_sleeve.svg",
-          "name": "Clear Vinyl Sleeve",
           "fill-specializations": [
             {
               "appearance": "dark",
@@ -33,12 +27,14 @@
                 "solid": "extended-gray:1.0,0.08"
               }
             }
-          ]
+          ],
+          "image-name": "plastic_sleeve.svg",
+          "name": "Clear Vinyl Sleeve"
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.16
+        "opacity": 0.14
       },
       "specular": true,
       "translucency": {
@@ -112,10 +108,6 @@
         {
           "image-name": "dep_blue.svg",
           "name": "DEP 6 Witnessing"
-        },
-        {
-          "image-name": "dep_green.svg",
-          "name": "DEP 5 Fellowship"
         },
         {
           "image-name": "dep_gold.svg",
