@@ -82,8 +82,13 @@ object PouchInk {
     fun title(dark: Boolean) = pick(dark, 0xFF545454.toInt(), 0xFFBDBDB8.toInt())
     fun body(dark: Boolean) = pick(dark, 0xFF242424.toInt(), 0xFFE6E6E0.toInt())
     fun caption(dark: Boolean) = pick(dark, 0xFF4D4D4D.toInt(), 0xFF9E9E99.toInt())
-    fun activityInk(dark: Boolean) = pick(dark, 0xFF334A63.toInt(), 0xFFDBE8F7.toInt())
+    fun activityInk(dark: Boolean, increasedContrast: Boolean) = when {
+        !increasedContrast -> pick(dark, 0xFF334A63.toInt(), 0xFFDBE8F7.toInt())
+        dark -> Color.White
+        else -> Color.Black
+    }
     fun activityFill(dark: Boolean) = pick(dark, 0xFFE0EBF5.toInt(), 0xFF303D4F.toInt())
-    fun green(dark: Boolean) = pick(dark, 0xFF1F8C5E.toInt(), 0xFF5CC78F.toInt())
+    val completeFill = Color(0xFF087860)
+    fun green(dark: Boolean) = if (dark) Color(0xFF83D0B9) else completeFill
     fun edgeLine(dark: Boolean) = if (dark) Color(0x1AFFFFFF) else Color(0x1A000000)
 }

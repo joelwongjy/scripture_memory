@@ -19,7 +19,9 @@ enum PouchInk {
     static let caption   = adaptive(light: (0.30, 0.30, 0.30), dark: (0.62, 0.62, 0.60))
     static let activityInk  = adaptive(light: (0.20, 0.29, 0.39), dark: (0.86, 0.91, 0.97))
     static let activityFill = adaptive(light: (0.88, 0.92, 0.96), dark: (0.19, 0.24, 0.31))
-    static let green     = adaptive(light: (0.12, 0.55, 0.37), dark: (0.36, 0.78, 0.56))
+    private static let jade: (CGFloat, CGFloat, CGFloat) = (8 / 255, 120 / 255, 96 / 255)
+    static let completeFill = Color(red: jade.0, green: jade.1, blue: jade.2)
+    static let green     = adaptive(light: jade, dark: (0.514, 0.816, 0.725))
     static let edgeLine  = adaptive(light: (0, 0, 0), dark: (1, 1, 1)).opacity(0.10)
 
     private static func adaptive(light: (CGFloat, CGFloat, CGFloat), dark: (CGFloat, CGFloat, CGFloat)) -> Color {
@@ -86,6 +88,7 @@ extension View {
 // A badge has no effect on the paper bounds or the spacing between cards.
 private struct ActivityBadge: ViewModifier {
     let verse: Verse?
+    @Environment(\.colorSchemeContrast) private var contrast
     @ObservedObject private var reviews = SRSStore.shared
 
     func body(content: Content) -> some View {
@@ -102,11 +105,15 @@ private struct ActivityBadge: ViewModifier {
                             .font(.system(size: 11, weight: .medium))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                            .foregroundStyle(PouchInk.activityInk)
+                            .foregroundStyle(contrast == .increased ? Color.primary : PouchInk.activityInk)
                             .padding(.horizontal, 8)
                             .frame(height: 19)
                             .background(PouchInk.activityFill, in: Capsule())
-                            .overlay { Capsule().strokeBorder(PouchInk.activityInk.opacity(0.22), lineWidth: 0.5) }
+                            .overlay {
+                                if contrast == .increased {
+                                    Capsule().strokeBorder(.primary.opacity(0.6), lineWidth: 1)
+                                }
+                            }
                             .paperAppearance()
                             .padding(.horizontal, 10)
                             .offset(y: -9)

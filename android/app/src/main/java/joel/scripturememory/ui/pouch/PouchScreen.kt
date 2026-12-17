@@ -809,12 +809,11 @@ internal fun ListCard(
 private fun CardAccessory(verse: Verse, onComplete: ((Verse, VerseActionSource) -> Unit)?) {
     val density = LocalDensity.current
     if (LearningStore.shared.isCurrent(verse)) {
-        val green = PouchInk.green(AppTheme.isDark)
         Row(
             Modifier
                 .pressable(enabled = onComplete != null) { onComplete?.invoke(verse, VerseActionSource.card) }
                 .clip(completeShape)
-                .background(green)
+                .background(PouchInk.completeFill)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),

@@ -603,7 +603,7 @@ struct PouchView: View {
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.small)
-            .tint(PouchInk.green)
+            .tint(PouchInk.completeFill)
         }
         FavoriteStarButton(verse: verse, alignment: .trailing)
             .fixedSize()

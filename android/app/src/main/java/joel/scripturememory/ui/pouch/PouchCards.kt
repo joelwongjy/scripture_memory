@@ -80,6 +80,7 @@ import joel.scripturememory.ui.theme.InterText
 import joel.scripturememory.ui.theme.LightColors
 import joel.scripturememory.ui.theme.LocalAppColors
 import joel.scripturememory.ui.theme.LocalContentColor
+import joel.scripturememory.ui.theme.LocalIncreasedContrast
 import joel.scripturememory.ui.theme.PouchInk
 import joel.scripturememory.ui.theme.sizeInDp
 import kotlin.math.ceil
@@ -119,13 +120,14 @@ internal fun verseActivity(verse: Verse): SRSCardState.Activity? {
 @Composable
 internal fun ActivityBadge(activity: SRSCardState.Activity, modifier: Modifier = Modifier) {
     PaperAppearance {
-        val ink = PouchInk.activityInk(AppTheme.isDark)
+        val increasedContrast = LocalIncreasedContrast.current
+        val ink = PouchInk.activityInk(AppTheme.isDark, increasedContrast)
         val density = LocalDensity.current
         Box(
             modifier.padding(horizontal = 10.dp).offset(y = (-9).dp)
                 .height(19.dp)
                 .background(PouchInk.activityFill(AppTheme.isDark), CircleShape)
-                .border(0.5.dp, ink.copy(alpha = 0.22f), CircleShape)
+                .then(if (increasedContrast) Modifier.border(1.dp, ink.copy(alpha = 0.6f), CircleShape) else Modifier)
                 .padding(horizontal = 8.dp)
                 .clearAndSetSemantics { contentDescription = activity.label },
             contentAlignment = Alignment.Center,
