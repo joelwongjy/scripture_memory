@@ -84,10 +84,12 @@ enum VerseFit {
         return cache
     }()
 
-    struct JustifiedMetrics {
-        let height: CGFloat
-        let lastLineRight: CGFloat
-    }
+    @MainActor private static let measureLabel: UILabel = {
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.lineBreakMode = .byWordWrapping
+        return label
+    }()
 
     static func justifiedAttributes(font: UIFont, lineSpacing: CGFloat) -> [NSAttributedString.Key: Any] {
         let para = NSMutableParagraphStyle()
@@ -98,38 +100,15 @@ enum VerseFit {
         return [.font: font, .paragraphStyle: para]
     }
 
-    static func justifiedMetrics(_ text: String, width: CGFloat, size: CGFloat,
-                                 style: CardFont.Style, lineSpacing: CGFloat) -> JustifiedMetrics {
-        guard width > 1 else { return JustifiedMetrics(height: .greatestFiniteMagnitude, lastLineRight: width) }
-        let font = CardFont.uiFont(style, size: size)
-        let storage = NSTextStorage(string: text, attributes: justifiedAttributes(font: font, lineSpacing: lineSpacing))
-        let manager = NSLayoutManager()
-        let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
-        container.lineFragmentPadding = 0
-        manager.addTextContainer(container)
-        storage.addLayoutManager(manager)
-        manager.ensureLayout(for: container)
-        let used = manager.usedRect(for: container)
-        var lastRight: CGFloat = 0
-        let count = manager.numberOfGlyphs
-        if count > 0 {
-            manager.enumerateLineFragments(forGlyphRange: NSRange(location: 0, length: count)) { _, usedRect, _, _, _ in
-                lastRight = usedRect.maxX
-            }
-        }
-        return JustifiedMetrics(height: ceil(used.height), lastLineRight: lastRight)
-    }
-
-    static func justifiedTotalHeight(_ text: String, reference: String, width: CGFloat, size: CGFloat,
-                                     style: CardFont.Style, lineSpacing: CGFloat) -> (total: CGFloat, separate: Bool, bodyHeight: CGFloat) {
-        let font = CardFont.uiFont(style, size: size)
-        let refHeight = ceil(font.lineHeight)
-        let refWidth = (reference as NSString).size(withAttributes: [.font: font]).width
-        let body = justifiedMetrics(text, width: width, size: size, style: style, lineSpacing: lineSpacing)
-        let sharesLast = body.lastLineRight + refWidth + refHeight * 0.5 <= width
-        let separateTotal = refHeight + body.height + lineSpacing + refHeight
-        let inlineTotal = refHeight + body.height
-        return (sharesLast ? inlineTotal : separateTotal, !sharesLast, body.height)
+    @MainActor
+    private static func measureJustifiedHeight(_ text: String, width: CGFloat, font: UIFont, lineSpacing: CGFloat) -> CGFloat {
+        guard width > 1 else { return .greatestFiniteMagnitude }
+        measureLabel.preferredMaxLayoutWidth = width
+        measureLabel.attributedText = NSAttributedString(
+            string: text,
+            attributes: justifiedAttributes(font: font, lineSpacing: lineSpacing)
+        )
+        return ceil(measureLabel.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
     }
 
     @MainActor
@@ -141,16 +120,23 @@ enum VerseFit {
         if let cached = justifiedFits.object(forKey: key as NSString) {
             return (cached.size, cached.spacing, cached.inline, cached.bodyHeight)
         }
+        let unbrokenRef = reference
+            .replacingOccurrences(of: " ", with: "\u{00a0}")
+            .replacingOccurrences(of: "-", with: "\u{2011}")
+        let withRef = "\(text) \u{00a0}\(unbrokenRef)"
+
         func evaluate(_ size: CGFloat, _ spacing: CGFloat) -> (fits: Bool, inline: Bool, bodyHeight: CGFloat) {
             let font = CardFont.uiFont(style, size: size)
             let refHeight = ceil(font.lineHeight)
-            let refWidth = (reference as NSString).size(withAttributes: [.font: font]).width
-            let body = justifiedMetrics(text, width: width, size: size, style: style, lineSpacing: spacing)
-            let separateTotal = refHeight + body.height + spacing + refHeight
-            if separateTotal <= height { return (true, false, body.height) }
-            let sharesLast = body.lastLineRight + refWidth + refHeight * 0.5 <= width
-            if sharesLast && refHeight + body.height <= height { return (true, true, body.height) }
-            return (false, sharesLast, body.height)
+            let bodyHeight = measureJustifiedHeight(text, width: width, font: font, lineSpacing: spacing)
+            let separateTotal = refHeight + bodyHeight + spacing + refHeight
+            if separateTotal <= height { return (true, false, bodyHeight) }
+            // Measure with the exact same UILabel + non-breaking reference suffix so
+            // TextKit 2 confirms the closing reference shares the last line without overlap.
+            let reservedHeight = measureJustifiedHeight(withRef, width: width, font: font, lineSpacing: spacing)
+            let sharesLast = reservedHeight <= bodyHeight + 1
+            if sharesLast && refHeight + bodyHeight <= height { return (true, true, bodyHeight) }
+            return (false, false, bodyHeight)
         }
         let result: (size: CGFloat, spacing: CGFloat, inline: Bool, bodyHeight: CGFloat)
         let full = evaluate(maxSize, lineSpacing)
