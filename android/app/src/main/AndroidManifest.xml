@@ -31,10 +31,6 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|fontWeightAdjustment|assetsPaths"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -71,10 +67,233 @@
                 <data android:mimeType="application/x-apkg" />
                 <data android:mimeType="application/vnd.anki" />
             </intent-filter>
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Selectable launcher icons: Default pouch + 15 pack cover icons -->
+        <activity-alias
+            android:name=".MainActivityAliasDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasFiveAssurances"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_five_assurances"
+            android:roundIcon="@mipmap/ic_launcher_five_assurances"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasTms60"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tms_60"
+            android:roundIcon="@mipmap/ic_launcher_tms_60"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasDep1"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dep_1"
+            android:roundIcon="@mipmap/ic_launcher_dep_1"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasDep2"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dep_2"
+            android:roundIcon="@mipmap/ic_launcher_dep_2"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasDep3"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dep_3"
+            android:roundIcon="@mipmap/ic_launcher_dep_3"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasDep4"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dep_4"
+            android:roundIcon="@mipmap/ic_launcher_dep_4"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasDep5"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dep_5"
+            android:roundIcon="@mipmap/ic_launcher_dep_5"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasDep6"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dep_6"
+            android:roundIcon="@mipmap/ic_launcher_dep_6"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasDep7"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dep_7"
+            android:roundIcon="@mipmap/ic_launcher_dep_7"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasDep8"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dep_8"
+            android:roundIcon="@mipmap/ic_launcher_dep_8"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasTms180S1"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tms_180_s1"
+            android:roundIcon="@mipmap/ic_launcher_tms_180_s1"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasTms180S2"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tms_180_s2"
+            android:roundIcon="@mipmap/ic_launcher_tms_180_s2"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasTms180S3"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tms_180_s3"
+            android:roundIcon="@mipmap/ic_launcher_tms_180_s3"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasTms180S4"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tms_180_s4"
+            android:roundIcon="@mipmap/ic_launcher_tms_180_s4"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivityAliasTms180S5"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tms_180_s5"
+            android:roundIcon="@mipmap/ic_launcher_tms_180_s5"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
 
         <activity
             android:name=".ShareVerseActivity"

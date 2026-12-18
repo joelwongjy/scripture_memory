@@ -124,8 +124,11 @@ class LearningStore(private val storage: ProgressStorage) {
         persist()
     }
 
+    var onLearntChanged: (() -> Unit)? = null
+
     private fun persist() {
         storage.set(learntKeys.toList(), storageKey)
+        onLearntChanged?.invoke()
     }
 
     companion object {

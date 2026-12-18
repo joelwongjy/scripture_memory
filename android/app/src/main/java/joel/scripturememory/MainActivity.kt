@@ -12,6 +12,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import joel.scripturememory.system.Analytics
+import joel.scripturememory.system.AppIconManager
 import joel.scripturememory.system.DeepLink
 import joel.scripturememory.system.OpenedFile
 import joel.scripturememory.ui.AppRoot
@@ -33,6 +34,11 @@ class MainActivity : ComponentActivity() {
                 AppRoot(deepLinks, openedFiles)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppIconManager.syncWithCurrentPack()
     }
 
     override fun onNewIntent(intent: Intent) {

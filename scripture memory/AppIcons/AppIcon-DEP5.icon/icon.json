@@ -1,0 +1,44 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.0431,0.6196,0.3333,1.0",
+      "srgb:0.0039,0.5569,0.2824,1.0"
+    ]
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.0000,0.2784,0.1412,1.0",
+          "srgb:0.0000,0.1686,0.0863,1.0"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "dep_lockup.svg",
+          "name": "dep_lockup"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

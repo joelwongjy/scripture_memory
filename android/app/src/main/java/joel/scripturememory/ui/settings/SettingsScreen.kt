@@ -59,6 +59,7 @@ import joel.scripturememory.model.SRSQueueBuilder
 import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.StudyMode
 import joel.scripturememory.system.Analytics
+import joel.scripturememory.system.AppIconManager
 import joel.scripturememory.system.Background
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -373,6 +374,14 @@ fun SettingsScreen() {
                 value = cardAppearance.displayName,
                 trailingIcon = R.drawable.ic_caret_up_down,
                 onClick = { showsCardsPicker = true },
+            )
+            RowDivider(iconRowInset)
+            ValueRow(
+                title = "App Icon",
+                icon = R.drawable.ic_sparkle,
+                value = AppIconManager.settingsSummary,
+                trailingIcon = R.drawable.ic_caret_right,
+                onClick = { navigator.push("appIcon") { AppIconPickerScreen() } },
             )
         }
 

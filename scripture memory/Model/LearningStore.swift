@@ -56,7 +56,10 @@ final class LearningStore: ObservableObject {
     @objc private func externalChange(_ note: Notification) {
         if note.affectsAny(of: [Self.storageKey]) {
             let incoming = Set(storage.stringArray(forKey: Self.storageKey) ?? [])
-            if incoming != learntKeys { learntKeys = incoming }
+            if incoming != learntKeys {
+                learntKeys = incoming
+                AppIconManager.shared.syncWithCurrentPack()
+            }
         }
         if note.affectsAny(of: [Self.pinStorageKey]) {
             let incoming = storage.string(forKey: Self.pinStorageKey)
@@ -183,5 +186,6 @@ final class LearningStore: ObservableObject {
 
     private func persist() {
         storage.set(Array(learntKeys), forKey: Self.storageKey)
+        AppIconManager.shared.syncWithCurrentPack()
     }
 }

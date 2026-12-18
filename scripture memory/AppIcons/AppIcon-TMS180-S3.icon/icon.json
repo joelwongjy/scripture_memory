@@ -1,0 +1,44 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.2196,0.5490,0.7373,1.0",
+      "srgb:0.1608,0.4745,0.6510,1.0"
+    ]
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.0863,0.2510,0.3451,1.0",
+          "srgb:0.0549,0.1569,0.2157,1.0"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "cover.svg",
+          "name": "cover"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

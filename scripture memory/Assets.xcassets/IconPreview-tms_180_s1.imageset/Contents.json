@@ -1,0 +1,13 @@
+{
+  "images": [
+    {
+      "filename": "IconPreview-tms_180_s1.png",
+      "idiom": "universal",
+      "scale": "3x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

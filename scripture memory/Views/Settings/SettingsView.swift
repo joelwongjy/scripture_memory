@@ -29,6 +29,7 @@ struct SettingsView: View {
 
     @ObservedObject private var learning  = LearningStore.shared
     @ObservedObject private var packPrefs = PackPreferencesStore.shared
+    @ObservedObject private var appIcon   = AppIconManager.shared
 
     @Environment(\.openURL) private var openURL
 
@@ -144,6 +145,17 @@ struct SettingsView: View {
                     rowLabel("Cards", "rectangle.on.rectangle")
                 }
                 .pickerStyle(.menu)
+                NavigationLink {
+                    AppIconPickerView()
+                } label: {
+                    HStack(spacing: 8) {
+                        rowLabel("App Icon", "square.grid.2x2")
+                        Spacer()
+                        Text(appIcon.settingsSummary)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
             }
 
             Section("Privacy") {
