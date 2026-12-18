@@ -19,6 +19,8 @@ enum class AppIconOption(
     @DrawableRes val previewRes: Int,
 ) {
     Default("default", "joel.scripturememory.MainActivityAliasDefault", null, R.drawable.icon_preview_default),
+    PouchDark("pouch_dark", "joel.scripturememory.MainActivityAliasPouchDark", null, R.drawable.icon_preview_pouch_dark),
+    PouchLight("pouch_light", "joel.scripturememory.MainActivityAliasPouchLight", null, R.drawable.icon_preview_pouch_light),
     FiveAssurances("five_assurances", "joel.scripturememory.MainActivityAliasFiveAssurances", "5 Assurances", R.drawable.icon_preview_five_assurances),
     Tms60("tms_60", "joel.scripturememory.MainActivityAliasTms60", "TMS 60", R.drawable.icon_preview_tms_60),
     Dep1("dep_1", "joel.scripturememory.MainActivityAliasDep1", "DEP 1: Assurance of Salvation", R.drawable.icon_preview_dep_1),
@@ -35,11 +37,19 @@ enum class AppIconOption(
     Tms180S4("tms_180_s4", "joel.scripturememory.MainActivityAliasTms180S4", "TMS 180 · Walking in Victory", R.drawable.icon_preview_tms_180_s4),
     Tms180S5("tms_180_s5", "joel.scripturememory.MainActivityAliasTms180S5", "TMS 180 · Sharing Christ with Others", R.drawable.icon_preview_tms_180_s5);
 
-    val displayName: String get() = packName ?: "Default"
+    val displayName: String
+        get() = when (this) {
+            Default -> "Default"
+            PouchDark -> "Obsidian"
+            PouchLight -> "White"
+            else -> packName ?: "Default"
+        }
 
     val shortLabel: String
         get() = when (this) {
             Default -> "Default"
+            PouchDark -> "Obsidian"
+            PouchLight -> "White"
             Tms180S1 -> "TMS 180 S1"
             Tms180S2 -> "TMS 180 S2"
             Tms180S3 -> "TMS 180 S3"
@@ -52,7 +62,8 @@ enum class AppIconOption(
         }
 
     companion object {
-        val coreOptions = listOf(Default, FiveAssurances, Tms60)
+        val pouchOptions = listOf(Default, PouchDark, PouchLight)
+        val coreOptions = listOf(FiveAssurances, Tms60)
         val depOptions = listOf(Dep1, Dep2, Dep3, Dep4, Dep5, Dep6, Dep7, Dep8)
         val tms180Options = listOf(Tms180S1, Tms180S2, Tms180S3, Tms180S4, Tms180S5)
 

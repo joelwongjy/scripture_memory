@@ -11,21 +11,13 @@ struct AppIconPickerView: View {
     var body: some View {
         List {
             Section {
-                Toggle(isOn: Binding(
+                Toggle("Match Current Pack", isOn: Binding(
                     get: { manager.matchCurrentPack },
                     set: { manager.setMatchCurrentPack($0) }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Match Current Pack")
-                        Text("Automatically switches to the pack you’re learning (\(currentPackTarget.displayName)).")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } footer: {
-                Text("Or choose any pack icon below to keep it fixed.")
+                ))
             }
 
+            iconSection("Pouch", options: AppIconOption.pouchOptions)
             iconSection("Packs", options: AppIconOption.coreOptions)
             iconSection("DEP 242", options: AppIconOption.depOptions)
             iconSection("TMS 180", options: AppIconOption.tms180Options)

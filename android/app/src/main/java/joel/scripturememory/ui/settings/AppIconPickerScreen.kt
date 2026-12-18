@@ -59,9 +59,7 @@ fun AppIconPickerScreen() {
                 .padding(top = 16.dp, bottom = LocalBottomBarPadding.current + 24.dp),
         ) {
             Column(Modifier.readableColumn().padding(horizontal = AppLayout.screenMargin)) {
-                GroupedSection(
-                    footer = "Automatically switches to the pack you’re learning (${currentTarget.displayName}). Or pick any pack icon below to keep it fixed.",
-                ) {
+                GroupedSection {
                     ToggleRow(
                         title = "Match Current Pack",
                         checked = matchPack,
@@ -69,6 +67,8 @@ fun AppIconPickerScreen() {
                     )
                 }
 
+                Spacer(Modifier.height(22.dp))
+                IconOptionSection("Pouch", AppIconOption.pouchOptions, selectedIcon)
                 Spacer(Modifier.height(22.dp))
                 IconOptionSection("Packs", AppIconOption.coreOptions, selectedIcon)
                 Spacer(Modifier.height(22.dp))

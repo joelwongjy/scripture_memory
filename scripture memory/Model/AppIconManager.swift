@@ -5,6 +5,8 @@ import UIKit
 /// icon per bundled pack matching its printed cover design.
 enum AppIconOption: String, CaseIterable, Identifiable {
     case `default`      = "default"
+    case pouchDark      = "pouch_dark"
+    case pouchLight     = "pouch_light"
     case fiveAssurances = "five_assurances"
     case tms60          = "tms_60"
     case dep1           = "dep_1"
@@ -28,6 +30,8 @@ enum AppIconOption: String, CaseIterable, Identifiable {
     var alternateIconName: String? {
         switch self {
         case .default:        return nil
+        case .pouchDark:      return "AppIcon-PouchDark"
+        case .pouchLight:     return "AppIcon-PouchLight"
         case .fiveAssurances: return "AppIcon-5Assurances"
         case .tms60:          return "AppIcon-TMS60"
         case .dep1:           return "AppIcon-DEP1"
@@ -51,7 +55,7 @@ enum AppIconOption: String, CaseIterable, Identifiable {
     /// Exact pack name in `verseData.json`, or `nil` for the Default pouch icon.
     var packName: String? {
         switch self {
-        case .default:        return nil
+        case .default, .pouchDark, .pouchLight: return nil
         case .fiveAssurances: return "5 Assurances"
         case .tms60:          return "TMS 60"
         case .dep1:           return "DEP 1: Assurance of Salvation"
@@ -70,14 +74,23 @@ enum AppIconOption: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Display label in Settings: `"Default"` or the pack's own name.
-    var displayName: String { packName ?? "Default" }
+    /// Display label in Settings: pouch variant name or the pack's own name.
+    var displayName: String {
+        switch self {
+        case .default:    return "Default"
+        case .pouchDark:  return "Obsidian"
+        case .pouchLight: return "White"
+        default:          return packName ?? "Default"
+        }
+    }
 
     /// Compact label for the Settings value column.
     var shortLabel: String {
         switch self {
-        case .default:  return "Default"
-        case .tms180S1: return "TMS 180 S1"
+        case .default:    return "Default"
+        case .pouchDark:  return "Obsidian"
+        case .pouchLight: return "White"
+        case .tms180S1:   return "TMS 180 S1"
         case .tms180S2: return "TMS 180 S2"
         case .tms180S3: return "TMS 180 S3"
         case .tms180S4: return "TMS 180 S4"
@@ -90,7 +103,8 @@ enum AppIconOption: String, CaseIterable, Identifiable {
         }
     }
 
-    static let coreOptions:   [AppIconOption] = [.default, .fiveAssurances, .tms60]
+    static let pouchOptions:  [AppIconOption] = [.default, .pouchDark, .pouchLight]
+    static let coreOptions:   [AppIconOption] = [.fiveAssurances, .tms60]
     static let depOptions:    [AppIconOption] = [.dep1, .dep2, .dep3, .dep4, .dep5, .dep6, .dep7, .dep8]
     static let tms180Options: [AppIconOption] = [.tms180S1, .tms180S2, .tms180S3, .tms180S4, .tms180S5]
 

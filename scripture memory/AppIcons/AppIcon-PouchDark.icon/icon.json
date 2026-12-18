@@ -1,0 +1,119 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.1686,0.1725,0.1882,1.0",
+      "srgb:0.0745,0.0784,0.0902,1.0"
+    ]
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.1686,0.1725,0.1882,1.0",
+          "srgb:0.0745,0.0784,0.0902,1.0"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-gray:1.0,0.08"
+              }
+            }
+          ],
+          "image-name": "plastic_sleeve.svg",
+          "name": "Clear Vinyl Sleeve"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.18
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.92
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "card_60.svg",
+          "name": "TMS 60 Mark"
+        },
+        {
+          "image-name": "card_title.svg",
+          "name": "Title Bar"
+        },
+        {
+          "image-name": "card_mint.svg",
+          "name": "Mint Band"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "front_card.svg",
+          "name": "TMS Card"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.28
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "dep_blue.svg",
+          "name": "DEP 4 Prayer"
+        },
+        {
+          "image-name": "dep_gold.svg",
+          "name": "DEP 3 The Word"
+        },
+        {
+          "image-name": "dep_red.svg",
+          "name": "DEP 2 Quiet Time"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.22
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}
