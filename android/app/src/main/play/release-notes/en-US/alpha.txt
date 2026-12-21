@@ -1,1 +1,1 @@
-Reduced iOS app size back down by optimizing alternate pack app icons.
+Restored DEP 2, 4, and 6 (red, gold, blue) colors on the pouch app icons.
