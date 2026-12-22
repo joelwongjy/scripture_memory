@@ -1,1 +1,1 @@
-Restored DEP 2, 4, and 6 (red, gold, blue) colors on the pouch app icons.
+Larger, crisper Android app icon (Option A safe-circle scale) and pack icons.

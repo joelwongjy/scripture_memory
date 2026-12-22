@@ -4,10 +4,10 @@
     android:viewportWidth="1024"
     android:viewportHeight="1024">
     <group
-        android:scaleX="0.57"
-        android:scaleY="0.57"
-        android:translateX="220.16"
-        android:translateY="220.16">
+        android:scaleX="0.65"
+        android:scaleY="0.65"
+        android:translateX="179.20"
+        android:translateY="173.35">
         <!-- 3 peeking DEP pack stack tabs (DEP 2, DEP 4, DEP 6) -->
         <path
             android:fillAlpha="0.34"
