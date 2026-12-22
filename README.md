@@ -4,10 +4,10 @@ Memorize Bible verses a few minutes a day. The app shows each verse again just b
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/appstore-1.3.0/01-home.png" alt="Home" width="200" /></td>
-    <td><img src="docs/screenshots/appstore-1.3.0/03-pack.png" alt="An open pack" width="200" /></td>
-    <td><img src="docs/screenshots/appstore-1.3.0/04-review.png" alt="Daily Review" width="200" /></td>
-    <td><img src="docs/screenshots/appstore-1.3.0/07-streak.png" alt="Streak" width="200" /></td>
+    <td><img src="docs/screenshots/appstore-1.4.1/01-packs.png" alt="Memorize Scripture" width="200" /></td>
+    <td><img src="docs/screenshots/appstore-1.4.1/02-pack.png" alt="Read every card" width="200" /></td>
+    <td><img src="docs/screenshots/appstore-1.4.1/03-review.png" alt="Review Verses" width="200" /></td>
+    <td><img src="docs/screenshots/appstore-1.4.1/04-srs.png" alt="Spaced Repetition System" width="200" /></td>
   </tr>
 </table>
 

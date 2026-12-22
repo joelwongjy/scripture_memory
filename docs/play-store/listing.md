@@ -76,6 +76,6 @@ Everything is in this folder.
 | --- | --- | --- |
 | App icon | `graphics/icon-512.png` | 512 × 512 PNG |
 | Feature graphic | `graphics/feature-graphic-1024x500.png` | 1024 × 500 PNG, no alpha |
-| Phone screenshots | `screenshots/01` to `08` | 1080 × 1920 PNG, no alpha |
+| Phone screenshots | `screenshots/01-packs.png` to `06-icons-dark.png` | 1200 × 2340 PNG, no alpha |
 
 Tablet screenshots are optional, so skip them for the first release.
