@@ -89,6 +89,9 @@ struct HomeView: View {
         VStack(spacing: AppLayout.spacing) {
             NavigationLink { StreakView() } label: { HomeStreakCard() }
                 .buttonStyle(CardButtonStyle())
+            if showAppIconNotice {
+                appIconNotice
+            }
             if isSideBySide {
                 HStack(alignment: .top, spacing: AppLayout.spacing) {
                     dailyReview
@@ -101,10 +104,6 @@ struct HomeView: View {
                 dailyReview
                     .padding(.top, 8)
                 learningCards
-                    .padding(.top, 8)
-            }
-            if showAppIconNotice {
-                appIconNotice
                     .padding(.top, 8)
             }
         }
@@ -228,7 +227,7 @@ struct HomeView: View {
             .padding(.bottom, 16)
             .accessibilityHidden(true)
 
-            Text("Pick any pack cover, or let it follow the pack you’re learning.")
+            Text("Pick any pack cover, or match the pack you’re learning.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

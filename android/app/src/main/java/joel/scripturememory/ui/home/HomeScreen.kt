@@ -143,6 +143,14 @@ fun HomeScreen() {
             maxContentWidth = if (isSideBySide) Dp.Infinity else AppLayout.readableWidth,
         ) {
             HomeStreakCard { navigator.push("streak") { StreakScreen() } }
+            if (AppDefaults.standard.getBool(AppIconManager.noticeKey) != true &&
+                !AppIconManager.matchCurrentPack &&
+                AppIconManager.activeIcon == AppIconOption.Default
+            ) {
+                AppIconNotice {
+                    navigator.push("appIcon") { AppIconPickerScreen() }
+                }
+            }
             if (isSideBySide) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -154,14 +162,6 @@ fun HomeScreen() {
             } else {
                 dailyReview(Modifier)
                 learningSection(Modifier)
-            }
-            if (AppDefaults.standard.getBool(AppIconManager.noticeKey) != true &&
-                !AppIconManager.matchCurrentPack &&
-                AppIconManager.activeIcon == AppIconOption.Default
-            ) {
-                AppIconNotice(Modifier.padding(top = 8.dp)) {
-                    navigator.push("appIcon") { AppIconPickerScreen() }
-                }
             }
         }
     }
@@ -315,7 +315,7 @@ private fun AppIconNotice(modifier: Modifier = Modifier, onOpenPicker: () -> Uni
             }
         }
         Text(
-            "Pick any pack cover, or let it follow the pack you’re learning.",
+            "Pick any pack cover, or match the pack you’re learning.",
             Modifier.padding(end = AppLayout.panelPadding),
             style = AppType.subheadline,
             color = colors.secondaryLabel,
