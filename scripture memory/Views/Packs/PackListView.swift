@@ -66,11 +66,12 @@ struct PackListView: View {
             ScrollViewReader { scroller in
             ScrollView {
                 if searchText.isEmpty {
-                    // Older popovers swallow the first tap on the + button.
-                    if #unavailable(iOS 26) {
-                        TipView(addPackTip)
-                            .padding(.horizontal, AppLayout.screenMargin)
-                    }
+                    // Inline rather than `.popoverTip` + `.tipBackgroundInteraction(.enabled)`:
+                    // older popovers swallow the first tap on `+`, and on iOS 26
+                    // `.tipBackgroundInteraction(.enabled)` breaks the tab's `NavigationStack`
+                    // on re-selection (blanking the screen even after the tip is dismissed).
+                    TipView(addPackTip)
+                        .padding(.horizontal, AppLayout.screenMargin)
                     packGrid
                 } else {
                     let results = VerseSearch.results(for: searchText, in: visiblePacks)
@@ -114,13 +115,7 @@ struct PackListView: View {
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                if #available(iOS 26, *) {
-                    addMenu
-                        .popoverTip(addPackTip, arrowEdge: .top)
-                        .tipBackgroundInteraction(.enabled)
-                } else {
-                    addMenu
-                }
+                addMenu
             }
         }
         .alert("Delete \(deleting?.name ?? "this pack")?", isPresented: Binding(
