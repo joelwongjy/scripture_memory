@@ -7,10 +7,12 @@ struct HomeView: View {
 
     @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
     @AppStorage(StudyMode.flashcardsNoticeKey) private var flashcardsNoticeSeen = false
+    @AppStorage(AppIconManager.noticeKey)      private var appIconNoticeSeen    = false
 
     @ObservedObject private var store     = SRSStore.shared
     @ObservedObject private var packPrefs = PackPreferencesStore.shared
     @ObservedObject private var learning  = LearningStore.shared
+    @ObservedObject private var appIcon   = AppIconManager.shared
 
     @State private var cover: ActiveCover?
     @State private var showPinPicker = false
@@ -101,6 +103,10 @@ struct HomeView: View {
                 learningCards
                     .padding(.top, 8)
             }
+            if showAppIconNotice {
+                appIconNotice
+                    .padding(.top, 8)
+            }
         }
         .padding(.horizontal, AppLayout.screenMargin)
         .padding(.top, 8)
@@ -161,6 +167,86 @@ struct HomeView: View {
                     .contentShape(Rectangle())
             }
             .accessibilityHint("Sets the study mode for Daily Review, Practice and Quiz. Change it anytime in Settings.")
+        }
+        .padding(.horizontal, AppLayout.panelPadding)
+        .padding(.vertical, 4)
+        .groupedPanel()
+    }
+
+    private var showAppIconNotice: Bool {
+        !appIconNoticeSeen && !appIcon.matchCurrentPack && appIcon.activeIcon == .default
+    }
+
+    private static let sampleIcons: [(option: AppIconOption, angle: Double, yOffset: CGFloat, scale: CGFloat, z: Double)] = [
+        (.fiveAssurances, -6, 5,   0.95, 1),
+        (.dep2,           -3, 1.5, 0.98, 2),
+        (.pouchDark,       0, 0,   1.04, 3),
+        (.dep6,            3, 1.5, 0.98, 2),
+        (.tms180S1,        6, 5,   0.95, 1),
+    ]
+
+    private var appIconNotice: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Text("Change your app icon")
+                    .font(.headline)
+                Spacer(minLength: 0)
+                Button { appIconNoticeSeen = true } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title3)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss App Icon tip")
+                .padding(.trailing, -12)
+            }
+
+            HStack(spacing: 8) {
+                ForEach(Array(Self.sampleIcons.enumerated()), id: \.offset) { _, item in
+                    Image(item.option.previewAssetName)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 48, height: 48)
+                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .stroke(Color(.separator).opacity(0.35), lineWidth: 0.5)
+                        )
+                        .shadow(color: .black.opacity(0.14), radius: 4, y: 2)
+                        .scaleEffect(item.scale)
+                        .rotationEffect(.degrees(item.angle))
+                        .offset(y: item.yOffset)
+                        .zIndex(item.z)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 6)
+            .padding(.bottom, 16)
+            .accessibilityHidden(true)
+
+            Text("Pick any pack cover, or let it follow the pack you’re learning.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            NavigationLink {
+                AppIconPickerView()
+            } label: {
+                HStack(spacing: 4) {
+                    Text("Choose App Icon")
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)

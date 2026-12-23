@@ -1,5 +1,7 @@
 package joel.scripturememory.ui.home
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -7,8 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,13 +20,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
@@ -39,6 +49,8 @@ import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.Verse
 import joel.scripturememory.system.Analytics
+import joel.scripturememory.system.AppIconManager
+import joel.scripturememory.system.AppIconOption
 import joel.scripturememory.ui.components.Covers
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.LargeTitleColumn
@@ -49,7 +61,9 @@ import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.dimOnPress
 import joel.scripturememory.ui.components.groupedPanel
 import joel.scripturememory.ui.components.pressable
+import joel.scripturememory.ui.components.softShadow
 import joel.scripturememory.ui.pouch.PouchScreen
+import joel.scripturememory.ui.settings.AppIconPickerScreen
 import joel.scripturememory.ui.study.DailyReviewScreen
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
@@ -141,6 +155,14 @@ fun HomeScreen() {
                 dailyReview(Modifier)
                 learningSection(Modifier)
             }
+            if (AppDefaults.standard.getBool(AppIconManager.noticeKey) != true &&
+                !AppIconManager.matchCurrentPack &&
+                AppIconManager.activeIcon == AppIconOption.Default
+            ) {
+                AppIconNotice(Modifier.padding(top = 8.dp)) {
+                    navigator.push("appIcon") { AppIconPickerScreen() }
+                }
+            }
         }
     }
 
@@ -223,6 +245,95 @@ private fun FlashcardsNotice() {
             style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
             color = colors.accent,
         )
+    }
+}
+
+private data class SampleAppIcon(
+    val option: AppIconOption,
+    val angle: Float,
+    val yOffset: Dp,
+    val scale: Float,
+    val z: Float,
+)
+
+private val sampleAppIcons = listOf(
+    SampleAppIcon(AppIconOption.FiveAssurances, -6f, 5.dp, 0.95f, 1f),
+    SampleAppIcon(AppIconOption.Dep2, -3f, 1.5.dp, 0.98f, 2f),
+    SampleAppIcon(AppIconOption.PouchDark, 0f, 0.dp, 1.04f, 3f),
+    SampleAppIcon(AppIconOption.Dep6, 3f, 1.5.dp, 0.98f, 2f),
+    SampleAppIcon(AppIconOption.Tms180S1, 6f, 5.dp, 0.95f, 1f),
+)
+
+@Composable
+private fun AppIconNotice(modifier: Modifier = Modifier, onOpenPicker: () -> Unit) {
+    val colors = AppTheme.colors
+    val defaults = AppDefaults.standard
+    val iconShape = RoundedCornerShape(11.dp)
+    val borderColor = colors.separator.copy(alpha = 0.35f)
+    Column(modifier.fillMaxWidth().groupedPanel().padding(vertical = 4.dp).padding(start = AppLayout.panelPadding)) {
+        Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Change your app icon",
+                Modifier.weight(1f),
+                style = AppType.headline,
+                color = colors.label,
+            )
+            Box(
+                Modifier.size(48.dp).semantics { contentDescription = "Dismiss App Icon tip" }
+                    .pressable { defaults.putBool(AppIconManager.noticeKey, true) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(R.drawable.ic_x, size = 16.dp, tint = colors.secondaryLabel)
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(end = AppLayout.panelPadding, top = 6.dp, bottom = 16.dp)
+                .semantics { hideFromAccessibility() },
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            sampleAppIcons.forEach { item ->
+                Image(
+                    painter = painterResource(item.option.previewRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .zIndex(item.z)
+                        .offset(y = item.yOffset)
+                        .graphicsLayer {
+                            rotationZ = item.angle
+                            scaleX = item.scale
+                            scaleY = item.scale
+                        }
+                        .size(48.dp)
+                        .softShadow(iconShape, elevation = 4.dp)
+                        .clip(iconShape)
+                        .border(0.5.dp, borderColor, iconShape),
+                )
+            }
+        }
+        Text(
+            "Pick any pack cover, or let it follow the pack you’re learning.",
+            Modifier.padding(end = AppLayout.panelPadding),
+            style = AppType.subheadline,
+            color = colors.secondaryLabel,
+        )
+        Row(
+            Modifier
+                .pressable(onClick = onOpenPicker)
+                .padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                "Choose App Icon",
+                style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.accent,
+            )
+            Icon(R.drawable.ic_caret_right, size = 11.dp, tint = colors.accent)
+        }
     }
 }
 

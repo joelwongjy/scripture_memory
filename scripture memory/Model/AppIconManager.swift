@@ -127,6 +127,7 @@ final class AppIconManager: ObservableObject {
     static let shared = AppIconManager()
 
     static let matchCurrentPackKey = "appIcon.matchCurrentPack"
+    static let noticeKey           = "appIcon.homeNoticeSeen.v1"
 
     @Published private(set) var activeIcon: AppIconOption
     @Published private(set) var matchCurrentPack: Bool
@@ -149,6 +150,7 @@ final class AppIconManager: ObservableObject {
     }
 
     func select(_ icon: AppIconOption) {
+        defaults.set(true, forKey: Self.noticeKey)
         if matchCurrentPack {
             matchCurrentPack = false
             defaults.set(false, forKey: Self.matchCurrentPackKey)
@@ -159,6 +161,7 @@ final class AppIconManager: ObservableObject {
 
     func setMatchCurrentPack(_ enabled: Bool) {
         guard enabled != matchCurrentPack else { return }
+        defaults.set(true, forKey: Self.noticeKey)
         matchCurrentPack = enabled
         defaults.set(enabled, forKey: Self.matchCurrentPackKey)
         Analytics.log(.settingChanged(setting: "appIconMatchPack", value: String(enabled)))

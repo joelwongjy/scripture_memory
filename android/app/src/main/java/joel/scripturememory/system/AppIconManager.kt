@@ -80,6 +80,7 @@ object AppIconManager {
 
     private const val selectionKey = "appIcon.selection"
     private const val matchCurrentPackKey = "appIcon.matchCurrentPack"
+    const val noticeKey = "appIcon.homeNoticeSeen.v1"
 
     private var appContext: Context? = null
 
@@ -105,6 +106,7 @@ object AppIconManager {
 
     fun select(option: AppIconOption) {
         val defaults = AppDefaults.standard
+        defaults.putBool(noticeKey, true)
         if (matchCurrentPack) {
             matchCurrentPack = false
             defaults.putBool(matchCurrentPackKey, false)
@@ -116,6 +118,7 @@ object AppIconManager {
 
     fun updateMatchCurrentPack(enabled: Boolean) {
         if (enabled == matchCurrentPack) return
+        AppDefaults.standard.putBool(noticeKey, true)
         matchCurrentPack = enabled
         AppDefaults.standard.putBool(matchCurrentPackKey, enabled)
         Analytics.log(AnalyticsEvent.SettingChanged("appIconMatchPack", enabled.toString()))
