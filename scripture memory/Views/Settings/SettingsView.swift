@@ -52,186 +52,222 @@ struct SettingsView: View {
         })
     }
 
+    // Built in steps so the compiler can type-check it in reasonable time.
     var body: some View {
+        loggedList
+            // Hosted on the List (not the Learning Section) so the first presentation
+            // doesn't self-dismiss — a sheet anchored to a lazy List section can tear
+            // down on its initial layout pass.
+            .sheet(isPresented: $showLearningSetup) {
+                LearningSetupView()
+            }
+            .sheet(item: $exportedFile) { file in
+                ActivityView(items: [file.url])
+                    .presentationDetents([.medium, .large])
+            }
+            .alert("Couldn’t Export Deck", isPresented: $exportFailed) {
+                Button("Try Again", action: exportToAnki)
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("Check that you have enough free space and try again.")
+            }
+            .alert("Nothing to Export Yet", isPresented: $nothingToExport) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text("Start a pack or make your own, and it will be included.")
+            }
+    }
+
+    private var loggedList: some View {
+        list
+            .onNewValue(of: hardMode)           { logSetting("hardMode", "\($0)") }
+            .onNewValue(of: newCapAmount)       { logSettingOnceSettled("newCards", "\($0)") }
+            .onNewValue(of: newCapUnit)         { logSetting("newCardsPer", $0.rawValue) }
+            .onNewValue(of: dailyReviewCap)     { logSettingOnceSettled("reviewsPerDay", "\($0)") }
+            .onNewValue(of: reviewsKnownVerses) { logSetting("reviewEarlierVerses", "\($0)") }
+            .onNewValue(of: cardAppearance)     { logSetting("cardAppearance", $0.rawValue) }
+            .onNewValue(of: reminderEnabled)    { logSetting("dailyReminder", "\($0)") }
+    }
+
+    private var list: some View {
         List {
-            Section {
-                Picker("Study Mode", selection: studyModeSelection) {
-                    ForEach(StudyMode.allCases, id: \.self) { mode in
-                        Text(mode.displayName).tag(mode)
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                if studyMode.usesWordBlanks {
-                    Toggle("Hard Mode", isOn: $hardMode)
-                }
-            } header: {
-                Text("Study")
-            } footer: {
-                Text(studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions)
-            }
-
-            Section("Learning") {
-                Button {
-                    showLearningSetup = true
-                } label: {
-                    HStack(spacing: 8) {
-                        rowLabel("Current Verse", "bookmark.fill")
-                            // The title is two words; the reference is the one
-                            // that should give way, not wrap the title mid-phrase.
-                            .lineLimit(1)
-                            .layoutPriority(1)
-                        Spacer()
-                        Text(currentLearningLabel)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        RowChevron()
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-
-            Section("Daily Review") {
-                capRow(icon: "sparkles", title: newCapUnit.settingTitle,
-                       binding: $newCapAmount, range: 0...50)
-                // The period the cap above is counted over. Two a week is the
-                // pace the printed programmes set; a per-day cap of 1 quietly
-                // permits seven a week, which is how the queue becomes a backlog.
-                Picker(selection: $newCapUnit) {
-                    ForEach(NewCapUnit.allCases, id: \.self) { unit in
-                        Text(unit.pickerLabel).tag(unit)
-                    }
-                } label: {
-                    rowLabel("Count Per", "calendar")
-                }
-                .pickerStyle(.segmented)
-                capRow(icon: "arrow.clockwise", title: "Reviews per Day",
-                       binding: $dailyReviewCap, range: 0...500)
-                Toggle(isOn: $reviewsKnownVerses) {
-                    rowLabel("Review Earlier Verses", "checkmark.circle")
-                }
-            }
-
-            Section("Reminders") {
-                Toggle(isOn: $reminderEnabled) {
-                    rowLabel("Daily Reminder", "bell.badge")
-                }
-                if reminderEnabled {
-                    DatePicker("Time",
-                               selection: reminderTime,
-                               displayedComponents: .hourAndMinute)
-                }
-            }
-            .onChange(of: reminderEnabled) { _, on in handleReminderToggle(on) }
-            .onChange(of: reminderHour)    { _, _ in Task { await NotificationManager.refreshFromSettings() } }
-            .onChange(of: reminderMinute)  { _, _ in Task { await NotificationManager.refreshFromSettings() } }
-            .alert("Notifications Are Off", isPresented: $showNotifDeniedAlert) {
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
-                Button("Cancel", role: .cancel) { }
-            } message: {
-                Text("Turn on notifications for Scripture Memory in Settings.")
-            }
-
-            Section("Display") {
-                Picker(selection: $cardAppearance) {
-                    ForEach(CardAppearance.allCases, id: \.self) { mode in
-                        Text(mode.displayName).tag(mode)
-                    }
-                } label: {
-                    rowLabel("Cards", "rectangle.on.rectangle")
-                }
-                .pickerStyle(.menu)
-                NavigationLink {
-                    AppIconPickerView()
-                } label: {
-                    HStack(spacing: 8) {
-                        rowLabel("App Icon", "square.grid.2x2")
-                        Spacer()
-                        Text(appIcon.settingsSummary)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-            }
-
-            Section("Privacy") {
-                Toggle(isOn: $shareUsage) {
-                    rowLabel("Share Anonymous Usage", "chart.bar")
-                }
-            }
-            .onChange(of: shareUsage) { _, on in Analytics.setEnabled(on) }
-
-            Section("Your Data") {
-                Button(action: exportToAnki) {
-                    rowLabel(exporting ? "Preparing Deck…" : "Export to Anki", "square.and.arrow.up")
-                }
-                .disabled(exporting)
-                Button(role: .destructive) {
-                    showResetSRSAlert = true
-                } label: {
-                    rowLabel("Reset Review Progress", "arrow.counterclockwise")
-                        .foregroundStyle(.red)
-                }
-            }
-            .alert("Reset Review Progress?", isPresented: $showResetSRSAlert) {
-                Button("Cancel", role: .cancel) { }
-                Button("Reset", role: .destructive) {
-                    SRSStore.shared.resetAll()
-                }
-            } message: {
-                Text("This clears the review schedule and last practice date for every card. This can’t be undone.")
-            }
-
-            Section {
-                LabeledContent("Version", value: appVersionString)
-                NavigationLink {
-                    AcknowledgmentsView()
-                } label: {
-                    Text("Acknowledgments")
-                }
-            } header: {
-                Text("About")
-            } footer: {
-                Text("Made with God's ❤️ for The Navigators")
-                    .font(.system(.subheadline, design: .serif))
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.top, 4)
-                    .padding(.bottom, 28)
-            }
+            studySection
+            learningSection
+            dailyReviewSection
+            remindersSection
+            displaySection
+            privacySection
+            dataSection
+            aboutSection
         }
         .navigationTitle("Settings")
         .analyticsScreen(.settings)
-        .onChange(of: hardMode)           { _, v in logSetting("hardMode", String(v)) }
-        .onChange(of: newCapAmount)       { _, v in logSettingOnceSettled("newCards", String(v)) }
-        .onChange(of: newCapUnit)         { _, v in logSetting("newCardsPer", v.rawValue) }
-        .onChange(of: dailyReviewCap)     { _, v in logSettingOnceSettled("reviewsPerDay", String(v)) }
-        .onChange(of: reviewsKnownVerses) { _, v in logSetting("reviewEarlierVerses", String(v)) }
-        .onChange(of: cardAppearance)     { _, v in logSetting("cardAppearance", v.rawValue) }
-        .onChange(of: reminderEnabled)    { _, v in logSetting("dailyReminder", String(v)) }
-        // Hosted on the List (not the Learning Section) so the first presentation
-        // doesn't self-dismiss — a sheet anchored to a lazy List section can tear
-        // down on its initial layout pass.
-        .sheet(isPresented: $showLearningSetup) {
-            LearningSetupView()
+    }
+
+    // MARK: - Sections
+
+    private var studySection: some View {
+        Section {
+            Picker("Study Mode", selection: studyModeSelection) {
+                ForEach(StudyMode.allCases, id: \.self) { mode in
+                    Text(mode.displayName).tag(mode)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            if studyMode.usesWordBlanks {
+                Toggle("Hard Mode", isOn: $hardMode)
+            }
+        } header: {
+            Text("Study")
+        } footer: {
+            Text(studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions)
         }
-        .sheet(item: $exportedFile) { file in
-            ActivityView(items: [file.url])
-                .presentationDetents([.medium, .large])
+    }
+
+    private var learningSection: some View {
+        Section("Learning") {
+            Button {
+                showLearningSetup = true
+            } label: {
+                HStack(spacing: 8) {
+                    rowLabel("Current Verse", "bookmark.fill")
+                        // The title is two words; the reference is the one
+                        // that should give way, not wrap the title mid-phrase.
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                    Spacer()
+                    Text(currentLearningLabel)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    RowChevron()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
-        .alert("Couldn’t Export Deck", isPresented: $exportFailed) {
-            Button("Try Again", action: exportToAnki)
+    }
+
+    private var dailyReviewSection: some View {
+        Section("Daily Review") {
+            capRow(icon: "sparkles", title: newCapUnit.settingTitle,
+                   binding: $newCapAmount, range: 0...50)
+            // The period the cap above is counted over. Two a week is the
+            // pace the printed programmes set; a per-day cap of 1 quietly
+            // permits seven a week, which is how the queue becomes a backlog.
+            Picker(selection: $newCapUnit) {
+                ForEach(NewCapUnit.allCases, id: \.self) { unit in
+                    Text(unit.pickerLabel).tag(unit)
+                }
+            } label: {
+                rowLabel("Count Per", "calendar")
+            }
+            .pickerStyle(.segmented)
+            capRow(icon: "arrow.clockwise", title: "Reviews per Day",
+                   binding: $dailyReviewCap, range: 0...500)
+            Toggle(isOn: $reviewsKnownVerses) {
+                rowLabel("Review Earlier Verses", "checkmark.circle")
+            }
+        }
+    }
+
+    private var remindersSection: some View {
+        Section("Reminders") {
+            Toggle(isOn: $reminderEnabled) {
+                rowLabel("Daily Reminder", "bell.badge")
+            }
+            if reminderEnabled {
+                DatePicker("Time",
+                           selection: reminderTime,
+                           displayedComponents: .hourAndMinute)
+            }
+        }
+        .onChange(of: reminderEnabled) { _, on in handleReminderToggle(on) }
+        .onChange(of: reminderHour)    { _, _ in Task { await NotificationManager.refreshFromSettings() } }
+        .onChange(of: reminderMinute)  { _, _ in Task { await NotificationManager.refreshFromSettings() } }
+        .alert("Notifications Are Off", isPresented: $showNotifDeniedAlert) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("Check that you have enough free space and try again.")
+            Text("Turn on notifications for Scripture Memory in Settings.")
         }
-        .alert("Nothing to Export Yet", isPresented: $nothingToExport) {
-            Button("OK", role: .cancel) { }
+    }
+
+    private var displaySection: some View {
+        Section("Display") {
+            Picker(selection: $cardAppearance) {
+                ForEach(CardAppearance.allCases, id: \.self) { mode in
+                    Text(mode.displayName).tag(mode)
+                }
+            } label: {
+                rowLabel("Cards", "rectangle.on.rectangle")
+            }
+            .pickerStyle(.menu)
+            NavigationLink {
+                AppIconPickerView()
+            } label: {
+                HStack(spacing: 8) {
+                    rowLabel("App Icon", "square.grid.2x2")
+                    Spacer()
+                    Text(appIcon.settingsSummary)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
+    private var privacySection: some View {
+        Section("Privacy") {
+            Toggle(isOn: $shareUsage) {
+                rowLabel("Share Anonymous Usage", "chart.bar")
+            }
+        }
+        .onChange(of: shareUsage) { _, on in Analytics.setEnabled(on) }
+    }
+
+    private var dataSection: some View {
+        Section("Your Data") {
+            Button(action: exportToAnki) {
+                rowLabel(exporting ? "Preparing Deck…" : "Export to Anki", "square.and.arrow.up")
+            }
+            .disabled(exporting)
+            Button(role: .destructive) {
+                showResetSRSAlert = true
+            } label: {
+                rowLabel("Reset Review Progress", "arrow.counterclockwise")
+                    .foregroundStyle(.red)
+            }
+        }
+        .alert("Reset Review Progress?", isPresented: $showResetSRSAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Reset", role: .destructive) {
+                SRSStore.shared.resetAll()
+            }
         } message: {
-            Text("Start a pack or make your own, and it will be included.")
+            Text("This clears the review schedule and last practice date for every card. This can’t be undone.")
+        }
+    }
+
+    private var aboutSection: some View {
+        Section {
+            LabeledContent("Version", value: appVersionString)
+            NavigationLink {
+                AcknowledgmentsView()
+            } label: {
+                Text("Acknowledgments")
+            }
+        } header: {
+            Text("About")
+        } footer: {
+            Text("Made with God's ❤️ for The Navigators")
+                .font(.system(.subheadline, design: .serif))
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 4)
+                .padding(.bottom, 28)
         }
     }
 
@@ -358,4 +394,12 @@ private struct ActivityView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+private extension View {
+    /// `onChange` with only one form. It has several, and a long chain of them makes
+    /// the compiler try every combination until it gives up.
+    func onNewValue<V: Equatable>(of value: V, perform action: @escaping (V) -> Void) -> some View {
+        onChange(of: value) { _, new in action(new) }
+    }
 }
