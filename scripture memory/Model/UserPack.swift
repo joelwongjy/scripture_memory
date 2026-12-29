@@ -39,15 +39,4 @@ struct UserPack: Codable, Identifiable, Equatable {
         "#5E3A87",
         "#3C3C43",
     ]
-
-    var pack: Pack {
-        Pack(name: name, color: color, accentText: "",
-             verses: verses.map { v in
-                 Verse(id: v.numericID, title: v.title, verse: v.text, book: v.book,
-                       reference: v.reference, subpack: "",
-                       version: v.version.flatMap { $0.uppercased() == "NIV" ? nil : $0 },
-                       cardUid: v.id, packName: name)
-             },
-             userPackID: id)
-    }
 }

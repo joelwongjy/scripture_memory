@@ -209,3 +209,16 @@ final class UserPackStore: ObservableObject {
         commit(packs)
     }
 }
+
+extension UserPack {
+    var pack: Pack {
+        Pack(name: name, color: color, accentText: "",
+             verses: verses.map { v in
+                 Verse(id: v.numericID, title: v.title, verse: v.text, book: v.book,
+                       reference: v.reference, subpack: "",
+                       version: v.version.flatMap { $0.uppercased() == "NIV" ? nil : $0 },
+                       cardUid: v.id, packName: name)
+             },
+             userPackID: id)
+    }
+}
