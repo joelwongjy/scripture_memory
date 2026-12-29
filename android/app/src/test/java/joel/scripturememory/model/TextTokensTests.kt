@@ -31,6 +31,13 @@ class TextTokensTests {
     }
 
     @Test
+    fun testLongDashSplitsAndStaysOnTheWordBefore() {
+        assertEquals(listOf("are—", "yet"), "are—yet".wordTokens)
+        assertEquals(listOf("him\"—", "but"), "him\"—but".wordTokens)
+        assertEquals(listOf("slave—", "just"), "slave— just".wordTokens)
+    }
+
+    @Test
     fun testSingleHyphenKept() {
         assertEquals(listOf("God-breathed", "word"), "God-breathed word".wordTokens)
     }
