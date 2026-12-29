@@ -31,13 +31,25 @@ struct PrimaryActionButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.headline)
-                .frame(maxWidth: .infinity)
         }
-        .controlSize(.large)
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(.accentColor)
+        .buttonStyle(ActionButtonStyle())
         .disabled(!isEnabled)
+    }
+}
+
+struct ActionButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(AppColour.onAccent)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(AppColour.accent, in: .rect(cornerRadius: 14, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(AppMotion.repeated, value: configuration.isPressed)
     }
 }

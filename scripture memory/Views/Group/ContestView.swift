@@ -20,7 +20,7 @@ struct ContestView: View {
                     setup
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColour.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -76,18 +76,22 @@ struct ContestView: View {
     private var setup: some View {
         ScrollViewReader { scroller in
             List {
-                Section {
-                    ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
-                        packRow(pack, isIncluded: i <= lastPackIndex, isLast: i == lastPackIndex)
-                        if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
+                Group {
+                    Section {
+                        ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
+                            packRow(pack, isIncluded: i <= lastPackIndex, isLast: i == lastPackIndex)
+                            if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
+                        }
+                    } header: {
+                        Text("Test up to")
+                    } footer: {
+                        Text("Choose the last pack they’ve memorized, then the last verse if they’re partway through it.")
                     }
-                } header: {
-                    Text("Test up to")
-                } footer: {
-                    Text("Choose the last pack they’ve memorized, then the last verse if they’re partway through it.")
                 }
+                .listRowBackground(AppColour.panel)
             }
             .listStyle(.insetGrouped)
+        .appPage()
             .onAppear {
                 if let last { scroller.scrollTo(last.packName, anchor: .center) }
             }
@@ -151,26 +155,30 @@ struct ContestView: View {
 
     private var paper: some View {
         List {
-            Section {
-                ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text("\(i + 1)")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 28, alignment: .trailing)
-                        Text(reference(verse))
-                            .fontWeight(.semibold)
+            Group {
+                Section {
+                    ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text("\(i + 1)")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 28, alignment: .trailing)
+                            Text(reference(verse))
+                                .fontWeight(.semibold)
+                        }
+                        .font(.title3)
+                        .accessibilityElement(children: .combine)
                     }
-                    .font(.title3)
-                    .accessibilityElement(children: .combine)
+                } header: {
+                    Text("Up to \(store.test?.upTo ?? "")")
+                } footer: {
+                    Text("Copy these onto the test paper. They stay here until you start a new test.")
                 }
-            } header: {
-                Text("Up to \(store.test?.upTo ?? "")")
-            } footer: {
-                Text("Copy these onto the test paper. They stay here until you start a new test.")
             }
+            .listRowBackground(AppColour.panel)
         }
         .listStyle(.insetGrouped)
+        .appPage()
         .navigationTitle("Test Paper")
         .keepsScreenAwake()
     }

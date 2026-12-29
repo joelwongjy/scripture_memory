@@ -14,7 +14,7 @@ private struct FloatingCard: ViewModifier {
         content
             .background {
                 shape
-                    .fill(Color(isDark ? .secondarySystemBackground : .systemBackground))
+                    .fill(AppColour.card)
                     .shadow(color: .black.opacity(isDark ? 0 : 0.05), radius: 2, y: 1)
                     .shadow(color: .black.opacity(isDark ? 0 : 0.09), radius: 16, y: 6)
             }
@@ -28,9 +28,9 @@ struct RoundSymbol: View {
     var body: some View {
         Image(systemName: name)
             .font(.footnote.weight(.bold))
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(AppColour.ink)
             .frame(width: 34, height: 34)
-            .background(Color(.secondarySystemFill), in: Circle())
+            .background(AppColour.quiet, in: Circle())
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
     }
@@ -40,9 +40,9 @@ struct InkButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(Color(.systemBackground))
+            .foregroundStyle(AppColour.onInk)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Color.primary, in: .rect(cornerRadius: 16, style: .continuous))
+            .background(AppColour.ink, in: .rect(cornerRadius: 16, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(AppMotion.repeated, value: configuration.isPressed)
     }
@@ -90,7 +90,7 @@ struct TestPaper: View {
                     HStack(spacing: 5) {
                         Text("\(n)")
                             .font(.system(size: 8, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(AppColour.ink)
                             .frame(width: 7)
                         Capsule()
                             .fill(Color.black.opacity(0.16))

@@ -82,37 +82,40 @@ struct TestSetupView: View {
 
     var body: some View {
         List {
-            // Resume card — separate section so it stands apart
-            if let session = savedSession {
-                Section("In Progress") {
-                    resumeRow(session)
+            Group {
+                // Resume card — separate section so it stands apart
+                if let session = savedSession {
+                    Section("In Progress") {
+                        resumeRow(session)
+                    }
                 }
-            }
 
-            Section("Quick Pick") {
-                shortcutRows
-            }
+                Section("Quick Pick") {
+                    shortcutRows
+                }
 
-            ForEach(packSeries, id: \.title) { series in
-                Section(series.title) {
-                    ForEach(packItems(series.packs)) { item in
-                        switch item {
-                        case .packHeader(let pack):
-                            packHeaderRow(pack)
-                                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 8))
+                ForEach(packSeries, id: \.title) { series in
+                    Section(series.title) {
+                        ForEach(packItems(series.packs)) { item in
+                            switch item {
+                            case .packHeader(let pack):
+                                packHeaderRow(pack)
+                                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 8))
 
-                        case .verse(let verse, let pack):
-                            verseRow(verse, tint: pack.tint)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 40, bottom: 4, trailing: 8))
+                            case .verse(let verse, let pack):
+                                verseRow(verse, tint: pack.tint)
+                                    .listRowInsets(EdgeInsets(top: 4, leading: 40, bottom: 4, trailing: 8))
+                            }
                         }
                     }
                 }
             }
+            .listRowBackground(AppColour.panel)
         }
         .listStyle(.insetGrouped)
         .animation(AppMotion.content, value: expandedPackIds)
         .animation(AppMotion.content, value: savedSession != nil)
-        .background(Color(.systemGroupedBackground))
+        .appPage()
         .navigationTitle("Quiz")
         .toolbarTitleDisplayMode(.inlineLarge)
         .analyticsScreen(.quiz)

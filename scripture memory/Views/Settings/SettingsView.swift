@@ -91,15 +91,19 @@ struct SettingsView: View {
 
     private var list: some View {
         List {
-            studySection
-            learningSection
-            dailyReviewSection
-            remindersSection
-            displaySection
-            privacySection
-            dataSection
-            aboutSection
+            Group {
+                studySection
+                learningSection
+                dailyReviewSection
+                remindersSection
+                displaySection
+                privacySection
+                dataSection
+                aboutSection
+            }
+            .listRowBackground(AppColour.panel)
         }
+        .appPage()
         .navigationTitle("Settings")
         .toolbarTitleDisplayMode(.inlineLarge)
         .analyticsScreen(.settings)

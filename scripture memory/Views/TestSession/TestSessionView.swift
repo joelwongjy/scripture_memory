@@ -155,7 +155,7 @@ struct TestSessionView: View {
             .frame(width: columnWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColour.page)
         .onGeometryChange(for: Bool.self) {
             StudyWindow.dropsTitle(height: $0.size.height, topInset: $0.safeAreaInsets.top)
         } action: { isShortWindow = $0 }
@@ -503,7 +503,7 @@ struct TestSessionView: View {
             .foregroundStyle(Color.primary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14.6)
-            .background(Color(.secondarySystemGroupedBackground))
+            .background(AppColour.panel)
             .clipShape(Capsule())
         }
         .disabled(isLastCard)

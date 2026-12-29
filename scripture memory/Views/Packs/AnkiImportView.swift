@@ -61,7 +61,7 @@ struct AnkiImportView: View {
         case .reading:
             ProgressView("Reading…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(.systemGroupedBackground))
+                .background(AppColour.page)
         case .review(let plan):
             review(plan)
         case .failed(let message):
@@ -74,7 +74,7 @@ struct AnkiImportView: View {
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColour.page)
         case .done(let summary):
             done(summary)
         }

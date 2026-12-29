@@ -38,10 +38,10 @@ struct GroupCard: View {
                     .padding(.bottom, 10)
                 Text(title)
                     .font(.headline)
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(AppColour.ink)
                 Text(detail)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                 Spacer(minLength: 0)
             }
             .multilineTextAlignment(.leading)

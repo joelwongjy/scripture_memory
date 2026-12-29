@@ -19,30 +19,33 @@ struct PacksReviewView: View {
 
     var body: some View {
         List {
-            let today = todaysReview
-            Section {
-                columnHeadings
-                ForEach(packs) { pack in
-                    Toggle(isOn: Binding(
-                        get: { store.isActive(pack.name) },
-                        set: { store.setActive(pack.name, $0) }
-                    )) {
-                        HStack(spacing: 8) {
-                            PackRowLabel(pack: pack, titleLineLimit: 2)
-                            Spacer(minLength: 0)
-                            waiting(in: pack, today: today)
+            Group {
+                let today = todaysReview
+                Section {
+                    columnHeadings
+                    ForEach(packs) { pack in
+                        Toggle(isOn: Binding(
+                            get: { store.isActive(pack.name) },
+                            set: { store.setActive(pack.name, $0) }
+                        )) {
+                            HStack(spacing: 8) {
+                                PackRowLabel(pack: pack, titleLineLimit: 2)
+                                Spacer(minLength: 0)
+                                waiting(in: pack, today: today)
+                            }
                         }
+                        .tint(.accentColor)
                     }
-                    .tint(.accentColor)
+                } header: {
+                    // Top, not footer — the tip is useless after a 15-pack scroll.
+                    // Footnote/secondary so it reads as a caption, not a heading.
+                    Text("All packs are reviewed by default. Turn one off to skip its verses in Daily Review.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .textCase(nil)
                 }
-            } header: {
-                // Top, not footer — the tip is useless after a 15-pack scroll.
-                // Footnote/secondary so it reads as a caption, not a heading.
-                Text("All packs are reviewed by default. Turn one off to skip its verses in Daily Review.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .textCase(nil)
             }
+            .listRowBackground(AppColour.panel)
         }
         .navigationTitle("Packs in Review")
         .navigationBarTitleDisplayMode(.inline)

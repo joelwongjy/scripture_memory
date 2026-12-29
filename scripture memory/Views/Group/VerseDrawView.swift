@@ -44,7 +44,7 @@ struct VerseDrawView: View {
                 }
                 .coordinateSpace(.named(Self.space))
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColour.page)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -238,7 +238,7 @@ struct VerseDrawView: View {
             .foregroundStyle(Color.accentColor)
             .frame(width: m.pouchWidth, height: m.halfHeight)
             .background(RoundedRectangle(cornerRadius: m.corner, style: .continuous)
-                .strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
+                .strokeBorder(AppColour.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
             .contentShape(Rectangle())
         }
         .buttonStyle(CardButtonStyle())
@@ -419,7 +419,7 @@ private struct VerseSpanSheet: View {
         }
         .padding(.horizontal, 12)
         .readableColumn()
-        .presentationBackground(colorScheme == .dark ? AnyShapeStyle(Color(.systemGroupedBackground)) : AnyShapeStyle(.thickMaterial))
+        .presentationBackground(colorScheme == .dark ? AnyShapeStyle(AppColour.page) : AnyShapeStyle(.thickMaterial))
         .sensoryFeedback(.selection, trigger: span)
         .onAppear { top = max(0, span.first - 1) }
     }
@@ -439,9 +439,9 @@ private struct VerseSpanSheet: View {
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(AppColour.ink)
                     .frame(width: 44, height: 44)
-                    .background(Color(.secondarySystemGroupedBackground), in: Circle())
+                    .background(AppColour.card, in: Circle())
                     .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
             }
             .accessibilityLabel("Close")
@@ -457,7 +457,7 @@ private struct VerseSpanSheet: View {
                 dismiss()
             }
             .font(.headline)
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(AppColour.ink)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
             Spacer()
@@ -465,10 +465,10 @@ private struct VerseSpanSheet: View {
                 Text(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")
                     .font(.headline)
                     .contentTransition(.numericText())
-                    .foregroundStyle(step == .first ? Color(.systemBackground) : .white)
+                    .foregroundStyle(step == .first ? AppColour.onInk : AppColour.onAccent)
                     .padding(.horizontal, 28)
                     .frame(minHeight: 50)
-                    .background(step == .first ? Color.primary : .accentColor, in: .rect(cornerRadius: 14, style: .continuous))
+                    .background(step == .first ? AppColour.ink : AppColour.accent, in: .rect(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(CardButtonStyle())
             .accessibilityLabel(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")
@@ -491,7 +491,7 @@ private struct VerseSpanSheet: View {
             if isOpen { question(kind) } else { answer(kind) }
         }
         .frame(maxWidth: .infinity, maxHeight: isOpen ? .infinity : nil)
-        .background(Color(.secondarySystemGroupedBackground), in: shape)
+        .background(AppColour.card, in: shape)
         .clipShape(shape)
         .shadow(color: .black.opacity(isOpen ? 0.14 : 0.06), radius: isOpen ? 20 : 8, y: isOpen ? 8 : 2)
     }
@@ -500,11 +500,11 @@ private struct VerseSpanSheet: View {
         Button { go(to: kind) } label: {
             HStack {
                 Text(kind == .first ? "From" : "Up to")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                 Spacer(minLength: 16)
                 Text(summary(kind))
                     .fontWeight(.semibold)
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(AppColour.ink)
                     .lineLimit(1)
             }
             .font(.subheadline)
@@ -548,7 +548,7 @@ private struct VerseSpanSheet: View {
                             if headed.contains(index), !pack.verses[index].part.isEmpty {
                                 Text(pack.verses[index].part)
                                     .font(.footnote.weight(.medium))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(AppColour.grey)
                                     .padding(.top, 12)
                                     .padding(.bottom, 4)
                                     .accessibilityAddTraits(.isHeader)
@@ -590,18 +590,18 @@ private struct VerseSpanSheet: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(isOn ? Color.white : .primary)
+                    .foregroundStyle(isOn ? AppColour.onInk : AppColour.ink)
                     .padding(4)
                     .frame(width: tile, height: tile)
-                    .background(isOn ? Color.accentColor : pack.tint.opacity(0.14), in: .rect(cornerRadius: 14, style: .continuous))
+                    .background(isOn ? AppColour.ink : pack.tint.opacity(0.14), in: .rect(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(AppColour.ink)
                     if !subtitle.isEmpty {
                         Text(subtitle)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColour.grey)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -609,7 +609,7 @@ private struct VerseSpanSheet: View {
                 if isOn {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(AppColour.ink)
                 }
             }
             .padding(.vertical, 8)
@@ -629,11 +629,11 @@ private struct VerseSpanSheet: View {
                         Button { withAnimation(AppMotion.content) { top = section.lowerBound } } label: {
                             Text(pack.verses[section.lowerBound].part)
                                 .font(.footnote.weight(.medium))
-                                .foregroundStyle(Color.primary)
+                                .foregroundStyle(AppColour.ink)
                                 .lineLimit(1)
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 36)
-                                .overlay { Capsule().strokeBorder(isOn ? Color.primary : Color(.separator), lineWidth: isOn ? 1.5 : 1) }
+                                .overlay { Capsule().strokeBorder(isOn ? AppColour.ink : AppColour.line, lineWidth: isOn ? 1.5 : 1) }
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)

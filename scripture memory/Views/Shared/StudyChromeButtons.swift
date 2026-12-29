@@ -19,7 +19,7 @@ extension View {
         if #available(iOS 26.0, *) {
             glassEffect(.regular.interactive(), in: shape)
         } else {
-            background(Color(.secondarySystemGroupedBackground), in: shape)
+            background(AppColour.panel, in: shape)
         }
     }
 }

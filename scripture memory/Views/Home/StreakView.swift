@@ -19,7 +19,7 @@ struct StreakView: View {
             .padding(.bottom, 24)
             .readableColumn()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColour.page)
         .navigationTitle("Streak")
         .analyticsScreen(.streak)
         .navigationBarTitleDisplayMode(.inline)

@@ -49,7 +49,7 @@ struct SRSGradingButtons: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             // Filled only when this grade is the current selection.
-            .background(shape.fill(isSelected ? color(for: grade) : Color(.secondarySystemGroupedBackground)))
+            .background(shape.fill(isSelected ? color(for: grade) : AppColour.panel))
             // Outline marks the suggestion when it isn't (also) the filled selection.
             .overlay(shape.stroke(isSuggested && !isSelected ? color(for: grade) : .clear, lineWidth: 2))
             // "Suggested" tag straddling the top edge of the recommended button.

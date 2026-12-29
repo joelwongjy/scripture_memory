@@ -61,7 +61,7 @@ extension View {
     func groupedPanel() -> some View {
         background(
             RoundedRectangle(cornerRadius: AppLayout.cornerRadius, style: .continuous)
-                .fill(Color(.secondarySystemGroupedBackground))
+                .fill(AppColour.panel)
         )
     }
 

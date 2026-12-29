@@ -172,7 +172,7 @@ extension View {
     /// The full-width label shared by the action buttons under the card (Next,
     /// Try Again, Complete, Submit).
     func studyActionLabel(foreground: Color = .primary,
-                          background: Color = Color(.secondarySystemGroupedBackground)) -> some View {
+                          background: Color = AppColour.panel) -> some View {
         font(.system(size: 16, weight: .semibold))
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity)

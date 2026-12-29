@@ -23,7 +23,7 @@ struct PackRecallView<ListCard: View>: View {
             let width = max(1, min(fitting, (area.height - 76) * PouchMetrics.cardAspect))
             let centred = lifted || reduceMotion
             ZStack {
-                Color(.systemGroupedBackground)
+                AppColour.page
                     .ignoresSafeArea()
                     .opacity(lifted ? 1 : 0)
                     .onTapGesture { close() }

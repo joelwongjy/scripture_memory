@@ -62,7 +62,7 @@ struct VerseSearchResultsList: View {
                             }
                         }
                     }
-                    .background(Color(.secondarySystemGroupedBackground))
+                    .background(AppColour.panel)
                     .roundedRect()
                 }
             }

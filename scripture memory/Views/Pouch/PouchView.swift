@@ -106,7 +106,7 @@ struct PouchView: View {
             pouch(insets: safe.safeAreaInsets, safeSize: safe.size)
                 .ignoresSafeArea()
         }
-        .background(Color(.systemGroupedBackground).opacity(Double(1 - flight)).ignoresSafeArea())
+        .background(AppColour.page.opacity(Double(1 - flight)).ignoresSafeArea())
         .undoToast($undoToastState)
         .allowsHitTesting(expanded == nil)
         .accessibilityHidden(expanded != nil)

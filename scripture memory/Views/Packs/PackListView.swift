@@ -107,7 +107,7 @@ struct PackListView: View {
         .defaultScrollAnchor(.top)
         .scrollDismissesKeyboard(.immediately)
         .animation(nil, value: searchText.isEmpty)
-        .background(Color(.systemGroupedBackground))
+        .background(AppColour.page)
         .navigationTitle("Packs")
         .analyticsScreen(.packs)
         .toolbarTitleDisplayMode(.inlineLarge)
@@ -151,7 +151,7 @@ struct PackListView: View {
                       shelf: item.origin.map { origin in { tileFrames.byPack[item.pack.id] ?? origin } },
                       animatesPouch: !item.fromSearch,
                       onPutBack: { withoutPresentationAnimation { opened = nil } })
-                .presentationBackground(item.origin == nil ? AnyShapeStyle(Color(.systemGroupedBackground))
+                .presentationBackground(item.origin == nil ? AnyShapeStyle(AppColour.page)
                                                             : AnyShapeStyle(Color.clear))
         }
     }

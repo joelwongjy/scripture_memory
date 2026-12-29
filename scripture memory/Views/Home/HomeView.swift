@@ -63,11 +63,11 @@ struct HomeView: View {
 
     var body: some View {
         MountAfterFirstFrame {
-            ScrollView { dashboard }
+            ScrollView { dashboard.foregroundStyle(AppColour.ink) }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         .defaultScrollAnchor(.top)
-        .background(Color(.systemBackground))
+        .background(AppColour.page)
         .navigationTitle("Home")
         .analyticsScreen(.home)
         .toolbarTitleDisplayMode(.inlineLarge)

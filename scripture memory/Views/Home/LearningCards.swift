@@ -34,7 +34,7 @@ struct ContinueLearningCard: View {
                                 .imageScale(.small)
                                 .fontWeight(.semibold)
                         }
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(AppColour.ink)
                     }
                     .paperAppearance()
                 }
@@ -56,7 +56,7 @@ struct ContinueLearningCard: View {
                     .accessibilityAddTraits(.isHeader)
                 Text("\(spot.pack.shortName) · \(spot.indexInPack + 1) of \(spot.pack.verses.count)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
             }
             Spacer(minLength: 0)
             Button(action: onChangePin) { RoundSymbol(name: spot.isPinned ? "pin.fill" : "pin") }
@@ -88,7 +88,7 @@ struct GoToCurrentVerseCard: View {
                         .foregroundStyle(.primary)
                     Text("\(verse.book) \(verse.reference)")
                         .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColour.grey)
                 }
                 Spacer(minLength: 8)
                 RowChevron()
@@ -116,7 +116,7 @@ struct AllLearntCard: View {
                     .font(.system(size: 16, weight: .semibold))
                 Text("Keep them sharp in Daily Review below.")
                     .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
             }
             Spacer()
         }

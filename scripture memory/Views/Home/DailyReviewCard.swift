@@ -49,13 +49,13 @@ struct DailyReviewCard: View {
         HStack(spacing: 12) {
             Image(systemName: "square.stack.3d.up.slash")
                 .font(.system(size: 26))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppColour.grey)
             VStack(alignment: .leading, spacing: 2) {
                 Text("No active packs")
                     .font(.system(size: 16, weight: .semibold))
                 Text("Turn on a pack to start your daily review.")
                     .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -110,7 +110,7 @@ struct DailyReviewCard: View {
                 .foregroundStyle(value > 0 ? color : Color(.tertiaryLabel))
                 .contentTransition(.numericText())
             Text(label)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppColour.grey)
         }
         .font(.subheadline)
         .lineLimit(1)
@@ -132,7 +132,7 @@ struct DailyReviewCard: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(caughtUpMessage(counts))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -198,9 +198,10 @@ struct DailyReviewCard: View {
                                                  policy: policy, now: now)
         counts.learning = served.filter { store.state(for: $0)?.phase == .learning }.count
         counts.review   = served.count - counts.learning
-        let waiting = Set(served.map(\.packName))
-        counts.packs = activePacks.filter { waiting.contains($0.name) }
-            + activePacks.filter { !waiting.contains($0.name) && !policy.fresh(in: $0.verses, store: store).isEmpty }
+        let session = SRSQueueBuilder.buildAllPacksSession(packs: activePacks, store: store, newCap: newCap,
+                                                           dailyReviewCap: dailyReviewCap, policy: policy, now: now)
+        let cards = Dictionary(grouping: session, by: \.packName).mapValues(\.count)
+        counts.packs = activePacks.filter { cards[$0.name] != nil }.sorted { cards[$0.name, default: 0] > cards[$1.name, default: 0] }
         counts.newCandidates = activePacks.reduce(0) { $0 + policy.fresh(in: $1.verses, store: store).count }
         counts.newToday = min(SRSQueueBuilder.globalNewRemaining(store: store, newCap: newCap, now: now),
                               counts.newCandidates)

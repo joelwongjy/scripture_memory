@@ -109,7 +109,7 @@ struct VerseEditorView: View {
                 .id(added)
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .identity))
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColour.page)
             .dismissesKeyboardOnTap()
             .undoToast($addedToast)
             .navigationTitle(editing != nil ? "Edit Verse" : added == 0 ? "Add Verse" : "Add Another Verse")

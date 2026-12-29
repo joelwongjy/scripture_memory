@@ -20,10 +20,13 @@ struct VerseSearchView: View {
     var body: some View {
         let results = VerseSearch.results(for: searchText, in: visiblePacks)
         List {
-            VerseSearchSections(query: searchText, results: results) {
-                VerseSearch.logOpened($0, in: results)
-                opened = OpenedVerse(pack: $0.pack, index: $0.verseIndex)
+            Group {
+                VerseSearchSections(query: searchText, results: results) {
+                    VerseSearch.logOpened($0, in: results)
+                    opened = OpenedVerse(pack: $0.pack, index: $0.verseIndex)
+                }
             }
+            .listRowBackground(AppColour.panel)
         }
         .overlay {
             if searchText.isEmpty {
@@ -37,7 +40,7 @@ struct VerseSearchView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color(.systemGroupedBackground))
+        .background(AppColour.page)
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Search")
         .toolbarTitleDisplayMode(.inlineLarge)
@@ -52,7 +55,7 @@ struct VerseSearchView: View {
         .task { VerseSearch.prewarm(visiblePacks) }
         .fullScreenCover(item: $opened) { item in
             PouchView(pack: item.pack, startIndex: item.index, animatesPouch: false)
-                .presentationBackground(Color(.systemGroupedBackground))
+                .presentationBackground(AppColour.page)
         }
     }
 }
