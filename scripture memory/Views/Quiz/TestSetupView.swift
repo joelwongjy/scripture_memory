@@ -85,25 +85,25 @@ struct TestSetupView: View {
             Group {
                 // Resume card — separate section so it stands apart
                 if let session = savedSession {
-                    Section("In Progress") {
+                    TitledSection("In Progress") {
                         resumeRow(session)
                     }
                 }
 
-                Section("Quick Pick") {
+                TitledSection("Quick Pick") {
                     shortcutRows
                 }
 
                 ForEach(packSeries, id: \.title) { series in
-                    Section(series.title) {
+                    TitledSection(series.title) {
                         ForEach(packItems(series.packs)) { item in
                             switch item {
                             case .packHeader(let pack):
                                 packHeaderRow(pack)
                                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 8))
 
-                            case .verse(let verse, let pack):
-                                verseRow(verse, tint: pack.tint)
+                            case .verse(let verse, _):
+                                verseRow(verse)
                                     .listRowInsets(EdgeInsets(top: 4, leading: 40, bottom: 4, trailing: 8))
                             }
                         }
@@ -167,15 +167,13 @@ struct TestSetupView: View {
                     .monospacedDigit()
                 Text(packsText)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                     .lineLimit(1)
                 ProgressView(value: Double(done), total: Double(total))
                     .tint(Color.accentColor)
             }
             Button("Resume") { activeSession = session }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .fontWeight(.semibold)
+                .buttonStyle(InkButtonStyle(fills: false))
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
@@ -238,12 +236,12 @@ struct TestSetupView: View {
         } label: {
             HStack {
                 Text(title)
-                    .font(.system(size: 16))
-                    .foregroundStyle(Color.accentColor)
+                    .font(.callout)
+                    .foregroundStyle(AppColour.ink)
                 Spacer()
                 Text(detail)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Color.secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(AppColour.grey)
             }
             .contentShape(Rectangle())
         }
@@ -271,7 +269,7 @@ struct TestSetupView: View {
                 }
                 HapticEngine.light()
             } label: {
-                SelectionCircle(isSelected: allSelected, mixed: someSelected && !allSelected, size: 22, tint: pack.tint)
+                SelectionCircle(isSelected: allSelected, mixed: someSelected && !allSelected, size: 22)
                     .frame(width: 44, height: 56)
             }
             .buttonStyle(.plain)
@@ -307,7 +305,7 @@ struct TestSetupView: View {
 
     /// One line: tick, card number, title, reference. Tapping the row toggles it
     /// in or out of the quiz; the trailing arrow selects everything up to here.
-    private func verseRow(_ verse: Verse, tint: Color) -> some View {
+    private func verseRow(_ verse: Verse) -> some View {
         let isSelected = selectedVerseIds.contains(verse.id)
         return Button {
             if isSelected { selectedVerseIds.remove(verse.id) }
@@ -315,7 +313,7 @@ struct TestSetupView: View {
             HapticEngine.light()
         } label: {
             VerseRowLabel(verse: verse, leading: {
-                SelectionCircle(isSelected: isSelected, tint: tint)
+                SelectionCircle(isSelected: isSelected)
             }, trailing: {})
             .padding(.vertical, 2)
             // Room for the "up to here" control overlaid at the trailing edge.

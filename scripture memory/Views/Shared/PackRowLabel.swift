@@ -22,7 +22,7 @@ struct PackRowLabel<Trailing: View>: View {
                     .truncationMode(.tail)
                 Text(detail ?? Wording.verses(pack.verses.count))
                     .font(VerseRowLabel<EmptyView, EmptyView>.titleFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
             }
             Spacer(minLength: 8)
             trailing

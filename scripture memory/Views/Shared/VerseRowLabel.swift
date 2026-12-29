@@ -30,17 +30,17 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
                     if let pinned = verse.pinnedVersion {
                         Text(VerseTranslation.badgeLabel(pinned))
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColour.grey)
                     }
                 }
                 Text(subtitle)
                     .font(Self.titleFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                     .lineLimit(1)
                 if showsPreview {
                     preview
                         .font(Self.previewFont)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColour.grey)
                         .lineLimit(2)
                         .padding(.top, 2)
                 }

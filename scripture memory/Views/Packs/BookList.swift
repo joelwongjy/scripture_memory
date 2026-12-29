@@ -85,7 +85,7 @@ struct BookList: View {
                 Spacer(minLength: 8)
                 Text("\(count)")
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                 RowChevron()
                     .rotationEffect(isExpanded ? .degrees(90) : .zero)
             }

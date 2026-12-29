@@ -124,28 +124,31 @@ struct SettingsView: View {
                 Toggle("Hard Mode", isOn: $hardMode)
             }
         } header: {
-            Text("Study")
+            ListHeading("Study")
         } footer: {
             Text(studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions)
         }
     }
 
     private var learningSection: some View {
-        Section("Learning") {
+        TitledSection("Learning") {
             Button {
                 showLearningSetup = true
             } label: {
                 HStack(spacing: 8) {
-                    rowLabel("Current Verse", "bookmark.fill")
-                        // The title is two words; the reference is the one
-                        // that should give way, not wrap the title mid-phrase.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            rowLabel("Current Verse", "bookmark.fill")
+                            Spacer(minLength: 8)
+                            Text(currentLearningLabel).foregroundStyle(AppColour.grey)
+                        }
                         .lineLimit(1)
-                        .layoutPriority(1)
-                    Spacer()
-                    Text(currentLearningLabel)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                        VStack(alignment: .leading, spacing: 2) {
+                            rowLabel("Current Verse", "bookmark.fill")
+                            Text(currentLearningLabel).foregroundStyle(AppColour.grey)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     RowChevron()
                 }
                 .contentShape(Rectangle())
@@ -155,7 +158,7 @@ struct SettingsView: View {
     }
 
     private var dailyReviewSection: some View {
-        Section("Daily Review") {
+        TitledSection("Daily Review") {
             capRow(icon: "sparkles", title: newCapUnit.settingTitle,
                    binding: $newCapAmount, range: 0...50)
             // The period the cap above is counted over. Two a week is the
@@ -178,7 +181,7 @@ struct SettingsView: View {
     }
 
     private var remindersSection: some View {
-        Section("Reminders") {
+        TitledSection("Reminders") {
             Toggle(isOn: $reminderEnabled) {
                 rowLabel("Daily Reminder", "bell.badge")
             }
@@ -202,7 +205,7 @@ struct SettingsView: View {
     }
 
     private var displaySection: some View {
-        Section("Display") {
+        TitledSection("Display") {
             Picker(selection: $cardAppearance) {
                 ForEach(CardAppearance.allCases, id: \.self) { mode in
                     Text(mode.displayName).tag(mode)
@@ -218,7 +221,7 @@ struct SettingsView: View {
                     rowLabel("App Icon", "square.grid.2x2")
                     Spacer()
                     Text(appIcon.settingsSummary)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColour.grey)
                         .lineLimit(1)
                 }
             }
@@ -226,7 +229,7 @@ struct SettingsView: View {
     }
 
     private var privacySection: some View {
-        Section("Privacy") {
+        TitledSection("Privacy") {
             Toggle(isOn: $shareUsage) {
                 rowLabel("Share Anonymous Usage", "chart.bar")
             }
@@ -235,7 +238,7 @@ struct SettingsView: View {
     }
 
     private var dataSection: some View {
-        Section("Your Data") {
+        TitledSection("Your Data") {
             Button(action: exportToAnki) {
                 rowLabel(exporting ? "Preparing Deck…" : "Export to Anki", "square.and.arrow.up")
             }
@@ -266,7 +269,7 @@ struct SettingsView: View {
                 Text("Acknowledgments")
             }
         } header: {
-            Text("About")
+            ListHeading("About")
         } footer: {
             Text("Made with God's ❤️ for The Navigators")
                 .font(.system(.subheadline, design: .serif))
@@ -329,7 +332,7 @@ struct SettingsView: View {
             rowLabel(title, icon)
             Spacer(minLength: 8)
             Text("\(binding.wrappedValue)")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppColour.grey)
                 .monospacedDigit()
                 .padding(.trailing, 6)
             Stepper(title, value: binding, in: range)

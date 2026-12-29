@@ -72,6 +72,8 @@ struct PackListView: View {
                     // `.tipBackgroundInteraction(.enabled)` breaks the tab's `NavigationStack`
                     // on re-selection (blanking the screen even after the tip is dismissed).
                     TipView(addPackTip)
+                        .tipViewStyle(PanelTipStyle())
+                        .tipBackground(Color.clear)
                         .padding(.horizontal, AppLayout.screenMargin)
                     arrangementPicker
                     switch arrangement {

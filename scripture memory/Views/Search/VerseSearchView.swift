@@ -30,11 +30,8 @@ struct VerseSearchView: View {
         }
         .overlay {
             if searchText.isEmpty {
-                ContentUnavailableView {
-                    Label("Search Verses", systemImage: "magnifyingglass")
-                } description: {
-                    Text("Find a verse by its words, reference or title.")
-                }
+                EmptyMessage(title: "Search verses", symbol: "magnifyingglass",
+                             message: "Find a verse by its words, reference or title.")
             } else if results.isEmpty {
                 VerseSearchNoResults(query: searchText)
             }

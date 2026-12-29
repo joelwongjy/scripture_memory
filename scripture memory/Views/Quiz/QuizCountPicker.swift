@@ -26,16 +26,16 @@ struct QuizCountPicker: View {
                     .autocorrectionDisabled()
                     .focused($typing)
                     .multilineTextAlignment(.center)
-                    .font(.system(.title, design: .rounded).weight(.bold))
+                    .font(.title.weight(.bold))
                     .monospacedDigit()
                     .frame(width: 96)
                     .padding(.vertical, 2)
-                    .background(Color(.tertiarySystemFill), in: Capsule())
+                    .background(AppColour.quiet, in: .rect(cornerRadius: 12, style: .continuous))
                     .accessibilityLabel("Verses to quiz")
                     .accessibilityValue("\(clampedCount) of \(maximum)")
                 Text(clampedCount == upperBound ? "all verses" : "of \(maximum) verses")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
             }
             Spacer(minLength: 8)
             stepButton("plus", label: "More verses", enabled: clampedCount < upperBound) { set(clampedCount + 1) }
@@ -75,11 +75,14 @@ struct QuizCountPicker: View {
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.title3.weight(.semibold))
-                .frame(width: 30, height: 30)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(AppColour.ink)
+                .frame(width: 44, height: 44)
+                .overlay { Circle().strokeBorder(AppColour.line, lineWidth: 1) }
+                .contentShape(Circle())
+                .opacity(enabled ? 1 : 0.3)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
+        .buttonStyle(.plain)
         .buttonRepeatBehavior(.enabled)
         .disabled(!enabled)
         .accessibilityLabel(label)

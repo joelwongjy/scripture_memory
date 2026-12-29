@@ -24,7 +24,7 @@ struct StartingPointScreen: View {
     }
 
     var body: some View {
-        List {
+        AppList {
             Section {
                 Button {
                     guard let first = ordered.first else { return }

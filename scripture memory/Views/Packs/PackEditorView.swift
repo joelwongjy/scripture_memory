@@ -32,7 +32,7 @@ struct PackEditorView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AppList {
                 detailsSection
                 if let pack { cardsSection(pack) }
                 if pack != nil {
@@ -85,7 +85,7 @@ struct PackEditorView: View {
                     .submitLabel(.done)
                     .onSubmit(commitDetails)
                     .padding(.vertical, 12)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AppColour.quiet, in: .rect(cornerRadius: 12, style: .continuous))
                     .accessibilityLabel("Pack Name")
                 ColorSwatches(selection: $color)
                     .onChange(of: color) { _, _ in commitDetails() }
@@ -107,7 +107,7 @@ struct PackEditorView: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.title2)
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.accentColor)
+                        .foregroundStyle(AppColour.onInk, AppColour.ink)
                     Text("Add Verse")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -123,12 +123,12 @@ struct PackEditorView: View {
                             Text("\(verse.book) \(verse.reference)")
                                 .foregroundStyle(Color.primary)
                             if let version = verse.version {
-                                Text(version).font(.caption.weight(.medium)).foregroundStyle(Color.secondary)
+                                Text(version).font(.caption.weight(.medium)).foregroundStyle(AppColour.grey)
                             }
                         }
                         Text(verse.title.isEmpty ? verse.text : verse.title)
                             .font(.subheadline)
-                            .foregroundStyle(Color.secondary)
+                            .foregroundStyle(AppColour.grey)
                             .lineLimit(2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -144,7 +144,7 @@ struct PackEditorView: View {
             }
         } header: {
             HStack {
-                Text("Cards")
+                ListHeading("Cards")
                 Spacer()
                 if !pack.verses.isEmpty {
                     EditButton()

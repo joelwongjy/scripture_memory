@@ -53,7 +53,7 @@ struct PackVersePicker: View {
                 }
             }
         } header: {
-            if let header { Text(header) }
+            if let header { ListHeading(header) }
         } footer: {
             if let footer { Text(footer) }
         }
@@ -69,14 +69,14 @@ struct VersePickList: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List {
+        AppList {
             let groups = groups
             ForEach(groups, id: \.[0].id) { group in
                 Section {
                     ForEach(group) { row($0) }
                 } header: {
                     if groups.count > 1, let heading = CardFooter.groupHeading(for: group[0]) {
-                        Text(heading)
+                        ListHeading(heading)
                     }
                 }
             }

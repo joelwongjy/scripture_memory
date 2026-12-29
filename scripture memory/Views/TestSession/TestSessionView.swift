@@ -211,7 +211,7 @@ struct TestSessionView: View {
     private var shortWindowPosition: some View {
         Text(positionLabel)
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(AppColour.grey)
             .monospacedDigit()
             .lineLimit(1)
             .padding(.horizontal, 8)
@@ -246,7 +246,7 @@ struct TestSessionView: View {
                     if vm.verses.count > 1 {
                         Text(positionLabel)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColour.grey)
                             .monospacedDigit()
                     }
                 }
@@ -431,11 +431,9 @@ struct TestSessionView: View {
             if studyMode == .submit, !isReview, !showSessionSummary, vm.isCardAnswered,
                vm.verses.allSatisfy({ vm.submitResults[$0.id] != nil }) {
                 Button(action: finishSession) {
-                    Text("End Session").font(.headline).frame(maxWidth: .infinity)
+                    Text("End Session")
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(.accentColor)
+                .buttonStyle(InkButtonStyle())
             }
         }
         .padding(.horizontal, AppLayout.screenMargin)
@@ -495,19 +493,11 @@ struct TestSessionView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.green)
-                    .font(.system(size: 18))
                 Text("Next")
-                    .font(.system(size: 16, weight: .semibold))
             }
-            .foregroundStyle(Color.primary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14.6)
-            .background(AppColour.panel)
-            .clipShape(Capsule())
         }
+        .buttonStyle(InkButtonStyle())
         .disabled(isLastCard)
-        .opacity(isLastCard ? 0.5 : 1)
     }
 
     /// Entire Verse mode: mic + Submit before scoring; after, rating buttons in a
@@ -525,11 +515,10 @@ struct TestSessionView: View {
                         HapticEngine.light()
                         moveProgrammatically { vm.goForward() }
                     } label: {
-                        Text("Next").studyActionLabel(foreground: .white, background: .accentColor)
+                        Text("Next").studyActionLabel(foreground: AppColour.onInk, background: AppColour.ink)
                     }
                     .disabled(isLastCard)
-                    .opacity(isLastCard ? 0.5 : 1)
-                }
+                            }
             }
         } else {
             SubmitAnswerRow(

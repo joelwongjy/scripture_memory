@@ -49,6 +49,10 @@ private func nextRefresh() -> Date {
 // MARK: - Appearance
 
 /// Adaptive parchment background — matches the app's flashcards.
+private let ink = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.95, alpha: 1) : UIColor(white: 0.13, alpha: 1) })
+private let onInk = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.13, alpha: 1) : .white })
+private let flame = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1, green: 0.57, blue: 0.28, alpha: 1) : UIColor(red: 0.91, green: 0.35, blue: 0.05, alpha: 1) })
+
 private let parchment = Color(uiColor: UIColor { tc in
     tc.userInterfaceStyle == .dark
         ? UIColor(white: 0.13, alpha: 1)
@@ -178,7 +182,7 @@ struct VerseEntryView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: "flame.fill")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(flame)
                     Text("\(entry.streak)")
                         .font(.system(size: 18, weight: .heavy))
                         .foregroundStyle(.primary)
@@ -207,17 +211,17 @@ struct VerseEntryView: View {
                 VStack(spacing: 4) {
                     Text(d.letter)
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(d.today ? Color.orange : .secondary)
+                        .foregroundStyle(d.today ? ink : .secondary)
                     ZStack {
                         Circle()
-                            .fill(d.done ? Color.orange : Color.primary.opacity(0.07))
+                            .fill(d.done ? ink : Color.primary.opacity(0.07))
                             .frame(width: 21, height: 21)
                         if d.done {
                             Image(systemName: "flame.fill")
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(onInk)
                         } else if d.today {
-                            Circle().stroke(Color.orange, lineWidth: 1.5).frame(width: 21, height: 21)
+                            Circle().stroke(ink, lineWidth: 1.5).frame(width: 21, height: 21)
                         }
                     }
                 }
@@ -237,11 +241,11 @@ struct VerseEntryView: View {
                     .font(.system(size: 14, weight: .semibold))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(onInk)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
-            .background(Capsule().fill(due > 0 ? Color.accentColor : Color.green))
+            .background(Capsule().fill(ink))
         }
     }
 }
@@ -263,7 +267,7 @@ struct StatsColumnsView: View {
         HStack(spacing: 0) {
             column("flame.fill", .orange, "\(streak)", "day streak")
             separator
-            column("rectangle.stack.fill", .accentColor, "\(dueToday)", "due today")
+            column("rectangle.stack.fill", ink, "\(dueToday)", "due today")
             separator
             column("checkmark.seal.fill", .green, "\(learned)", "learned")
         }

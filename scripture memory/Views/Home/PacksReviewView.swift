@@ -34,19 +34,19 @@ struct PacksReviewView: View {
                                 waiting(in: pack, today: today)
                             }
                         }
-                        .tint(.accentColor)
                     }
                 } header: {
                     // Top, not footer — the tip is useless after a 15-pack scroll.
                     // Footnote/secondary so it reads as a caption, not a heading.
                     Text("All packs are reviewed by default. Turn one off to skip its verses in Daily Review.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColour.grey)
                         .textCase(nil)
                 }
             }
             .listRowBackground(AppColour.panel)
         }
+        .appPage()
         .navigationTitle("Packs in Review")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -64,7 +64,7 @@ struct PacksReviewView: View {
             Toggle("", isOn: .constant(true)).labelsHidden().hidden()
         }
         .font(.caption.weight(.medium))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(AppColour.grey)
         .frame(height: 12)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 0, trailing: 20))
@@ -86,7 +86,7 @@ struct PacksReviewView: View {
             column(learn, ReviewColor.learn)
             column(review, ReviewColor.due)
         }
-        .font(.system(size: 15, weight: .semibold, design: .rounded))
+        .font(.subheadline.weight(.semibold))
         .monospacedDigit()
         .opacity(store.isActive(pack.name) ? 1 : 0.4)
         .accessibilityElement(children: .ignore)

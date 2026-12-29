@@ -52,9 +52,9 @@ struct DailyReviewCard: View {
                 .foregroundStyle(AppColour.grey)
             VStack(alignment: .leading, spacing: 2) {
                 Text("No active packs")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                 Text("Turn on a pack to start your daily review.")
-                    .font(.system(size: 13))
+                    .font(.footnote)
                     .foregroundStyle(AppColour.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -123,7 +123,7 @@ struct DailyReviewCard: View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 30))
-                .foregroundStyle(.green)
+                .foregroundStyle(AppColour.good)
                 .symbolEffect(.bounce, options: .nonRepeating, value: appeared)
                 .onAppear { appeared = true }
             VStack(alignment: .leading, spacing: 2) {

@@ -88,23 +88,27 @@ struct VerseEditorView: View {
         NavigationStack {
             ZStack {
                 Form {
-                    detailsSection
-                    verseSection
-                    Section {
-                        TextField("Title", text: $title, prompt: Text("Title, like Christ the Center"))
-                            .focused($focus, equals: .title)
-                            .textInputAutocapitalization(.words)
-                            .submitLabel(.done)
-                            .onSubmit { focus = nil }
-                    } footer: {
-                        Text("Optional. Shown on the front of the card.")
-                    }
-                    if editing != nil {
+                    Group {
+                        detailsSection
+                        verseSection
                         Section {
-                            Button("Delete Verse", role: .destructive) { confirmDelete = true }
+                            TextField("Title", text: $title, prompt: Text("Title, like Christ the Center"))
+                                .focused($focus, equals: .title)
+                                .textInputAutocapitalization(.words)
+                                .submitLabel(.done)
+                                .onSubmit { focus = nil }
+                        } footer: {
+                            Text("Optional. Shown on the front of the card.")
+                        }
+                        if editing != nil {
+                            Section {
+                                Button("Delete Verse", role: .destructive) { confirmDelete = true }
+                            }
                         }
                     }
+                    .listRowBackground(AppColour.panel)
                 }
+                .appPage()
                 .scrollDismissesKeyboard(.interactively)
                 .id(added)
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .identity))
@@ -267,7 +271,7 @@ struct VerseEditorView: View {
             .buttonBorderShape(.capsule)
             .controlSize(.regular)
         } header: {
-            Text("Verse")
+            ListHeading("Verse")
         } footer: {
             if pasteFailed {
                 Text("Copy the verse text and its reference, then tap Paste again.")
@@ -294,8 +298,7 @@ struct VerseEditorView: View {
         }
         ToolbarItem(placement: .confirmationAction) {
             Button(editing == nil ? "Add" : "Save", action: save)
-                .tint(.blue)
-                .disabled(!canSave)
+                                .disabled(!canSave)
         }
     }
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The pinned bar a setup screen ends with — Confirm, Start, Continue.
 ///
-/// Hairline on top, frosted `.bar` material underneath, one padding. Attach
+/// Hairline on top, the page colour underneath, one padding. Attach
 /// with `.safeAreaInset(edge: .bottom, spacing: 0)` so list rows scroll under
 /// it rather than behind a floating button. The quiz picker, the starting-
 /// point picker and onboarding each drew their own version of this with
@@ -18,11 +18,11 @@ struct BottomActionBar<Content: View>: View {
                 .padding(.top, 12)
                 .padding(.bottom, 8)
         }
-        .background(.bar)
+        .background(AppColour.page)
     }
 }
 
-/// The full-width capsule primary action used inside a `BottomActionBar`.
+/// The full-width primary action used inside a `BottomActionBar`.
 struct PrimaryActionButton: View {
     let title: String
     var isEnabled = true
@@ -32,24 +32,7 @@ struct PrimaryActionButton: View {
         Button(action: action) {
             Text(title)
         }
-        .buttonStyle(ActionButtonStyle())
+        .buttonStyle(InkButtonStyle())
         .disabled(!isEnabled)
-    }
-}
-
-struct ActionButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(AppColour.onAccent)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(AppColour.accent, in: .rect(cornerRadius: 14, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(AppMotion.repeated, value: configuration.isPressed)
     }
 }

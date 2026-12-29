@@ -83,7 +83,7 @@ struct RecallInputField: View {
                         .focused(isFocused)
                 } else {
                     TextField(studyMode.inputPlaceholder, text: $vm.inputText)
-                        .font(.system(size: 17))
+                        .font(.body)
                         .focused(isFocused)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
@@ -145,7 +145,8 @@ private struct InitialsField: UIViewRepresentable {
         field.autocorrectionType = .no
         field.spellCheckingType = .no
         field.autocapitalizationType = .none
-        field.font = .systemFont(ofSize: 17)
+        field.font = AppFont.uiFont(17, .regular, .body)
+        field.adjustsFontForContentSizeCategory = true
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return field
     }
@@ -171,14 +172,12 @@ private struct InitialsField: UIViewRepresentable {
 extension View {
     /// The full-width label shared by the action buttons under the card (Next,
     /// Try Again, Complete, Submit).
-    func studyActionLabel(foreground: Color = .primary,
-                          background: Color = AppColour.panel) -> some View {
-        font(.system(size: 16, weight: .semibold))
+    func studyActionLabel(foreground: Color = AppColour.ink,
+                          background: Color = AppColour.quiet) -> some View {
+        font(.headline)
             .foregroundStyle(foreground)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(background)
-            .clipShape(Capsule())
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(background, in: .rect(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -203,7 +202,8 @@ struct MarkCompleteButton: View {
             // Short label: it shares the row with "Try Again", and the checkmark
             // plus its position on the cursor verse carry the meaning.
             Label("Complete", systemImage: "checkmark.circle.fill")
-                .studyActionLabel(foreground: .white, background: .green)
+                .studyActionLabel()
+                .tint(AppColour.good)
         }
     }
 }
@@ -222,8 +222,8 @@ struct SubmitAnswerRow: View {
             HintButton(action: onHint)
             Button(action: onSubmit) {
                 Text("Submit")
-                    .studyActionLabel(foreground: .white,
-                                      background: canSubmit ? .accentColor : Color(.systemGray3))
+                    .studyActionLabel(foreground: canSubmit ? AppColour.onInk : AppColour.grey,
+                                      background: canSubmit ? AppColour.ink : AppColour.quiet)
             }
             .disabled(!canSubmit)
         }

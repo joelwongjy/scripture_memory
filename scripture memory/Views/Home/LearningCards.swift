@@ -84,10 +84,10 @@ struct GoToCurrentVerseCard: View {
                     .foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Go to current verse")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
                     Text("\(verse.book) \(verse.reference)")
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(AppColour.grey)
                 }
                 Spacer(minLength: 8)
@@ -110,12 +110,12 @@ struct AllLearntCard: View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 26))
-                .foregroundStyle(.green)
+                .foregroundStyle(AppColour.good)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Every verse learnt")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                 Text("Keep them sharp in Daily Review below.")
-                    .font(.system(size: 13))
+                    .font(.footnote)
                     .foregroundStyle(AppColour.grey)
             }
             Spacer()

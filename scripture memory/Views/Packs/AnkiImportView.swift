@@ -65,14 +65,9 @@ struct AnkiImportView: View {
         case .review(let plan):
             review(plan)
         case .failed(let message):
-            ContentUnavailableView {
-                Label("Couldn’t Read This File", systemImage: "doc.questionmark")
-            } description: {
-                Text(message)
-            } actions: {
+            EmptyMessage(title: "Couldn’t Read This File", symbol: "doc.questionmark", message: message) {
                 Button("Choose Another File") { choosing = true }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(InkButtonStyle(fills: false))
             }
             .background(AppColour.page)
         case .done(let summary):
@@ -81,7 +76,7 @@ struct AnkiImportView: View {
     }
 
     private var intro: some View {
-        List {
+        AppList {
             Section {
                 VStack(spacing: 10) {
                     Image(systemName: "square.and.arrow.down.on.square.fill")
@@ -92,7 +87,7 @@ struct AnkiImportView: View {
                         .font(.title2.weight(.bold))
                     Text("Bring your verses and review schedule.")
                         .font(.body)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColour.grey)
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -103,29 +98,20 @@ struct AnkiImportView: View {
                 Label("Pick Anki Deck Package, with scheduling.", systemImage: "2.circle")
                 Label("Save to Files, then choose it below.", systemImage: "3.circle")
             } header: {
-                Text("Export from Anki")
+                ListHeading("Export from Anki")
             } footer: {
                 Text("Works with AnkiMobile, AnkiDroid and desktop Anki.")
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button {
-                choosing = true
-            } label: {
-                Text("Choose File")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            PrimaryActionButton(title: "Choose File") { choosing = true }
             .padding(.horizontal, AppLayout.screenMargin)
             .padding(.bottom, 8)
         }
     }
 
     private func review(_ plan: AnkiImportPlan) -> some View {
-        List {
+        AppList {
             ForEach(Array(plan.decks.enumerated()), id: \.offset) { i, deck in
                 if i < decks.count { deckSection(deck, choice: $decks[i]) }
             }
@@ -145,7 +131,7 @@ struct AnkiImportView: View {
                         ForEach(Array(plan.skipped.prefix(50).enumerated()), id: \.offset) { _, front in
                             Text(front.isEmpty ? "Empty note" : front)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppColour.grey)
                                 .lineLimit(2)
                         }
                     } label: {
@@ -176,14 +162,14 @@ struct AnkiImportView: View {
                         Text([first.reference.display, first.version].compactMap { $0 }.joined(separator: " · "))
                         Text(first.text)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColour.grey)
                             .lineLimit(2)
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
         } header: {
-            Text(deck.name)
+            ListHeading(deck.name)
         } footer: {
             Text(deck.verses.count == 1 ? "1 verse" : "\(deck.verses.count) verses")
                 + Text(withProgress > 0 ? (choice.wrappedValue.keepSchedule ? " · \(withProgress) scheduled" : " · Start fresh") : "")
@@ -191,7 +177,7 @@ struct AnkiImportView: View {
     }
 
     private func done(_ summary: AnkiImportSummary) -> some View {
-        List {
+        AppList {
             Section {
                 if summary.versesAdded > 0 {
                     LabeledContent("Verses added", value: "\(summary.versesAdded)")

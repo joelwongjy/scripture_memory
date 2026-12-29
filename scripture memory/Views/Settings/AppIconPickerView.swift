@@ -9,7 +9,7 @@ struct AppIconPickerView: View {
     }
 
     var body: some View {
-        List {
+        AppList {
             Section {
                 Toggle("Match Current Pack", isOn: Binding(
                     get: { manager.matchCurrentPack },
@@ -28,7 +28,7 @@ struct AppIconPickerView: View {
     }
 
     private func iconSection(_ title: String, options: [AppIconOption]) -> some View {
-        Section(title) {
+        TitledSection(title) {
             ForEach(options) { option in
                 Button {
                     manager.select(option)

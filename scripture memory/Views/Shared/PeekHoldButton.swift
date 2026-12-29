@@ -40,17 +40,17 @@ struct PeekHoldButton: View {
         .accessibilityLabel("Peek at answer")
         .accessibilityHint("Press and hold to reveal the verse")
         .accessibilityAddTraits(.isButton)
-        .overlay(alignment: .top) {
+        .overlay(alignment: .topLeading) {
             if showHint {
                 Text("Hold to peek")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppColour.onInk)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(Capsule(style: .continuous).fill(Color.accentColor))
                     .fixedSize()
                     .offset(y: -34)
-                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
+                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottomLeading)))
                     .allowsHitTesting(false)
             }
         }

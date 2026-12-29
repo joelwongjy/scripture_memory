@@ -10,7 +10,7 @@ struct VerseSearchSections: View {
 
     var body: some View {
         ForEach(VerseSearchGroup.grouping(results)) { group in
-            Section(group.pack.name) {
+            TitledSection(group.pack.name) {
                 ForEach(group.results) { result in
                     Button { onSelect(result) } label: {
                         VerseSearchRow(result: result, query: query)
@@ -42,10 +42,7 @@ struct VerseSearchResultsList: View {
                     .padding(.top, 48)
             } else {
                 ForEach(VerseSearchGroup.grouping(results)) { group in
-                    Text(group.pack.name)
-                        .font(.footnote)
-                        .textCase(.uppercase)
-                        .foregroundStyle(.secondary)
+                    ListHeading(group.pack.name)
                         .padding(.horizontal, AppLayout.panelPadding)
                         .padding(.top, 22)
                         .padding(.bottom, 7)
@@ -77,11 +74,8 @@ struct VerseSearchNoResults: View {
     let query: String
 
     var body: some View {
-        ContentUnavailableView {
-            Label("No Results", systemImage: "magnifyingglass")
-        } description: {
-            Text("No verses match \u{201C}\(query)\u{201D}.")
-        }
+        EmptyMessage(title: "No results", symbol: "magnifyingglass",
+                     message: "No verses match \u{201C}\(query)\u{201D}.")
     }
 }
 

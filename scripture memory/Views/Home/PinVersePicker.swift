@@ -18,7 +18,7 @@ struct PinVersePicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AppList {
                 if let pinned {
                     Section {
                         Button {

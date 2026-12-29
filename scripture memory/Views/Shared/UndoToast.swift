@@ -40,10 +40,10 @@ struct UndoToast: View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color.green)
+                .foregroundStyle(AppColour.good)
 
             Text(message)
-                .font(.system(size: 14, weight: .medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -52,7 +52,7 @@ struct UndoToast: View {
 
             Button(action: onUndo) {
                 Text("Undo")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
                     // Padded to a comfortable target — the toast is short-lived, so
                     // a miss costs the user the whole affordance.

@@ -174,7 +174,7 @@ struct VerseDrawView: View {
                     .frame(height: layout.flowHeight)
                 Text(caption)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                     .opacity(Double(spread))
             }
             .scaleEffect(1 - (1 - spread) * (1 - layout.m.cardWidth / layout.cardWidth), anchor: .init(x: 0.5, y: 0.45))
@@ -328,7 +328,7 @@ struct VerseDrawView: View {
                             PackBadge(pack: pack)
                             Text("\(pack.shortName) · \(span(of: pack).label(pack.number))")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppColour.grey)
                                 .multilineTextAlignment(.leading)
                         }
                     }

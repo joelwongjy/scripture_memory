@@ -437,7 +437,7 @@ struct PouchView: View {
             Text([pack.seriesCode, PackListLayout.positionLabel(card: index, count: verses.count, columns: columns)]
                     .compactMap { $0 }.joined(separator: " · "))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppColour.grey)
                 .monospacedDigit()
         }
         .lineLimit(1)
@@ -455,7 +455,7 @@ struct PouchView: View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(Color(.tertiarySystemFill), in: Capsule())
+            .background(AppColour.quiet, in: Capsule())
             .fixedSize()
             .layoutPriority(1)
             .accessibilityHidden(true)
@@ -477,7 +477,7 @@ struct PouchView: View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(Color(.tertiarySystemFill), in: Capsule())
+            .background(AppColour.quiet, in: Capsule())
             .fixedSize()
             .layoutPriority(1)
             .accessibilityHidden(true)
@@ -597,7 +597,7 @@ struct PouchView: View {
         if learning.isCurrent(verse) {
             Button { markComplete(verse, from: .card) } label: {
                 Label("Complete", systemImage: "checkmark")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
             }
             .buttonStyle(.borderedProminent)

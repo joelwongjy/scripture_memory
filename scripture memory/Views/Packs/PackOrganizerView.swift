@@ -11,7 +11,7 @@ struct PackOrganizerView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AppList {
                 Section {
                     ForEach(store.arranged(from: allPacks)) { pack in
                         row(pack)
@@ -27,7 +27,7 @@ struct PackOrganizerView: View {
                     // reads as a caption, not a heading.
                     Text("Drag to reorder. Hidden packs don't appear in Packs, Daily Review, Quiz or Search.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColour.grey)
                         .textCase(nil)
                 }
             }

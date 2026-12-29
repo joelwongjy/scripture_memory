@@ -137,12 +137,7 @@ struct HomeView: View {
                     .font(.headline)
                 Spacer(minLength: 0)
                 Button { flashcardsNoticeSeen = true } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title3)
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                    RoundSymbol(name: "xmark")
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss Flashcards tip")
@@ -150,7 +145,7 @@ struct HomeView: View {
             }
             Text(StudyMode.flashcards.instructions)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppColour.grey)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 flashcardsNoticeSeen = true
@@ -166,7 +161,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 24, style: .continuous))
+        .background(AppColour.panel, in: .rect(cornerRadius: 24, style: .continuous))
     }
 
     private var showAppIconNotice: Bool {
@@ -188,12 +183,7 @@ struct HomeView: View {
                     .font(.headline)
                 Spacer(minLength: 0)
                 Button { appIconNoticeSeen = true } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title3)
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                    RoundSymbol(name: "xmark")
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss App Icon tip")
@@ -226,7 +216,7 @@ struct HomeView: View {
 
             Text("Pick any pack cover, or match the pack you’re learning.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppColour.grey)
                 .fixedSize(horizontal: false, vertical: true)
 
             NavigationLink {
@@ -246,7 +236,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 24, style: .continuous))
+        .background(AppColour.panel, in: .rect(cornerRadius: 24, style: .continuous))
     }
 
     // MARK: - Learning

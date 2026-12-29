@@ -83,7 +83,7 @@ struct ContestView: View {
                             if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
                         }
                     } header: {
-                        Text("Test up to")
+                        ListHeading("Test up to")
                     } footer: {
                         Text("Choose the last pack they’ve memorized, then the last verse if they’re partway through it.")
                     }
@@ -161,7 +161,7 @@ struct ContestView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text("\(i + 1)")
                                 .monospacedDigit()
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppColour.grey)
                                 .frame(minWidth: 28, alignment: .trailing)
                             Text(reference(verse))
                                 .fontWeight(.semibold)
@@ -170,7 +170,7 @@ struct ContestView: View {
                         .accessibilityElement(children: .combine)
                     }
                 } header: {
-                    Text("Up to \(store.test?.upTo ?? "")")
+                    ListHeading("Up to \(store.test?.upTo ?? "")")
                 } footer: {
                     Text("Copy these onto the test paper. They stay here until you start a new test.")
                 }

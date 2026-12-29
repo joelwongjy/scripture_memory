@@ -24,6 +24,7 @@ private struct FloatingCard: ViewModifier {
 
 struct RoundSymbol: View {
     let name: String
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Image(systemName: name)
@@ -33,18 +34,7 @@ struct RoundSymbol: View {
             .background(AppColour.quiet, in: Circle())
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
-    }
-}
-
-struct InkButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(AppColour.onInk)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(AppColour.ink, in: .rect(cornerRadius: 16, style: .continuous))
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(AppMotion.repeated, value: configuration.isPressed)
+            .opacity(isEnabled ? 1 : 0.35)
     }
 }
 
