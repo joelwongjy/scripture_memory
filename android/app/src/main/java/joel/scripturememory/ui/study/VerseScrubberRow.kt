@@ -54,7 +54,6 @@ fun VerseScrubberRow(
     onStepForward: () -> Unit,
 ) {
     if (verseCount <= 1) return
-    val colors = AppTheme.colors
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

@@ -33,14 +33,12 @@ val InterDisplay = FontFamily(weights.map { inter(it, 32f) } + weights.map { int
 
 val SerifFamily = FontFamily(
     Font(R.font.tinos, FontWeight.Normal),
-    Font(R.font.tinos_italic, FontWeight.Normal, FontStyle.Italic),
     Font(R.font.tinos_bold, FontWeight.Bold),
     Font(R.font.tinos_bold_italic, FontWeight.Bold, FontStyle.Italic),
 )
 
 val CardBodyFamily = FontFamily(Font(R.font.belleza, FontWeight.Normal))
 val CardTitleFamily = FontFamily(
-    Font(R.font.quattrocento_sans, FontWeight.Normal),
     Font(R.font.quattrocento_sans_bold, FontWeight.Bold),
 )
 

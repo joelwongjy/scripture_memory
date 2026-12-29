@@ -17,8 +17,6 @@ class SpeechRecognizer: ObservableObject {
     private var audioEngine: AVAudioEngine?
     private var audioSessionActive = false
 
-    init() {}
-
     func startListening() {
         guard !isListening else { return }
         errorMessage = nil

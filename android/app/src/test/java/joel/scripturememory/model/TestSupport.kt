@@ -37,10 +37,6 @@ class InMemoryStore : KeyValueStore {
     override fun putInt(key: String, value: Int) { values[key] = value }
     override fun getBool(key: String): Boolean? = values[key] as? Boolean
     override fun putBool(key: String, value: Boolean) { values[key] = value }
-    override fun getLong(key: String): Long? = values[key] as? Long
-    override fun putLong(key: String, value: Long) { values[key] = value }
-    override fun getDouble(key: String): Double? = values[key] as? Double
-    override fun putDouble(key: String, value: Double) { values[key] = value }
     override fun remove(key: String) { values.remove(key) }
 }
 

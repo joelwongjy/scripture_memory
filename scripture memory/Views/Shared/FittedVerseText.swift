@@ -233,34 +233,11 @@ struct FittedVerseText: View {
         }
     }
 
-    @ViewBuilder
     private func verse(_ size: CGFloat, _ spacing: CGFloat) -> some View {
-        let font = CardFont.font(style, size: size)
-        let passage = Text(text)
+        Text(text)
             .lineSpacing(spacing)
             .frame(maxWidth: .infinity, alignment: .leading)
-        if let reference {
-            // At each size, prefer a separate line to sharing the last line.
-            VStack(alignment: .trailing, spacing: 0) {
-                referenceRow(reference)
-                passage
-                Text(reference).padding(.top, spacing)
-            }
-            .font(font)
-            let unbroken = reference.replacingOccurrences(of: " ", with: "\u{00a0}")
-            let reservation = Text(verbatim: "\u{00a0}" + unbroken).foregroundColor(.clear)
-            VStack(spacing: 0) {
-                referenceRow(reference)
-                Text("\(Text(verbatim: text)) \(reservation)")
-                    .lineSpacing(spacing)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .bottomTrailing) { Text(reference) }
-                    .accessibilityLabel(text)
-            }
-            .font(font)
-        } else {
-            passage.font(font)
-        }
+            .font(CardFont.font(style, size: size))
     }
 
     private func justifiedPrinted(reference: String, in area: CGSize) -> some View {

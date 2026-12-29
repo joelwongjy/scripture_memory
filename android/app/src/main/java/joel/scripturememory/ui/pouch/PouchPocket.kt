@@ -325,7 +325,6 @@ private fun DrawScope.drawCrease(g: PlasticGeometry, style: PlasticStyle) {
 }
 
 private fun shineBrush(
-    style: PlasticStyle,
     m: PouchMetrics,
     shine: Float,
     stops: Array<Pair<Float, Color>>,
@@ -443,7 +442,7 @@ internal fun PouchPocket(
             val s = shine()
             inPoints {
                 drawPath(geometry.panel, style.panel)
-                drawPath(geometry.panel, shineBrush(style, m, s, stops))
+                drawPath(geometry.panel, shineBrush(m, s, stops))
             }
         }
         Canvas(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
@@ -505,7 +504,7 @@ internal fun PouchExterior(
         )
         Canvas(Modifier.matchParentSize().graphicsLayer { }) {
             val s = shine()
-            inPoints { drawPath(geometry.sheet, shineBrush(style, m, s, stops)) }
+            inPoints { drawPath(geometry.sheet, shineBrush(m, s, stops)) }
         }
         Canvas(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             inPoints {

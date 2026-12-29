@@ -48,26 +48,6 @@ class AppDefaults(private val store: KeyValueStore) : KeyValueStore {
         bump(key)
     }
 
-    override fun getLong(key: String): Long? {
-        observe(key)
-        return store.getLong(key)
-    }
-
-    override fun putLong(key: String, value: Long) {
-        store.putLong(key, value)
-        bump(key)
-    }
-
-    override fun getDouble(key: String): Double? {
-        observe(key)
-        return store.getDouble(key)
-    }
-
-    override fun putDouble(key: String, value: Double) {
-        store.putDouble(key, value)
-        bump(key)
-    }
-
     override fun remove(key: String) {
         store.remove(key)
         bump(key)

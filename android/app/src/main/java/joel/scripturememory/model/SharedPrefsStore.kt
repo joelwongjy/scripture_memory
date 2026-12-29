@@ -27,19 +27,6 @@ class SharedPrefsStore(private val preferences: SharedPreferences) : KeyValueSto
         preferences.edit().putBoolean(key, value).apply()
     }
 
-    override fun getLong(key: String): Long? = read(key) { preferences.getLong(key, 0L) }
-
-    override fun putLong(key: String, value: Long) {
-        preferences.edit().putLong(key, value).apply()
-    }
-
-    override fun getDouble(key: String): Double? =
-        read(key) { Double.fromBits(preferences.getLong(key, 0L)) }
-
-    override fun putDouble(key: String, value: Double) {
-        preferences.edit().putLong(key, value.toRawBits()).apply()
-    }
-
     override fun remove(key: String) {
         preferences.edit().remove(key).apply()
     }
