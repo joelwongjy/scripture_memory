@@ -58,7 +58,6 @@ private fun graduate(
     return s.copy(
         phase = SRSPhase.review,
         interval = interval,
-        ease = config.startingEase,
         reps = max(s.reps, 1),
         learningStep = 0,
         due = now.addingTimeInterval(interval * 86_400),

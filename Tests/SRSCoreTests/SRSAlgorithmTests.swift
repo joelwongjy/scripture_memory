@@ -114,6 +114,16 @@ final class SRSAlgorithmTests: XCTestCase {
         XCTAssertEqual(dueOffset(s), 60, accuracy: 0.001)
     }
 
+    func testRelearningKeepsTheLoweredEase() {
+        var s = updateSRS(state: reviewState(interval: 10, ease: 2.5), grade: .again, now: now)
+        s = updateSRS(state: s, grade: .good, now: now)
+        s = updateSRS(state: s, grade: .good, now: now)
+        XCTAssertEqual(s.phase, .review)
+        XCTAssertEqual(s.ease, 2.3, accuracy: 1e-9)
+        s = updateSRS(state: s, grade: .good, now: now)
+        XCTAssertEqual(s.interval, 2.3, accuracy: 1e-9)       // 1 day × 2.3
+    }
+
     func testEaseNeverDropsBelowFloor() {
         let hard = updateSRS(state: reviewState(interval: 5, ease: 1.3), grade: .hard, now: now)
         XCTAssertEqual(hard.ease, 1.3, accuracy: 1e-9)

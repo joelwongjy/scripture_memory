@@ -83,7 +83,6 @@ private func graduate(
 ) -> SRSCardState {
     s.phase        = .review
     s.interval     = easy ? config.easyInterval : config.graduatingInterval
-    s.ease         = config.startingEase
     s.reps         = max(s.reps, 1)
     s.learningStep = 0
     s.due          = now.addingTimeInterval(s.interval * 86_400)
