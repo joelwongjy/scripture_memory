@@ -66,6 +66,8 @@ struct QuizCountPicker: View {
         .onChange(of: draft) { _, new in
             let digits = String(new.filter(\.isNumber).prefix(4))
             if digits != new { draft = digits }
+            // Start doesn't end editing, so the count has to follow each digit.
+            if typing, let n = Int(digits) { count = clamp(n) }
         }
     }
 
