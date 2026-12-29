@@ -35,6 +35,8 @@ let package = Package(
                 "AnkiVerseImport.swift",
                 "BibleReference.swift",
                 "PastedVerse.swift",
+                "UserPack.swift",
+                "OwnPackDocument.swift",
             ]
         ),
         .testTarget(
