@@ -52,7 +52,7 @@ struct ContinueLearningCard: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(spot.isPinned ? "Pinned" : "Continue learning")
-                    .font(.title2.weight(.semibold))
+                    .font(.title2.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
                 Text("\(spot.pack.shortName) · \(spot.indexInPack + 1) of \(spot.pack.verses.count)")
                     .font(.subheadline)

@@ -8,7 +8,7 @@ struct ListHeading: View {
 
     var body: some View {
         Text(title)
-            .font(.title2.weight(.semibold))
+            .font(.title2.weight(.bold))
             .foregroundStyle(AppColour.ink)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
@@ -43,7 +43,7 @@ struct ScreenIntro: View {
                 .background(AppColour.quiet, in: Circle())
                 .accessibilityHidden(true)
             VStack(spacing: 6) {
-                Text(title).font(.title2.weight(.semibold)).foregroundStyle(AppColour.ink)
+                Text(title).font(.title2.weight(.bold)).foregroundStyle(AppColour.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(message).font(.body).foregroundStyle(AppColour.grey)
             }

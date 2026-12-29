@@ -29,7 +29,7 @@ struct BookList: View {
         LazyVStack(alignment: .leading, spacing: 8) {
             ForEach(shelves, id: \.testament) { shelf in
                 Text(shelf.testament.rawValue)
-                    .font(.title2.weight(.semibold))
+                    .font(.title2.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, 16)
                 VStack(spacing: 0) {

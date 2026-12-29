@@ -87,7 +87,7 @@ struct DailyReviewCard: View {
 
     private func title(_ text: String) -> some View {
         Text(text)
-            .font(.title3.weight(.semibold))
+            .font(.title3.weight(.bold))
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -128,7 +128,7 @@ struct DailyReviewCard: View {
                 .onAppear { appeared = true }
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.reviewedToday() > 0 ? "Done for today" : "All caught up")
-                    .font(.title3.weight(.semibold))
+                    .font(.title3.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
                 Text(caughtUpMessage(counts))
                     .font(.subheadline)

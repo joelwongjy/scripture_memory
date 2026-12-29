@@ -205,7 +205,7 @@ struct PackListView: View {
                     }
                 } header: {
                     Text("Your Packs")
-                        .font(.title2.weight(.semibold))
+                        .font(.title2.weight(.bold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, AppLayout.spacing)
                         .accessibilityAddTraits(.isHeader)

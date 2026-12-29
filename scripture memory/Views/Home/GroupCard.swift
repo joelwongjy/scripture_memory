@@ -12,7 +12,7 @@ struct GroupCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Test each other")
-                .font(.title2.weight(.semibold))
+                .font(.title2.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
