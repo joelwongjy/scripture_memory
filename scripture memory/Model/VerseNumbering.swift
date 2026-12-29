@@ -77,11 +77,6 @@ enum VerseNumbering {
         return verse.packName.hasPrefix("DEP 1:") ? "\(topic). " : "\(topic)) "
     }
 
-    static func numberedTitle(for verse: Verse) -> String {
-        guard let prefix = titlePrefix(for: verse) else { return verse.title }
-        return "\(prefix)\(verse.title)"
-    }
-
     static func printedNumber(for verse: Verse) -> String? {
         guard verse.packName.hasPrefix("DEP "), let code = code(for: verse) else { return nil }
         return String(code.dropFirst("DEP ".count))

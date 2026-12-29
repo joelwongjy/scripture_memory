@@ -30,7 +30,7 @@ enum NotificationManager {
     static func requestAuthorization() async -> Bool {
         do {
             return try await UNUserNotificationCenter.current()
-                .requestAuthorization(options: [.alert, .sound, .badge])
+                .requestAuthorization(options: [.alert, .sound])
         } catch {
             return false
         }

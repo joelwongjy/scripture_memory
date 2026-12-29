@@ -346,35 +346,6 @@ final class GoldenVectorTests: XCTestCase {
         }
     }
 
-    // MARK: - SRSMath
-
-    private struct DripCase: Codable, Equatable {
-        var budget: Int
-        var candidates: [Int]
-        var expected: [Int]
-    }
-
-    private struct SRSMathVectors: Codable {
-        var drip: [DripCase]
-    }
-
-    func testSRSMathVectors() throws {
-        var rng = SplitMix64(seed: 0xD219_0001)
-        var cases: [([Int], Int)] = [([0, 5, 5, 5], 2), ([3, 3], 0), ([3], -5), ([-2, 3], 5), ([], 5), ([2, 3], 10), ([2, 5], 3)]
-        for _ in 0..<200 {
-            let n = Int.random(in: 0...8, using: &rng)
-            cases.append(((0..<n).map { _ in Int.random(in: -2...9, using: &rng) }, Int.random(in: -3...12, using: &rng)))
-        }
-        try write("srs_math.json", description: "SRSMath.dripBudget.", sections: [
-            Section("drip", cases.map {
-                DripCase(budget: $0.1, candidates: $0.0, expected: SRSMath.dripBudget($0.1, across: $0.0))
-            }),
-        ])
-        for c in try load(SRSMathVectors.self, "srs_math.json").drip {
-            XCTAssertEqual(c.expected, SRSMath.dripBudget(c.budget, across: c.candidates))
-        }
-    }
-
     // MARK: - Text helpers
 
     private struct Digest {
@@ -797,24 +768,15 @@ final class GoldenVectorTests: XCTestCase {
     // MARK: - ScrubberMath
 
     private struct FractionCase: Codable, Equatable { var index, count: Int; var expected: Double }
-    private struct IndexCase: Codable, Equatable { var fraction: Double; var count, expected: Int }
     private struct TravelCase: Codable, Equatable { var containerHeight, thumbSize, inset, expected: Double }
-    private struct ThumbIndexCase: Codable, Equatable { var index, count: Int; var travel, inset, expected: Double }
     private struct ThumbFractionCase: Codable, Equatable { var fraction, travel, inset, expected: Double }
     private struct DragFractionCase: Codable, Equatable { var startThumbY, translationY, inset, travel, expected: Double }
-    private struct DragIndexCase: Codable, Equatable {
-        var startThumbY, translationY, inset, travel: Double
-        var count, expected: Int
-    }
 
     private struct ScrubberVectors: Codable {
         var fraction: [FractionCase]
-        var index: [IndexCase]
         var trackTravel: [TravelCase]
-        var thumbYIndex: [ThumbIndexCase]
         var thumbYFraction: [ThumbFractionCase]
         var fractionForDrag: [DragFractionCase]
-        var indexForDrag: [DragIndexCase]
     }
 
     func testScrubberMathVectors() throws {
@@ -824,15 +786,8 @@ final class GoldenVectorTests: XCTestCase {
             fractions.append(FractionCase(index: index, count: count,
                                           expected: ScrubberMath.fraction(index: index, count: count)))
         }
-        var indices: [IndexCase] = []
-        for (f, count) in [(0.0, 10), (1.0, 10), (0.5, 11), (-1.0, 10), (2.0, 10), (0.4, 1), (0.5, 2), (0.5, 4),
-                           (0.25, 3), (0.75, 3), (0.5, 6), (0.1, 6), (0.3, 6), (0.49999999999999994, 2)] {
-            indices.append(IndexCase(fraction: f, count: count, expected: ScrubberMath.index(fraction: f, count: count)))
-        }
         var thumbFractions: [ThumbFractionCase] = []
         var dragFractions: [DragFractionCase] = []
-        var dragIndices: [DragIndexCase] = []
-        var thumbIndices: [ThumbIndexCase] = []
         for _ in 0..<300 {
             let count = Int.random(in: 0...60, using: &rng)
             let i = Int.random(in: -2...62, using: &rng)
@@ -842,42 +797,29 @@ final class GoldenVectorTests: XCTestCase {
             let start = Double.random(in: 0...420, using: &rng)
             let translation = Double.random(in: -500...500, using: &rng)
             fractions.append(FractionCase(index: i, count: count, expected: ScrubberMath.fraction(index: i, count: count)))
-            indices.append(IndexCase(fraction: f, count: count, expected: ScrubberMath.index(fraction: f, count: count)))
-            thumbIndices.append(ThumbIndexCase(index: i, count: count, travel: travel, inset: inset,
-                                               expected: ScrubberMath.thumbY(index: i, count: count, travel: travel, inset: inset)))
             thumbFractions.append(ThumbFractionCase(fraction: f, travel: travel, inset: inset,
                                                     expected: ScrubberMath.thumbY(fraction: f, travel: travel, inset: inset)))
             dragFractions.append(DragFractionCase(startThumbY: start, translationY: translation, inset: inset, travel: travel,
                                                   expected: ScrubberMath.fractionForDrag(startThumbY: start, translationY: translation, inset: inset, travel: travel)))
-            dragIndices.append(DragIndexCase(startThumbY: start, translationY: translation, inset: inset, travel: travel, count: count,
-                                             expected: ScrubberMath.indexForDrag(startThumbY: start, translationY: translation, inset: inset, travel: travel, count: count)))
         }
         let travels = [(100.0, 40.0, 8.0), (30, 40, 8), (0, 0, 0), (48.5, 12.25, 3.5)].map {
             TravelCase(containerHeight: $0.0, thumbSize: $0.1, inset: $0.2,
                        expected: ScrubberMath.trackTravel(containerHeight: $0.0, thumbSize: $0.1, inset: $0.2))
         }
         try write("scrubber_math.json", description: "ScrubberMath.", sections: [
-            Section("fraction", fractions), Section("index", indices), Section("trackTravel", travels),
-            Section("thumbYIndex", thumbIndices), Section("thumbYFraction", thumbFractions),
-            Section("fractionForDrag", dragFractions), Section("indexForDrag", dragIndices),
+            Section("fraction", fractions), Section("trackTravel", travels),
+            Section("thumbYFraction", thumbFractions), Section("fractionForDrag", dragFractions),
         ])
         let v = try load(ScrubberVectors.self, "scrubber_math.json")
         for c in v.fraction { XCTAssertEqual(c.expected, ScrubberMath.fraction(index: c.index, count: c.count)) }
-        for c in v.index { XCTAssertEqual(c.expected, ScrubberMath.index(fraction: c.fraction, count: c.count)) }
         for c in v.trackTravel {
             XCTAssertEqual(c.expected, ScrubberMath.trackTravel(containerHeight: c.containerHeight, thumbSize: c.thumbSize, inset: c.inset))
-        }
-        for c in v.thumbYIndex {
-            XCTAssertEqual(c.expected, ScrubberMath.thumbY(index: c.index, count: c.count, travel: c.travel, inset: c.inset))
         }
         for c in v.thumbYFraction {
             XCTAssertEqual(c.expected, ScrubberMath.thumbY(fraction: c.fraction, travel: c.travel, inset: c.inset))
         }
         for c in v.fractionForDrag {
             XCTAssertEqual(c.expected, ScrubberMath.fractionForDrag(startThumbY: c.startThumbY, translationY: c.translationY, inset: c.inset, travel: c.travel))
-        }
-        for c in v.indexForDrag {
-            XCTAssertEqual(c.expected, ScrubberMath.indexForDrag(startThumbY: c.startThumbY, translationY: c.translationY, inset: c.inset, travel: c.travel, count: c.count))
         }
     }
 

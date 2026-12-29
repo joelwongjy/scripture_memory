@@ -162,14 +162,6 @@ class GoldenVectorTests {
     }
 
     @Test
-    fun dripBudget() {
-        for (c in load("srs_math.json").cases("drip")) {
-            val actual = SRSMath.dripBudget(c.i("budget"), c.getValue("candidates").ints())
-            assertEquals(c.getValue("expected").ints(), actual)
-        }
-    }
-
-    @Test
     fun wordTokens() {
         val v = load("text_tokens.json")
         for (section in listOf("tokens", "darwinTokens")) {
@@ -371,19 +363,8 @@ class GoldenVectorTests {
         for (c in v.cases("fraction")) {
             assertEquals(c.d("expected"), ScrubberMath.fraction(c.i("index"), c.i("count")), tolerance)
         }
-        for (c in v.cases("index")) {
-            assertEquals(
-                "${c.d("fraction")} of ${c.i("count")}",
-                c.i("expected"),
-                ScrubberMath.index(c.d("fraction"), c.i("count")),
-            )
-        }
         for (c in v.cases("trackTravel")) {
             val actual = ScrubberMath.trackTravel(c.d("containerHeight"), c.d("thumbSize"), c.d("inset"))
-            assertEquals(c.d("expected"), actual, tolerance)
-        }
-        for (c in v.cases("thumbYIndex")) {
-            val actual = ScrubberMath.thumbY(c.i("index"), c.i("count"), c.d("travel"), c.d("inset"))
             assertEquals(c.d("expected"), actual, tolerance)
         }
         for (c in v.cases("thumbYFraction")) {
@@ -398,16 +379,6 @@ class GoldenVectorTests {
                 c.d("travel"),
             )
             assertEquals(c.d("expected"), actual, tolerance)
-        }
-        for (c in v.cases("indexForDrag")) {
-            val actual = ScrubberMath.indexForDrag(
-                c.d("startThumbY"),
-                c.d("translationY"),
-                c.d("inset"),
-                c.d("travel"),
-                c.i("count"),
-            )
-            assertEquals(c.i("expected"), actual)
         }
     }
 

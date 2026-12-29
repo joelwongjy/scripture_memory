@@ -1,15 +1,11 @@
 package joel.scripturememory.model
 
-import java.util.UUID
-
 data class DiffWord(
     val text: String,
     val kind: Kind,
     val correction: String? = null,
 ) {
     enum class Kind { correct, wrong, missing, extra }
-
-    val id: UUID = UUID.randomUUID()
 }
 
 data class SubmitResult(

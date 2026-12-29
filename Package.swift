@@ -20,7 +20,6 @@ let package = Package(
             sources: [
                 "SRSAlgorithm.swift",
                 "SRSCardState.swift",
-                "SRSMath.swift",
                 "DiffEngine.swift",
                 "SubmitResult.swift",
                 "TextTokens.swift",

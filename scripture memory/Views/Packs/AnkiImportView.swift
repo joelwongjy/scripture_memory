@@ -253,8 +253,6 @@ struct AnkiImportView: View {
 
     private func message(for error: Error) -> String {
         switch error as? AnkiImportError {
-        case .unsupported:
-            return "Export it again as an Anki Deck Package (.apkg)."
         case .empty:
             return "This deck is empty."
         default:

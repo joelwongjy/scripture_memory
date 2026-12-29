@@ -102,7 +102,6 @@ internal fun PackHeaderRow(
     onToggleSelection: () -> Unit,
     onToggleExpanded: () -> Unit,
 ) {
-    val colors = AppTheme.colors
     val chevron by animateFloatAsState(if (isExpanded) 90f else 0f, AppMotion.content(), label = "chevron")
     Column {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {

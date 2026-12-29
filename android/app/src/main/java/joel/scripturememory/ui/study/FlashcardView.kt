@@ -216,7 +216,6 @@ private fun ColumnScope.ReviewContent(
     hardMode: Boolean,
     onSectionTap: ((CardSection) -> Unit)?,
 ) {
-    val colors = AppTheme.colors
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val w = cardWidth.value

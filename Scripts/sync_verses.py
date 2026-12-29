@@ -13,8 +13,6 @@ Commands
     patch    Apply the reconciliation to Resources/verseData*.json: insert
              verses the source has and we don't, fix the known title typo, and
              preserve the printed translation exceptions.
-    dump     Emit a single canonical catalog JSON (all packs, all versions) on
-             stdout — the seed input for the Supabase catalog.
 
 Verse `id`s are load-bearing: quiz selections, submitted answers and
 review-complete flags are all persisted by id. Inserted verses therefore get
@@ -493,25 +491,6 @@ def cmd_patch(args) -> int:
     return 0
 
 
-# --------------------------------------------------------------------------- #
-# Catalog dump (Supabase seed input)
-# --------------------------------------------------------------------------- #
-
-def cmd_dump(args) -> int:
-    """One document holding every pack in every bundled edition.
-
-    Shape matches what the app's remote catalog expects, so the same file seeds
-    Supabase and can be served verbatim as a static fallback.
-    """
-    editions = {}
-    for version, path in BUNDLES.items():
-        editions[version] = json.loads(path.read_text())
-    catalog = {"catalogVersion": args.catalog_version, "editions": editions}
-    json.dump(catalog, sys.stdout, ensure_ascii=False, indent=2)
-    sys.stdout.write("\n")
-    return 0
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -523,11 +502,8 @@ def main() -> int:
     patch.add_argument("--dry-run", action="store_true",
                        help="report changes without writing")
 
-    dump = sub.add_parser("dump", help="emit the canonical catalog JSON")
-    dump.add_argument("--catalog-version", type=int, default=1)
-
     args = parser.parse_args()
-    return {"audit": cmd_audit, "patch": cmd_patch, "dump": cmd_dump}[args.command](args)
+    return {"audit": cmd_audit, "patch": cmd_patch}[args.command](args)
 
 
 if __name__ == "__main__":

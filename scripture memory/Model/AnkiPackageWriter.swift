@@ -58,7 +58,6 @@ enum AnkiPackageWriter {
 
         var noteID = nowSeconds * 1_000
         var cardID = nowSeconds * 1_000
-        var reviewID = nowSeconds * 1_000
         var usedReviewIDs = Set<Int64>()
         var position: Int64 = 0
 
@@ -84,7 +83,6 @@ enum AnkiPackageWriter {
                 if let reviewed = card.state?.lastReviewed {
                     var id = Int64(reviewed.timeIntervalSince1970 * 1_000)
                     while !usedReviewIDs.insert(id).inserted { id += 1 }
-                    reviewID = max(reviewID, id)
                     try database.run(
                         "insert into revlog values (?, ?, -1, 3, ?, 0, ?, 0, ?)",
                         [.integer(id), .integer(cardID), .integer(row.interval), .integer(row.factor),
