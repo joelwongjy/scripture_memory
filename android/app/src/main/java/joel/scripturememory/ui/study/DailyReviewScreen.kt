@@ -7,14 +7,19 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -127,44 +132,54 @@ fun ReviewCompleteView(packs: List<Pack>, grades: List<SRSGrade>, onContinue: ()
             Modifier.readableColumn(520.dp).fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.weight(1f))
-            PackFan(
-                packs,
-                Modifier
-                    .padding(bottom = 36.dp)
-                    .graphicsLayer {
-                        val scale = if (AppMotion.reduceMotion) 1f else 0.8f + 0.2f * appeared.value
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                width = 150.dp,
-            )
-            Text("Review complete", style = AppType.title1, color = colors.label)
-            Text(
-                tomorrow,
-                Modifier.padding(top = 6.dp).padding(horizontal = 32.dp),
-                style = AppType.body,
-                color = colors.secondaryLabel,
-                textAlign = TextAlign.Center,
-            )
-            StatRow(
-                listOf(
-                    (if (grades.size == 1) "card" else "cards") to "${grades.size}",
-                    "remembered" to "$percent%",
-                    "day streak" to "${StreakStore.shared.current}",
-                ),
-                Modifier
-                    .padding(top = 32.dp)
-                    .padding(horizontal = AppLayout.screenMargin)
-                    .graphicsLayer {
-                        alpha = appeared.value
-                        if (!AppMotion.reduceMotion) translationY = (1f - appeared.value) * 12f * density
-                    },
-            )
-            Spacer(Modifier.weight(1f))
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    PackFan(
+                        packs,
+                        Modifier
+                            .padding(bottom = 36.dp)
+                            .graphicsLayer {
+                                val scale = if (AppMotion.reduceMotion) 1f else 0.8f + 0.2f * appeared.value
+                                scaleX = scale
+                                scaleY = scale
+                            },
+                        width = 150.dp,
+                    )
+                    Text("Review complete", style = AppType.title1, color = colors.label)
+                    Text(
+                        tomorrow,
+                        Modifier.padding(top = 6.dp).padding(horizontal = 32.dp),
+                        style = AppType.body,
+                        color = colors.secondaryLabel,
+                        textAlign = TextAlign.Center,
+                    )
+                    StatRow(
+                        listOf(
+                            (if (grades.size == 1) "card" else "cards") to "${grades.size}",
+                            "remembered" to "$percent%",
+                            "day streak" to "${StreakStore.shared.current}",
+                        ),
+                        Modifier
+                            .padding(top = 32.dp)
+                            .padding(horizontal = AppLayout.screenMargin)
+                            .graphicsLayer {
+                                alpha = appeared.value
+                                if (!AppMotion.reduceMotion) translationY = (1f - appeared.value) * 12f * density
+                            },
+                    )
+                }
+            }
             PrimaryButton(
                 "Continue",
-                Modifier.padding(horizontal = AppLayout.screenMargin).padding(bottom = 24.dp),
+                Modifier.padding(horizontal = AppLayout.screenMargin).padding(vertical = 24.dp),
                 onClick = onContinue,
             )
         }

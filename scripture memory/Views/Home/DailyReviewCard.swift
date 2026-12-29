@@ -67,12 +67,12 @@ struct DailyReviewCard: View {
     private func due(_ counts: DueCounts) -> some View {
         let action = studyMode == .flashcards ? "Review with Flashcards" : "Start review"
         return VStack(spacing: 16) {
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 PackFan(packs: counts.packs)
                 VStack(alignment: .leading, spacing: 4) {
                     title("Daily review")
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) { tally(counts) }
+                        HStack(spacing: 8) { tally(counts) }
                         VStack(alignment: .leading, spacing: 2) { tally(counts) }
                     }
                 }
@@ -107,7 +107,7 @@ struct DailyReviewCard: View {
         HStack(spacing: 3) {
             Text("\(value)")
                 .fontWeight(.semibold)
-                .foregroundStyle(value > 0 ? color : AppColour.grey.opacity(0.75))
+                .foregroundStyle(value > 0 ? color : AppColour.grey)
                 .contentTransition(.numericText())
             Text(label)
                 .foregroundStyle(AppColour.grey)
