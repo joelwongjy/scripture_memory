@@ -77,6 +77,38 @@ enum VerseDraw {
     }
 }
 
+struct VerseSpan: Equatable {
+    let count: Int
+    private(set) var first = 0
+    private(set) var last: Int
+
+    init(count: Int) {
+        self.count = count
+        last = count - 1
+    }
+
+    var isWhole: Bool { first == 0 && last == count - 1 }
+    var size: Int { last - first + 1 }
+
+    mutating func start(at index: Int) {
+        first = index
+        if last < first { last = count - 1 }
+    }
+
+    mutating func end(at index: Int) {
+        last = index
+        if first > last { first = 0 }
+    }
+
+    func label(_ name: (Int) -> String) -> String {
+        if isWhole { return "All verses" }
+        if first == last { return "Only \(name(first))" }
+        if last == count - 1 { return "From \(name(first))" }
+        if first == 0 { return "Up to \(name(last))" }
+        return "\(name(first)) to \(name(last))"
+    }
+}
+
 struct ContestTest: Codable, Equatable {
     let upTo: String
     let lastKey: String

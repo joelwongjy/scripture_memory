@@ -10,6 +10,8 @@ struct VerseDrawView: View {
     @State private var choosing = true
     @State private var isAdding = false
     @State private var kept: [Pack] = []
+    @State private var memory = DrawMemory.load()
+    @State private var editing: Pack?
     @State private var deck: [Verse] = []
     @State private var centred: String?
     @State private var used: Set<String> = []
@@ -70,6 +72,9 @@ struct VerseDrawView: View {
             }
         }
         .analyticsScreen(.verseDraw)
+        .sheet(item: $editing) { pack in
+            VerseSpanSheet(pack: pack, span: Binding(get: { span(of: pack) }, set: { memory.remember($0, of: pack); memory.save(); deal() }))
+        }
     }
 
     private var title: String {
@@ -82,6 +87,11 @@ struct VerseDrawView: View {
     private func stack(in size: CGSize) -> some View {
         let m = PouchMetrics(width: min(size.width - 2 * AppLayout.screenMargin, AppLayout.studyColumnWidth))
         return ScrollView {
+            if kept.isEmpty, !lastTime.isEmpty {
+                resumeRow
+                    .frame(width: m.pouchWidth)
+                    .padding(.top, AppLayout.screenMargin)
+            }
             LazyVStack(spacing: 0) {
                 ForEach(stacked) { pack in
                     Button { open(pack) } label: { shut(pack, m: m) }
@@ -129,12 +139,13 @@ struct VerseDrawView: View {
             m = pouch
             cardWidth = card
             flowHeight = card / AppLayout.cardAspect
-            let free = max(0, size.height - flowHeight - 40 - pouch.halfHeight)
+            let free = max(0, size.height - flowHeight - 40 - pouch.halfHeight - Self.rangeHeight)
             flowTop = free * 0.4
-            dockY = size.height - free * 0.25 - pouch.halfHeight / 2
+            dockY = size.height - free * 0.25 - Self.rangeHeight - pouch.halfHeight / 2
         }
 
         let flowTop: CGFloat
+        static let rangeHeight: CGFloat = 44
 
         func dockX(_ i: Int, width: CGFloat) -> CGFloat {
             width / 2 + (CGFloat(i) - 0.5) * (m.pouchWidth + gap)
@@ -148,6 +159,10 @@ struct VerseDrawView: View {
         return ZStack {
             ForEach(Array(opened.enumerated()), id: \.element.id) { i, pack in
                 docked(pack, at: CGPoint(x: layout.dockX(i, width: size.width), y: layout.dockY), m: layout.m)
+                spanButton(pack, width: layout.m.pouchWidth)
+                    .position(x: layout.dockX(i, width: size.width),
+                              y: layout.dockY + (layout.m.halfHeight + Layout.rangeHeight) / 2)
+                    .opacity(pack == arriving?.pack ? Double(spread) : 1)
             }
             if opened.count < Self.maxPacks, packs.count > opened.count {
                 addPack(m: layout.m)
@@ -189,6 +204,25 @@ struct VerseDrawView: View {
         .scaleEffect(scale)
         .position(x: centre.x + ((from?.midX ?? centre.x) - centre.x) * t,
                   y: centre.y + ((from?.midY ?? centre.y) - centre.y) * t)
+    }
+
+    private func span(of pack: Pack) -> VerseSpan { memory.span(of: pack) }
+
+    private func spanButton(_ pack: Pack, width: CGFloat) -> some View {
+        let label = span(of: pack).label(pack.number)
+        return Button { editing = pack } label: {
+            HStack(spacing: 4) {
+                Text(label).lineLimit(1).minimumScaleFactor(0.7)
+                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Color.accentColor)
+            .frame(width: width, height: Layout.rangeHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(pack.name), \(label)")
+        .accessibilityHint("Chooses which verses to draw from")
     }
 
     private func addPack(m: PouchMetrics) -> some View {
@@ -239,7 +273,7 @@ struct VerseDrawView: View {
                 .accessibilityAdjustableAction { step($0 == .increment ? 1 : -1) }
             }
         }
-        .id(opened.map(\.id))
+        .id(deck.map(\.srsKey))
     }
 
     private func step(_ change: Int) {
@@ -260,10 +294,55 @@ struct VerseDrawView: View {
     // MARK: - Packs
 
     private func deal() {
-        let verses = opened.flatMap(\.verses)
+        let verses = opened.flatMap { pack in
+            let span = span(of: pack)
+            return Array(pack.verses[span.first...span.last])
+        }
         deck = VerseDraw.pick(verses.count, from: verses.map(\.identity)).map { verses[$0] }
         centred = deck.isEmpty ? nil : deck[deck.count / 2].srsKey
         used = []
+        memory.packs = opened.map(\.name)
+        memory.save()
+    }
+
+    private var lastTime: [Pack] {
+        memory.packs.compactMap { name in packs.first { $0.name == name && !$0.verses.isEmpty } }
+    }
+
+    private func resume() {
+        HapticEngine.soft()
+        opened = lastTime
+        deal()
+        withAnimation(AppMotion.content) { choosing = false }
+    }
+
+    private var resumeRow: some View {
+        Button(action: resume) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Same as Last Time")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    ForEach(lastTime) { pack in
+                        HStack(spacing: 8) {
+                            PackBadge(pack: pack)
+                            Text("\(pack.shortName) · \(span(of: pack).label(pack.number))")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                }
+                Spacer(minLength: 8)
+                RowChevron()
+            }
+            .padding(.horizontal, AppLayout.panelPadding)
+            .padding(.vertical, AppLayout.panelRowPadding)
+            .groupedPanel()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(CardButtonStyle())
+        .accessibilityElement(children: .combine)
     }
 
     private func open(_ pack: Pack) {
@@ -314,7 +393,84 @@ struct VerseDrawView: View {
     }
 }
 
+private struct VerseSpanSheet: View {
+    let pack: Pack
+    @Binding var span: VerseSpan
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var end = End.from
+
+    private enum End { case from, to }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { scroller in
+                VStack(spacing: 0) {
+                    Picker("Set", selection: Binding(get: { end }, set: { new in
+                        end = new
+                        withAnimation(AppMotion.content) {
+                            scroller.scrollTo(new == .from ? span.first : span.last, anchor: .center)
+                        }
+                    })) {
+                        Text("From \(pack.number(span.first))").tag(End.from)
+                        Text("To \(pack.number(span.last))").tag(End.to)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, AppLayout.screenMargin)
+                    .padding(.vertical, 8)
+                List {
+                    Section {
+                        ForEach(Array(pack.verses.enumerated()), id: \.offset) { i, verse in row(i, verse) }
+                    } header: {
+                        Text("\(span.size) of \(Wording.verses(span.count))")
+                    }
+                }
+                .listStyle(.insetGrouped)
+                .onAppear { scroller.scrollTo(span.first, anchor: .center) }
+                }
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(pack.shortName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("All") {
+                        span = VerseSpan(count: span.count)
+                        end = .from
+                    }
+                    .disabled(span.isWhole)
+                    .accessibilityLabel("Use All Verses")
+                }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+        }
+    }
+
+    private func row(_ index: Int, _ verse: Verse) -> some View {
+        let isIncluded = (span.first...span.last).contains(index)
+        return Button {
+            HapticEngine.light()
+            if end == .from {
+                span.start(at: index)
+                end = .to
+            } else {
+                span.end(at: index)
+            }
+        } label: {
+            VerseRowLabel(verse: verse) { SelectionCircle(isSelected: isIncluded) }
+        }
+        .buttonStyle(.plain)
+        .id(index)
+        .accessibilityValue(isIncluded ? "Included" : "Not included")
+        .accessibilityHint(end == .from ? "Sets the first verse" : "Sets the last verse")
+    }
+}
+
 private extension Pack {
+    func number(_ index: Int) -> String {
+        VerseNumbering.code(for: verses[index])?.split(separator: " ").last.map(String.init) ?? "\(index + 1)"
+    }
+
     @MainActor var titleDepth: CGFloat {
         if name == "TMS 60" { return 0.62 }
         return name.hasPrefix("TMS 180") || name == FavoritesStore.packName ? 0.46 : 0.27

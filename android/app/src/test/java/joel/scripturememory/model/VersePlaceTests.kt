@@ -55,4 +55,19 @@ class VersePlaceTests {
         }
         assertEquals(emptyList<Int>(), VerseDraw.pick(2, emptyList()))
     }
+
+    @Test
+    fun testSpanStaysInOrder() {
+        fun label(span: VerseSpan) = span.label { "${it + 1}" }
+        val whole = VerseSpan(26)
+        assertEquals("All verses", label(whole))
+        val from = whole.startingAt(11)
+        assertEquals("From 12", label(from))
+        assertEquals(15, from.size)
+        assertEquals("12 to 20", label(from.endingAt(19)))
+        val upTo = from.endingAt(9)
+        assertEquals("Up to 10", label(upTo))
+        assertEquals("Only 10", label(upTo.startingAt(9)))
+        assertEquals("From 21", label(upTo.startingAt(20)))
+    }
 }

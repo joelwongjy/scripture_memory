@@ -31,6 +31,7 @@ fun ReadableList(
     showsLargeTitle: Boolean = false,
     onBack: (() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
+    titleContent: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     maxContentWidth: Dp = AppLayout.readableWidth,
     verticalSpacing: Dp = AppLayout.spacing,
@@ -67,6 +68,7 @@ fun ReadableList(
             titleAlpha = titleAlpha,
             onBack = onBack,
             leading = leading,
+            titleContent = titleContent,
             actions = actions,
         )
     }

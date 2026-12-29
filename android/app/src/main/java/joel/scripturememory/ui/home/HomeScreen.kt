@@ -142,6 +142,16 @@ fun HomeScreen() {
             actions = { StreakBadge { navigator.push("streak") { StreakScreen() } } },
             maxContentWidth = if (isSideBySide) Dp.Infinity else AppLayout.readableWidth,
         ) {
+            if (AppDefaults.standard.getBool(StudyMode.flashcardsNoticeKey) != true && StudyMode.saved() != StudyMode.flashcards) {
+                FlashcardsNotice()
+            } else if (AppDefaults.standard.getBool(AppIconManager.noticeKey) != true &&
+                !AppIconManager.matchCurrentPack &&
+                AppIconManager.activeIcon == AppIconOption.Default
+            ) {
+                AppIconNotice {
+                    navigator.push("appIcon") { AppIconPickerScreen() }
+                }
+            }
             if (isSideBySide) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -159,17 +169,6 @@ fun HomeScreen() {
                     onContest = { covers.present("contest") { dismiss -> ContestScreen(dismiss) } },
                     onDraw = { covers.present("verseDraw") { dismiss -> VerseDrawScreen(packs, dismiss) } },
                 )
-            }
-            if (AppDefaults.standard.getBool(StudyMode.flashcardsNoticeKey) != true && StudyMode.saved() != StudyMode.flashcards) {
-                FlashcardsNotice()
-            }
-            if (AppDefaults.standard.getBool(AppIconManager.noticeKey) != true &&
-                !AppIconManager.matchCurrentPack &&
-                AppIconManager.activeIcon == AppIconOption.Default
-            ) {
-                AppIconNotice {
-                    navigator.push("appIcon") { AppIconPickerScreen() }
-                }
             }
         }
     }

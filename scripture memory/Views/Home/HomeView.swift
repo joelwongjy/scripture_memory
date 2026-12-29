@@ -97,6 +97,11 @@ struct HomeView: View {
 
     private var dashboard: some View {
         VStack(spacing: AppLayout.spacing) {
+            if !flashcardsNoticeSeen, studyMode != .flashcards {
+                flashcardsNotice
+            } else if showAppIconNotice {
+                appIconNotice
+            }
             if isSideBySide {
                 HStack(alignment: .top, spacing: AppLayout.spacing) {
                     learningCards
@@ -112,12 +117,6 @@ struct HomeView: View {
             if !packs.isEmpty {
                 GroupCard(onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
                     .padding(.top, 8)
-            }
-            if !flashcardsNoticeSeen, studyMode != .flashcards {
-                flashcardsNotice
-            }
-            if showAppIconNotice {
-                appIconNotice
             }
         }
         .padding(.horizontal, AppLayout.screenMargin)

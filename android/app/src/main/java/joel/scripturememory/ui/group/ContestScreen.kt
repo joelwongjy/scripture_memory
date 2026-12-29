@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,8 +28,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -42,13 +48,11 @@ import joel.scripturememory.model.ContestTest
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
-import joel.scripturememory.model.VerseNumbering
 import joel.scripturememory.model.Wording
 import joel.scripturememory.model.identity
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
-import joel.scripturememory.ui.components.BorderedButton
 import joel.scripturememory.ui.components.BottomActionBar
 import joel.scripturememory.ui.components.ChromeIconButton
 import joel.scripturememory.ui.components.ChromeTextButton
@@ -62,6 +66,7 @@ import joel.scripturememory.ui.components.PackVerseMarker
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
+import joel.scripturememory.ui.components.SegmentedControl
 import joel.scripturememory.ui.components.SelectionCircle
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
@@ -70,6 +75,7 @@ import joel.scripturememory.ui.components.VersePickList
 import joel.scripturememory.ui.components.groupedRow
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.readableColumn
+import joel.scripturememory.ui.packs.PackBadge
 import joel.scripturememory.ui.pouch.PaperAppearance
 import joel.scripturememory.ui.pouch.PouchVerseCard
 import joel.scripturememory.ui.pouch.listCardShadow
@@ -119,11 +125,12 @@ private fun ContestPage(
     onClose: () -> Unit,
     onNewTest: (() -> Unit)?,
     showsLargeTitle: Boolean = false,
-    bar: @Composable () -> Unit,
+    bar: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(AppTheme.colors.background)) {
-        CompositionLocalProvider(LocalBottomBarPadding provides 0.dp) {
+        val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        CompositionLocalProvider(LocalBottomBarPadding provides if (bar == null) navigationBar else 0.dp) {
             ReadableList(
                 title = title,
                 modifier = Modifier.weight(1f),
@@ -131,14 +138,30 @@ private fun ContestPage(
                 showsLargeTitle = showsLargeTitle,
                 verticalSpacing = 0.dp,
                 leading = { ChromeIconButton(R.drawable.ic_x, "Close", iconSize = 16.dp, onClick = onClose) },
-                actions = onNewTest?.let { { ChromeTextButton("New Test", onClick = it) } },
+                titleContent = if (onNewTest == null) null else ({ PagePicker() }),
+                actions = onNewTest?.let {
+                    { ChromeTextButton("New", Modifier.semantics { contentDescription = "New Test" }, onClick = it) }
+                },
                 content = content,
             )
         }
-        BottomActionBar(Modifier.background(AppTheme.colors.chrome).imePadding().navigationBarsPadding()) {
-            Box(Modifier.readableColumn()) { bar() }
+        if (bar != null) {
+            BottomActionBar(Modifier.background(AppTheme.colors.chrome).imePadding().navigationBarsPadding()) {
+                Box(Modifier.readableColumn()) { bar() }
+            }
         }
     }
+}
+
+@Composable
+private fun PagePicker() {
+    val store = ContestStore.shared
+    SegmentedControl(
+        options = listOf("Paper", "Answers"),
+        selected = if (store.test?.showsAnswers == true) 1 else 0,
+        onSelect = { store.test = store.test?.copy(showsAnswers = it == 1) },
+        modifier = Modifier.width(168.dp),
+    )
 }
 
 @Composable
@@ -255,7 +278,6 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
-        bar = { PrimaryButton("Show Answers") { ContestStore.shared.test = test.copy(showsAnswers = true) } },
     ) {
         item(key = "header") { SectionHeader("Up to ${test.upTo}") }
         items(verses.size) { i ->
@@ -292,19 +314,15 @@ private fun Answers(test: ContestTest, packs: List<Pack>, onClose: () -> Unit, o
     KeepScreenOn()
     val verses = rememberVerses(test, packs)
     val sources = remember(test, packs) {
-        ContestStore.verses(test.lastKey, packs).map { it.identity to (VerseNumbering.code(it) ?: it.packName) }
-            .groupBy({ it.first }, { it.second })
+        val byName = packs.associateBy { it.name }
+        ContestStore.verses(test.lastKey, packs).groupBy({ it.identity }, { it.packName })
+            .mapValues { (_, names) -> names.distinct().mapNotNull(byName::get) }
     }
     ContestPage(
         title = "Answers",
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
-        bar = {
-            BorderedButton("Show Test Paper", Modifier.fillMaxWidth()) {
-                ContestStore.shared.test = test.copy(showsAnswers = false)
-            }
-        },
     ) {
         items(verses.size) { i ->
             val verse = verses[i]
@@ -312,22 +330,23 @@ private fun Answers(test: ContestTest, packs: List<Pack>, onClose: () -> Unit, o
                 Modifier.readableColumn(AppLayout.studyColumnWidth).padding(top = if (i == 0) 8.dp else 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(
-                    Modifier.semantics(mergeDescendants = true) { heading() },
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                val printedIn = verse?.let { sources[it.identity] }.orEmpty()
+                val title = "${i + 1}. ${heading(verse)}"
+                Row(
+                    Modifier.fillMaxWidth().clearAndSetSemantics {
+                        heading()
+                        contentDescription = (listOf(title) + printedIn.map { it.name }).joinToString(", ")
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        "${i + 1}. ${heading(verse)}",
+                        title,
+                        Modifier.weight(1f),
                         style = AppType.title3.copy(fontWeight = FontWeight.Bold),
                         color = AppTheme.colors.label,
                     )
-                    if (verse != null) {
-                        Text(
-                            sources[verse.identity].orEmpty().joinToString(" · "),
-                            style = AppType.subheadline,
-                            color = AppTheme.colors.secondaryLabel,
-                        )
-                    }
+                    printedIn.forEach { PackBadge(it) }
                 }
                 if (verse != null) {
                     BoxWithConstraints(Modifier.fillMaxWidth()) {

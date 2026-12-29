@@ -73,6 +73,24 @@ object VerseDraw {
     }
 }
 
+data class VerseSpan(val count: Int, val first: Int = 0, val last: Int = count - 1) {
+
+    val isWhole: Boolean get() = first == 0 && last == count - 1
+    val size: Int get() = last - first + 1
+
+    fun startingAt(index: Int) = copy(first = index, last = if (last < index) count - 1 else last)
+
+    fun endingAt(index: Int) = copy(first = if (first > index) 0 else first, last = index)
+
+    fun label(name: (Int) -> String): String = when {
+        isWhole -> "All verses"
+        first == last -> "Only ${name(first)}"
+        last == count - 1 -> "From ${name(first)}"
+        first == 0 -> "Up to ${name(last)}"
+        else -> "${name(first)} to ${name(last)}"
+    }
+}
+
 @Serializable
 data class ContestTest(
     val upTo: String,

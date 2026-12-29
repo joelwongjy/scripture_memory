@@ -67,4 +67,21 @@ final class VersePlaceTests: XCTestCase {
         }
         XCTAssertEqual(VerseDraw.pick(2, from: []), [])
     }
+
+    func testSpanStaysInOrder() {
+        func label(_ span: VerseSpan) -> String { span.label { "\($0 + 1)" } }
+        var span = VerseSpan(count: 26)
+        XCTAssertEqual(label(span), "All verses")
+        span.start(at: 11)
+        XCTAssertEqual(label(span), "From 12")
+        XCTAssertEqual(span.size, 15)
+        span.end(at: 19)
+        XCTAssertEqual(label(span), "12 to 20")
+        span.end(at: 9)
+        XCTAssertEqual(label(span), "Up to 10")
+        span.start(at: 9)
+        XCTAssertEqual(label(span), "Only 10")
+        span.start(at: 20)
+        XCTAssertEqual(label(span), "From 21")
+    }
 }

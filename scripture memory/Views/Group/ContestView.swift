@@ -27,8 +27,10 @@ struct ContestView: View {
                     Button("Close") { dismiss() }
                 }
                 if store.test != nil {
+                    ToolbarItem(placement: .principal) { pagePicker }
                     ToolbarItem(placement: .primaryAction) {
-                        Button("New Test") { confirmsNewTest = true }
+                        Button("New") { confirmsNewTest = true }
+                            .accessibilityLabel("New Test")
                     }
                 }
             }
@@ -40,6 +42,16 @@ struct ContestView: View {
         }
         .analyticsScreen(.contest)
         .onAppear(perform: restore)
+    }
+
+    private var pagePicker: some View {
+        Picker("Page", selection: Binding(get: { store.test?.showsAnswers ?? false },
+                                          set: { store.test?.showsAnswers = $0 })) {
+            Text("Paper").tag(false)
+            Text("Answers").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
     }
 
     private func restore() {
@@ -161,13 +173,6 @@ struct ContestView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Test Paper")
         .keepsScreenAwake()
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            BottomActionBar {
-                PrimaryActionButton(title: "Show Answers") {
-                    withAnimation(AppMotion.content) { store.test?.showsAnswers = true }
-                }
-            }
-        }
     }
 
     // MARK: - Answers
@@ -187,32 +192,19 @@ struct ContestView: View {
         }
         .navigationTitle("Answers")
         .keepsScreenAwake()
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            BottomActionBar {
-                Button {
-                    withAnimation(AppMotion.content) { store.test?.showsAnswers = false }
-                } label: {
-                    Text("Show Test Paper").font(.headline).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-            }
-        }
     }
 
     private func answer(_ verse: Verse?, number: Int, width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+            let sources = verse.map(sources) ?? []
+            HStack(spacing: 6) {
                 Text("\(number). \(reference(verse))")
                     .font(.title3.weight(.bold))
-                if let verse {
-                    Text(sources(of: verse))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                Spacer(minLength: 8)
+                ForEach(sources) { PackBadge(pack: $0) }
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(number). \(reference(verse)), \(sources.map(\.name).joined(separator: ", "))")
             .accessibilityAddTraits(.isHeader)
             if let verse {
                 PouchVerseCard(verse: verse, isLearnt: false, width: width) { EmptyView() }
@@ -222,11 +214,10 @@ struct ContestView: View {
         }
     }
 
-    private func sources(of verse: Verse) -> String {
-        ContestStore.verses(upTo: store.test?.lastKey, in: packs)
-            .filter { $0.identity == verse.identity }
-            .map { VerseNumbering.code(for: $0) ?? $0.packName }
-            .joined(separator: " · ")
+    private func sources(of verse: Verse) -> [Pack] {
+        let names = Set(ContestStore.verses(upTo: store.test?.lastKey, in: packs)
+            .filter { $0.identity == verse.identity }.map(\.packName))
+        return packs.filter { names.contains($0.name) }
     }
 }
 
