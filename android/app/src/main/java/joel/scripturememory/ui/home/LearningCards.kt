@@ -1,10 +1,5 @@
 package joel.scripturememory.ui.home
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,13 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -37,9 +27,7 @@ import joel.scripturememory.model.Pack
 import joel.scripturememory.model.PackListLayout
 import joel.scripturememory.model.Verse
 import joel.scripturememory.system.HapticEngine
-import joel.scripturememory.ui.components.AppMenu
 import joel.scripturememory.ui.components.Icon
-import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.PaperShape
 import joel.scripturememory.ui.components.RowChevron
 import joel.scripturememory.ui.components.Text
@@ -48,7 +36,6 @@ import joel.scripturememory.ui.components.groupedPanel
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.softShadow
 import joel.scripturememory.ui.theme.AppLayout
-import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.sizeInDp
@@ -60,7 +47,6 @@ data class LearningSpot(
     val isPinned: Boolean,
 )
 
-@OptIn(ExperimentalFoundationApi::class)
 private val headingInset = 20.dp
 private val headingGap = 6.dp
 private val pinIconSize = 18.dp
@@ -72,15 +58,10 @@ fun ContinueLearningCard(
     modifier: Modifier = Modifier,
     onOpen: () -> Unit,
     onChangePin: () -> Unit,
-    onUnpin: () -> Unit,
 ) {
     val colors = AppTheme.colors
     val verse = spot.verse
     val learning = LearningStore.shared
-    var showsMenu by remember { mutableStateOf(false) }
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, AppMotion.control(), label = "cardPress")
     val label = "Read ${verse.book} ${verse.reference}"
 
     Column(
@@ -153,40 +134,11 @@ fun ContinueLearningCard(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(AppLayout.cardAspect)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .softShadow(PaperShape, 8.dp)
                 .semantics { contentDescription = label }
-                .combinedClickable(
-                    interactionSource = source,
-                    indication = null,
-                    onLongClickLabel = if (spot.isPinned) "Change verse" else "Pin a verse",
-                    onLongClick = {
-                        HapticEngine.medium()
-                        showsMenu = true
-                    },
-                    onClick = onOpen,
-                ),
+                .pressable(onClick = onOpen)
+                .softShadow(PaperShape, 8.dp),
         ) {
             HomeVerseCard(verse, learning.isLearnt(verse), maxWidth)
-            if (showsMenu) {
-                AppMenu(
-                    actions = if (spot.isPinned) {
-                        listOf(
-                            MenuAction("Change verse", R.drawable.ic_push_pin, onClick = onChangePin),
-                            MenuAction("Unpin verse", R.drawable.ic_push_pin_slash) {
-                                onUnpin()
-                                HapticEngine.light()
-                            },
-                        )
-                    } else {
-                        listOf(MenuAction("Pin a verse", R.drawable.ic_push_pin, onClick = onChangePin))
-                    },
-                    onDismiss = { showsMenu = false },
-                )
-            }
         }
     }
 }

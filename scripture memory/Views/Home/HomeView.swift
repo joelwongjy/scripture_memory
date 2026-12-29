@@ -260,8 +260,7 @@ struct HomeView: View {
             ContinueLearningCard(
                 spot: spot,
                 onOpen: { openLearning(forceCurrent: false) },
-                onChangePin: { showPinPicker = true },
-                onUnpin: { learning.unpin() }
+                onChangePin: { showPinPicker = true }
             )
             if spot.isPinned, !learning.isCurrent(spot.verse), let cursor = current {
                 GoToCurrentVerseCard(verse: cursor.verse) {

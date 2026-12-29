@@ -15,7 +15,6 @@ struct ContinueLearningCard: View {
     let spot: LearningSpot
     let onOpen: () -> Void
     let onChangePin: () -> Void
-    let onUnpin: () -> Void
 
     @ObservedObject private var learning = LearningStore.shared
     @Environment(\.dynamicTypeSize) private var dynamicType
@@ -47,8 +46,6 @@ struct ContinueLearningCard: View {
                 .listCardShadow()
             }
             .buttonStyle(CardButtonStyle())
-            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 2, style: .continuous))
-            .contextMenu { pinActions }
             .accessibilityLabel("Read \(v.book) \(v.reference)")
         }
         .frame(maxWidth: PackListLayout.focalCardWidth(bodyTextSize: dynamicType.pointSize(of: .body)))
@@ -75,25 +72,6 @@ struct ContinueLearningCard: View {
                     .fixedSize(horizontal: true, vertical: false)
             }
             pinButton
-        }
-    }
-
-    @ViewBuilder
-    private var pinActions: some View {
-        if spot.isPinned {
-            Button(action: onChangePin) {
-                Label("Change verse", systemImage: "pin")
-            }
-            Button {
-                onUnpin()
-                HapticEngine.light()
-            } label: {
-                Label("Unpin verse", systemImage: "pin.slash")
-            }
-        } else {
-            Button(action: onChangePin) {
-                Label("Pin a verse", systemImage: "pin")
-            }
         }
     }
 

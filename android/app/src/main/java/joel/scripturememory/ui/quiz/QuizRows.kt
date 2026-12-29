@@ -160,12 +160,11 @@ internal fun VerseSelectRow(
     tint: Color,
     isSelected: Boolean,
     showsDivider: Boolean,
-    frames: DragSelectFrames,
     onToggle: () -> Unit,
     onSelectUpTo: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    Column(Modifier.dragSelectRow(verse.id, frames)) {
+    Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             VerseRowLabel(
                 verse = verse,

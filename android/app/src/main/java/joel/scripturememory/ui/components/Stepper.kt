@@ -96,10 +96,11 @@ private fun StepperButton(icon: Int, label: String, enabled: Boolean, onStep: ()
                     awaitEachGesture {
                         awaitFirstDown()
                         pressed = true
-                        HapticEngine.light()
-                        step()
+                        var held = false
                         val repeating = launch {
                             delay(420)
+                            held = true
+                            HapticEngine.light()
                             var ticks = 0
                             while (true) {
                                 step()
@@ -113,9 +114,16 @@ private fun StepperButton(icon: Int, label: String, enabled: Boolean, onStep: ()
                                 )
                             }
                         }
-                        waitForUpOrCancellation()
-                        repeating.cancel()
-                        pressed = false
+                        val released = try {
+                            waitForUpOrCancellation() != null
+                        } finally {
+                            repeating.cancel()
+                            pressed = false
+                        }
+                        if (released && !held) {
+                            HapticEngine.light()
+                            step()
+                        }
                     }
                 }
             },
