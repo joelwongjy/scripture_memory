@@ -13,6 +13,9 @@ struct AcknowledgmentsView: View {
             Section("Topical Memory System") {
                 Text("Verse selections are based on The Navigators' Topical Memory System®. This app is independent and is not affiliated with, endorsed by, or sponsored by The Navigators.")
             }
+            Section("Typeface") {
+                Text("Figtree. Copyright © 2022 The Figtree Project Authors. Licensed under the SIL Open Font License, Version 1.1.")
+            }
         }
         .navigationTitle("Acknowledgments")
         .navigationBarTitleDisplayMode(.inline)

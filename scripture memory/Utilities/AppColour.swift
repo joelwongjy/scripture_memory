@@ -19,7 +19,7 @@ enum AppColour {
     static let grey = make(0x6A6A6A, 0xA6A6A6)
 
     static let accent = Color.accentColor
-    static let onAccent = make(0xFFFFFF, 0x14251B)
+    static let onAccent = make(0xFFFFFF, 0x222222)
 }
 
 extension View {
