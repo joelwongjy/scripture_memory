@@ -106,7 +106,10 @@ fun QuizCountPicker(
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicTextField(
                 value = entry.draft,
-                onValueChange = { new -> entry.draft = new.filter(Char::isDigit).take(4) },
+                onValueChange = { new ->
+                    entry.draft = new.filter(Char::isDigit).take(4)
+                    entry.draft.toIntOrNull()?.let { onCountChange(it.coerceIn(1, upperBound)) }
+                },
                 modifier = Modifier
                     .width(96.dp)
                     .clip(CapsuleShape)
