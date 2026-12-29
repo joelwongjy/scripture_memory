@@ -52,7 +52,7 @@ struct SettingsView: View {
         })
     }
 
-    // Built in three steps because Xcode 26 can't type-check the whole chain at once.
+    // Built in steps so the compiler can type-check it in reasonable time.
     var body: some View {
         loggedList
             // Hosted on the List (not the Learning Section) so the first presentation
@@ -80,13 +80,13 @@ struct SettingsView: View {
 
     private var loggedList: some View {
         list
-            .onChange(of: hardMode)           { _, v in logSetting("hardMode", String(v)) }
-            .onChange(of: newCapAmount)       { _, v in logSettingOnceSettled("newCards", String(v)) }
-            .onChange(of: newCapUnit)         { _, v in logSetting("newCardsPer", v.rawValue) }
-            .onChange(of: dailyReviewCap)     { _, v in logSettingOnceSettled("reviewsPerDay", String(v)) }
-            .onChange(of: reviewsKnownVerses) { _, v in logSetting("reviewEarlierVerses", String(v)) }
-            .onChange(of: cardAppearance)     { _, v in logSetting("cardAppearance", v.rawValue) }
-            .onChange(of: reminderEnabled)    { _, v in logSetting("dailyReminder", String(v)) }
+            .onNewValue(of: hardMode)           { logSetting("hardMode", "\($0)") }
+            .onNewValue(of: newCapAmount)       { logSettingOnceSettled("newCards", "\($0)") }
+            .onNewValue(of: newCapUnit)         { logSetting("newCardsPer", $0.rawValue) }
+            .onNewValue(of: dailyReviewCap)     { logSettingOnceSettled("reviewsPerDay", "\($0)") }
+            .onNewValue(of: reviewsKnownVerses) { logSetting("reviewEarlierVerses", "\($0)") }
+            .onNewValue(of: cardAppearance)     { logSetting("cardAppearance", $0.rawValue) }
+            .onNewValue(of: reminderEnabled)    { logSetting("dailyReminder", "\($0)") }
     }
 
     private var list: some View {
@@ -394,4 +394,12 @@ private struct ActivityView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+private extension View {
+    /// `onChange` with only one form. It has several, and a long chain of them makes
+    /// the compiler try every combination until it gives up.
+    func onNewValue<V: Equatable>(of value: V, perform action: @escaping (V) -> Void) -> some View {
+        onChange(of: value) { _, new in action(new) }
+    }
 }
