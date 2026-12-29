@@ -44,13 +44,27 @@ enum WidgetBridge {
         var dueToday: Int
         var learned:  Int
         var week:     [WeekDay]
+        var upcoming: [Day]
     }
+
+    /// What the numbers become at a coming midnight if the app isn't opened before
+    /// then. The widget can't work them out itself, so the app sends them ahead.
+    struct Day: Codable, Equatable {
+        var start:    Date
+        var streak:   Int
+        var dueToday: Int
+        var week:     [WeekDay]
+    }
+
+    /// How many days ahead to send.
+    static let daysAhead = 7
 
     private static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
 
     /// Persist the verse to feature (pinned or current) + stats. Reloads widget
     /// timelines only when the snapshot changes.
-    static func update(verse: Verse?, isPinned: Bool, streak: Int, dueToday: Int, learned: Int, week: [WeekDay]) {
+    static func update(verse: Verse?, isPinned: Bool, streak: Int, dueToday: Int, learned: Int, week: [WeekDay],
+                       upcoming: [Day]) {
         guard let defaults else { return }
         let snap = Snapshot(
             verse: verse.map {
@@ -61,7 +75,8 @@ enum WidgetBridge {
             streak: streak,
             dueToday: dueToday,
             learned: learned,
-            week: week
+            week: week,
+            upcoming: upcoming
         )
         let newData = try? JSONEncoder().encode(snap)
         guard newData != defaults.data(forKey: snapshotKey) else { return }   // no change → no reload

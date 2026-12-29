@@ -158,8 +158,14 @@ struct ContentView: View {
     private func syncWidget() {
         let visible   = packPrefs.visible(from: bibleVersion.packs)
         let displayed = learning.displayed(in: Catalogue.verses(in: visible))
-        let week      = StreakStore.shared.thisWeek().map {
-            WidgetBridge.WeekDay(letter: $0.initial, done: $0.done, today: $0.isToday)
+        let today     = Calendar.current.startOfDay(for: Date())
+        let upcoming  = (1...WidgetBridge.daysAhead).compactMap { offset in
+            Calendar.current.date(byAdding: .day, value: offset, to: today).map { day in
+                WidgetBridge.Day(start: day,
+                                 streak: StreakStore.shared.current(on: day),
+                                 dueToday: dailyQueueSize(packs: visible, now: day),
+                                 week: widgetWeek(on: day))
+            }
         }
         WidgetBridge.setEdition(bibleVersion.rawValue)
         WidgetBridge.update(verse: displayed?.verse,
@@ -167,14 +173,21 @@ struct ContentView: View {
                             streak: StreakStore.shared.current,
                             dueToday: dailyQueueSize(packs: visible),
                             learned: learning.learntKeys.count,
-                            week: week)
+                            week: widgetWeek(on: today),
+                            upcoming: upcoming)
     }
 
-    /// Cards due today across active packs — the same number Home shows.
-    private func dailyQueueSize(packs: [Pack]) -> Int {
+    private func widgetWeek(on day: Date) -> [WidgetBridge.WeekDay] {
+        StreakStore.shared.thisWeek(on: day).map {
+            WidgetBridge.WeekDay(letter: $0.initial, done: $0.done, today: $0.isToday)
+        }
+    }
+
+    /// Cards due at `now` across active packs — the same number Home shows.
+    private func dailyQueueSize(packs: [Pack], now: Date = Date()) -> Int {
         return SRSQueueBuilder.dueSummary(activePacks: SRSStore.shared.activePacks(packs), store: SRSStore.shared,
                                           newCap: newCap, dailyReviewCap: dailyReviewCap,
-                                          now: Date()).total
+                                          now: now).total
     }
 
     private func handleDeepLink(_ url: URL) {
