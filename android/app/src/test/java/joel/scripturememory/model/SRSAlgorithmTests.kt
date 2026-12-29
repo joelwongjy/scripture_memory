@@ -132,6 +132,17 @@ class SRSAlgorithmTests {
     }
 
     @Test
+    fun testRelearningKeepsTheLoweredEase() {
+        var s = updateSRS(reviewState(10.0, 2.5), SRSGrade.again, now)
+        s = updateSRS(s, SRSGrade.good, now)
+        s = updateSRS(s, SRSGrade.good, now)
+        assertEquals(SRSPhase.review, s.phase)
+        assertEquals(2.3, s.ease, 1e-9)
+        s = updateSRS(s, SRSGrade.good, now)
+        assertEquals(2.3, s.interval, 1e-9)
+    }
+
+    @Test
     fun testEaseNeverDropsBelowFloor() {
         val hard = updateSRS(reviewState(5.0, 1.3), SRSGrade.hard, now)
         assertEquals(1.3, hard.ease, 1e-9)

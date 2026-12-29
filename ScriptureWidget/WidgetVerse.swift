@@ -125,6 +125,29 @@ enum SharedStore {
         var dueToday: Int
         var learned:  Int
         var week:     [WeekDay]
+        /// Missing from a snapshot written before the app sent days ahead.
+        var upcoming: [Day]?
+
+        /// The snapshot as it stands on `date`: the last midnight reached, or as sent.
+        func on(_ date: Date) -> Snapshot {
+            guard let day = upcoming?.last(where: { $0.start <= date }) else { return self }
+            var s = self
+            s.streak   = day.streak
+            s.dueToday = day.dueToday
+            s.week     = day.week
+            return s
+        }
+    }
+    struct Day: Codable {
+        var start:    Date
+        var streak:   Int
+        var dueToday: Int
+        var week:     [WeekDay]
+    }
+
+    /// Now, then each midnight the app sent numbers for: when the widget must redraw.
+    static func entryDates(now: Date = Date()) -> [Date] {
+        [now] + (snapshot()?.upcoming ?? []).map(\.start).filter { $0 > now }
     }
 
     static func snapshot() -> Snapshot? {

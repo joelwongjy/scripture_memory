@@ -115,6 +115,14 @@ class StoreTests {
     }
 
     @Test
+    fun setProgressKeepsLearntMarksOutsideTheList() {
+        val learning = LearningStore.shared
+        learning.markLearnt(verse(9))
+        learning.setProgress(verse(2), listOf(verse(1), verse(2)))
+        assertEquals(setOf("uid-1", "uid-9"), learning.learntKeys)
+    }
+
+    @Test
     fun setProgressIgnoresAVerseOutsideTheList() {
         val learning = LearningStore.shared
         learning.markLearnt(verse(1))

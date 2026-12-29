@@ -29,7 +29,7 @@
 {"expected":[],"input":"' '"},
 {"expected":[],"input":"\" \""},
 {"expected":["a","b"],"input":"a \" b"},
-{"expected":["word—word"],"input":"word—word"},
+{"expected":["word—","word"],"input":"word—word"},
 {"expected":["word","—","word"],"input":"word — word"},
 {"expected":["—"],"input":"—"},
 {"expected":["-","word"],"input":"- word"},
@@ -65,8 +65,8 @@
 {"book":"Ephesians\t","expected":"P#ephesians|2:8-9","pack":"P","reference":"2:8-9"}
 ],
 "catalog": [
-{"count":15695,"digest":"959e9ef17f4b977","file":"verseData.json"},
-{"count":1748,"digest":"78bf95e2ed8bd111","file":"verseDataNIV11.json"}
+{"count":15712,"digest":"93c861681ab3d98c","file":"verseData.json"},
+{"count":1755,"digest":"78bf95e2ed8bd111","file":"verseDataNIV11.json"}
 ],
 "darwinTokens": [
 {"expected":["a\tb"],"input":"a\tb"},

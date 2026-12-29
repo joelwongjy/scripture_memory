@@ -126,7 +126,8 @@ struct SRSConfig {
     var graduatingInterval:   Double = 1.0
     /// First review interval if the user picks Easy from learning (days).
     var easyInterval:         Double = 4.0
-    /// Starting ease for newly-graduated cards.
+    /// Starting ease for new cards. Graduating keeps whatever ease a card has, so
+    /// a lapse still counts after relearning.
     var startingEase:         Double = 2.5
     /// Lower bound on ease.
     var easeFloor:            Double = 1.3

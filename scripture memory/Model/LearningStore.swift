@@ -177,10 +177,11 @@ final class LearningStore: ObservableObject {
 
     /// Set the starting point: everything before `verse` (in `ordered`) becomes
     /// learnt, and `verse` onward is un-learnt — so the cursor lands on `verse`.
+    /// Verses outside `ordered`, such as those in hidden packs, keep their marks.
     /// Used by the onboarding / Settings "starting point" picker.
     func setProgress(startingAt verse: Verse, in ordered: [Verse]) {
         guard let i = ordered.firstIndex(where: { $0.srsKey == verse.srsKey }) else { return }
-        learntKeys = Set(ordered[..<i].map(\.srsKey))
+        learntKeys = learntKeys.subtracting(ordered.map(\.srsKey)).union(ordered[..<i].map(\.srsKey))
         persist()
     }
 

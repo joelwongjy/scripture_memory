@@ -55,9 +55,12 @@ final class StreakStore: ObservableObject {
 
     /// Consecutive days ending today (or yesterday, if today isn't done yet — the
     /// streak is still "alive" until the day fully passes).
-    var current: Int {
+    var current: Int { current(on: Date()) }
+
+    /// The streak as it will stand on `date` if nothing more is practised before then.
+    func current(on date: Date) -> Int {
         let cal = Calendar.current
-        var day = cal.startOfDay(for: Date())
+        var day = cal.startOfDay(for: date)
         if !days.contains(Self.dayKey(day)) {
             guard let yesterday = cal.date(byAdding: .day, value: -1, to: day) else { return 0 }
             day = yesterday
@@ -103,11 +106,11 @@ final class StreakStore: ObservableObject {
         return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
-    /// The 7 days of the current calendar week (Duolingo-style row) — single-letter
+    /// The 7 days of the calendar week holding `date` (Duolingo-style row) — single-letter
     /// weekday initial + studied / today / future state.
-    func thisWeek() -> [(initial: String, done: Bool, isToday: Bool, isFuture: Bool)] {
+    func thisWeek(on date: Date = Date()) -> [(initial: String, done: Bool, isToday: Bool, isFuture: Bool)] {
         let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
+        let today = cal.startOfDay(for: date)
         guard let week = cal.dateInterval(of: .weekOfYear, for: today) else { return [] }
         let fmt = DateFormatter()
         fmt.locale = Locale.current

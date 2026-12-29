@@ -21,26 +21,27 @@ struct VerseProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (VerseEntry) -> Void) {
-        completion(resolve())
+        completion(resolve(on: Date()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<VerseEntry>) -> Void) {
-        completion(Timeline(entries: [resolve()], policy: .after(nextRefresh())))
+        completion(Timeline(entries: SharedStore.entryDates().map(resolve), policy: .after(nextRefresh())))
     }
 
     /// The widget mirrors whatever the app is featuring — a pinned verse or the
     /// live cursor — both chosen in-app, so the widget itself has no configuration.
-    private func resolve() -> VerseEntry {
-        let snap  = SharedStore.snapshot()
+    private func resolve(on date: Date) -> VerseEntry {
+        let snap  = SharedStore.snapshot()?.on(date)
         let verse = snap?.featuredVerse ?? VerseLibrary.allVerses.first
-        return VerseEntry(date: Date(), verse: verse, isPinned: snap?.isPinned ?? false,
+        return VerseEntry(date: date, verse: verse, isPinned: snap?.isPinned ?? false,
                           streak: snap?.streak ?? 0, dueToday: snap?.dueToday ?? 0,
                           learned: snap?.learned ?? 0, week: snap?.week ?? [])
     }
 }
 
 /// When to ask for a fresh timeline. The app reloads the widgets whenever what
-/// they show changes; this re-poll is only a safety net.
+/// they show changes, and the timeline already holds the coming midnights; this
+/// re-poll is only a safety net.
 private func nextRefresh() -> Date {
     Calendar.current.date(byAdding: .hour, value: 6, to: Date()) ?? Date().addingTimeInterval(21_600)
 }
@@ -316,14 +317,14 @@ struct ProgressEntry: TimelineEntry {
 }
 
 struct ProgressProvider: TimelineProvider {
-    func placeholder(in context: Context) -> ProgressEntry { entry() }
-    func getSnapshot(in context: Context, completion: @escaping (ProgressEntry) -> Void) { completion(entry()) }
+    func placeholder(in context: Context) -> ProgressEntry { entry(on: Date()) }
+    func getSnapshot(in context: Context, completion: @escaping (ProgressEntry) -> Void) { completion(entry(on: Date())) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<ProgressEntry>) -> Void) {
-        completion(Timeline(entries: [entry()], policy: .after(nextRefresh())))
+        completion(Timeline(entries: SharedStore.entryDates().map(entry), policy: .after(nextRefresh())))
     }
-    private func entry() -> ProgressEntry {
-        let snap = SharedStore.snapshot()
-        return ProgressEntry(date: Date(),
+    private func entry(on date: Date) -> ProgressEntry {
+        let snap = SharedStore.snapshot()?.on(date)
+        return ProgressEntry(date: date,
                              verse: snap?.featuredVerse ?? VerseLibrary.allVerses.first,
                              streak: snap?.streak ?? 0,
                              dueToday: snap?.dueToday ?? 0,
