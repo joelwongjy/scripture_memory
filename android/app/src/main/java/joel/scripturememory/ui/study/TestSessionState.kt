@@ -155,6 +155,7 @@ internal class TestSessionState(
         if (!speech.isListening || newFocus == null) return
         speech.stopListening()
         speechTarget = newFocus
+        vm.resetDictation()
         speech.startListening()
     }
 

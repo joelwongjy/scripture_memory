@@ -183,6 +183,33 @@ class RecallCardViewModelTests {
     }
 
     @Test
+    fun dictationInSubmitModeKeepsWhatTheBoxHolds() {
+        setMode(StudyMode.submit)
+        val m = model()
+        m.verseInput = "For God "
+        m.applyDictation("so", SubmitField.verse)
+        m.applyDictation("so loved", SubmitField.verse)
+        assertEquals("For God so loved", m.verseInput)
+
+        m.resetDictation()
+        m.applyDictation("", SubmitField.verse)
+        assertEquals("For God so loved", m.verseInput)
+        m.applyDictation("the world", SubmitField.verse)
+        assertEquals("For God so loved the world", m.verseInput)
+    }
+
+    @Test
+    fun dictationInSubmitModeKeepsAnEditMadeWhileListening() {
+        setMode(StudyMode.submit)
+        val m = model()
+        m.applyDictation("for cod", SubmitField.verse)
+        m.verseInput = "for God"
+        m.applyDictation("for cod so", SubmitField.verse)
+        m.applyDictation("for cod so loved", SubmitField.verse)
+        assertEquals("for God so loved", m.verseInput)
+    }
+
+    @Test
     fun dictationInTypingModesReveals() {
         val m = model()
         m.applyDictation("man", SubmitField.verse)

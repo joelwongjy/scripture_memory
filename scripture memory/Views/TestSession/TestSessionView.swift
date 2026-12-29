@@ -199,6 +199,7 @@ struct TestSessionView: View {
             guard speech.isListening, let newFocus else { return }
             speech.stopListening()
             speechTarget = newFocus
+            vm.resetDictation()
             speech.startListening()
         }
         .task {
