@@ -211,15 +211,46 @@ class RecallCardViewModel: ObservableObject {
     // MARK: - Dictation
 
     /// Routes a dictation transcript. Entire Verse collects it as free text in the
-    /// box being dictated into; the two typing modes match it word by word against
-    /// the hidden verse instead.
+    /// box being dictated into, after whatever the box already holds; the two typing
+    /// modes match it word by word against the hidden verse instead.
     func applyDictation(_ transcript: String, to field: SubmitField) {
         guard studyMode == .submit else { processDictation(transcript); return }
+        let spoken = HintFill.words(transcript)
+        guard !spoken.isEmpty else { return }
+        if field != boxDictation.field {
+            boxDictation = BoxDictation(field: field)
+        }
+        let box = field == .title ? titleInput : verseInput
+        // The first words of a session, or the box was typed in or hinted since the
+        // last ones. Either way, keep it and add only the words still to come.
+        if box != boxDictation.written {
+            boxDictation.kept = box.trimmingCharacters(in: .whitespacesAndNewlines)
+            boxDictation.wordsBefore = boxDictation.wordsHeard
+        }
+        boxDictation.wordsHeard = spoken.count
+        let filled = ([boxDictation.kept] + spoken.dropFirst(boxDictation.wordsBefore))
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        boxDictation.written = filled
         switch field {
-        case .title: titleInput = transcript
-        case .verse: verseInput = transcript
+        case .title: titleInput = filled
+        case .verse: verseInput = filled
         }
     }
+
+    /// Where the running transcript stands in the Entire Verse box it fills.
+    private struct BoxDictation {
+        var field: SubmitField?
+        /// The box's own text, from before the words being added.
+        var kept = ""
+        /// Transcript words already part of `kept`.
+        var wordsBefore = 0
+        var wordsHeard = 0
+        /// What dictation last put in the box; anything else there is the user's.
+        var written: String?
+    }
+
+    private var boxDictation = BoxDictation()
 
     /// How many words of the running transcript have already been matched. The
     /// recognizer re-emits the *whole* transcript on every partial result, so
@@ -228,7 +259,10 @@ class RecallCardViewModel: ObservableObject {
 
     /// Drops dictation bookkeeping — call when a listening session starts or the
     /// card changes, both of which restart the transcript.
-    func resetDictation() { spokenWordsConsumed = 0 }
+    func resetDictation() {
+        spokenWordsConsumed = 0
+        boxDictation = BoxDictation()
+    }
 
     /// Feeds a dictation transcript through the same reveal path typing uses: each
     /// newly spoken word that matches the next hidden word reveals it, crossing from

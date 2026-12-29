@@ -188,16 +188,40 @@ open class RecallCardViewModel(verses: List<Verse>, initialIndex: Int = 0) {
             processDictation(transcript)
             return
         }
+        val spoken = HintFill.words(transcript)
+        if (spoken.isEmpty()) return
+        val box = if (field == SubmitField.title) titleInput else verseInput
+        val earlier = if (boxDictation.field == field) boxDictation else BoxDictation(field)
+        val current = if (box == earlier.written) {
+            earlier
+        } else {
+            earlier.copy(kept = box.trimmingWhitespacesAndNewlines(), wordsBefore = earlier.wordsHeard)
+        }
+        val filled = (listOf(current.kept) + spoken.drop(current.wordsBefore))
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+        boxDictation = current.copy(wordsHeard = spoken.size, written = filled)
         when (field) {
-            SubmitField.title -> titleInput = transcript
-            SubmitField.verse -> verseInput = transcript
+            SubmitField.title -> titleInput = filled
+            SubmitField.verse -> verseInput = filled
         }
     }
+
+    private data class BoxDictation(
+        val field: SubmitField? = null,
+        val kept: String = "",
+        val wordsBefore: Int = 0,
+        val wordsHeard: Int = 0,
+        val written: String? = null,
+    )
+
+    private var boxDictation = BoxDictation()
 
     private var spokenWordsConsumed = 0
 
     fun resetDictation() {
         spokenWordsConsumed = 0
+        boxDictation = BoxDictation()
     }
 
     fun processDictation(transcript: String) {
