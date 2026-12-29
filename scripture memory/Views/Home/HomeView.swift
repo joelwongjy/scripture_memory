@@ -99,8 +99,6 @@ struct HomeView: View {
         VStack(spacing: 24) {
             if !flashcardsNoticeSeen, studyMode != .flashcards {
                 flashcardsNotice
-            } else if showAppIconNotice {
-                appIconNotice
             }
             if isSideBySide {
                 HStack(alignment: .top, spacing: AppLayout.spacing) {
@@ -116,6 +114,7 @@ struct HomeView: View {
             if !packs.isEmpty {
                 GroupCard(packs: drawPacks, onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
             }
+            if showAppIconNotice { appIconNotice }
         }
         .padding(.horizontal, AppLayout.screenMargin)
         .padding(.top, 8)
@@ -161,7 +160,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
-        .background(AppColour.panel, in: .rect(cornerRadius: 24, style: .continuous))
+        .outlined()
     }
 
     private var showAppIconNotice: Bool {
@@ -236,7 +235,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
-        .background(AppColour.panel, in: .rect(cornerRadius: 24, style: .continuous))
+        .outlined()
     }
 
     // MARK: - Learning

@@ -50,6 +50,7 @@ private func nextRefresh() -> Date {
 
 /// Adaptive parchment background — matches the app's flashcards.
 private let ink = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.95, alpha: 1) : UIColor(white: 0.13, alpha: 1) })
+private let grey = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.65, alpha: 1) : UIColor(white: 0.415, alpha: 1) })
 private let onInk = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.13, alpha: 1) : .white })
 private let flame = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1, green: 0.57, blue: 0.28, alpha: 1) : UIColor(red: 0.91, green: 0.35, blue: 0.05, alpha: 1) })
 
@@ -73,10 +74,10 @@ struct VerseEntryView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Scripture Memory")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(grey)
                     Text("Open the app to set the verse you're learning.")
                         .font(.system(.footnote, design: .serif))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(grey)
                 }
             }
         }
@@ -137,11 +138,11 @@ struct VerseEntryView: View {
             if entry.isPinned {
                 Image(systemName: "pin.fill")
                     .font(.system(size: size, weight: .semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(grey)
             }
             Text(v.packName)
                 .font(.system(size: size, weight: .medium))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(grey)
                 .lineLimit(1)
         }
     }
@@ -188,11 +189,11 @@ struct VerseEntryView: View {
                         .foregroundStyle(.primary)
                     Text("day streak")
                         .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(grey)
                     Spacer()
                     Text("\(entry.learned) learned")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(grey)
                 }
                 Spacer().frame(height: 11)
                 weekStrip
@@ -204,14 +205,14 @@ struct VerseEntryView: View {
         }
     }
 
-    /// Duolingo-style 7-day strip: filled flame on studied days, ring on today.
+    /// 7-day strip: filled flame on studied days, ring on today.
     private var weekStrip: some View {
         HStack(spacing: 0) {
             ForEach(Array(entry.week.enumerated()), id: \.offset) { _, d in
                 VStack(spacing: 4) {
                     Text(d.letter)
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(d.today ? ink : .secondary)
+                        .foregroundStyle(d.today ? ink : grey)
                     ZStack {
                         Circle()
                             .fill(d.done ? ink : Color.primary.opacity(0.07))
@@ -228,6 +229,8 @@ struct VerseEntryView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("This week: \(entry.week.filter(\.done).count) of 7 days active")
     }
 
     /// The conversion action — opens today's review session.
@@ -265,7 +268,7 @@ struct StatsColumnsView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            column("flame.fill", .orange, "\(streak)", "day streak")
+            column("flame.fill", flame, "\(streak)", "day streak")
             separator
             column("rectangle.stack.fill", ink, "\(dueToday)", "due today")
             separator
@@ -285,7 +288,7 @@ struct StatsColumnsView: View {
             }
             Text(label)
                 .font(.system(size: labelSize, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(grey)
         }
         .frame(maxWidth: .infinity)
     }
@@ -343,7 +346,7 @@ struct ProgressEntryView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("UP NEXT")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(grey)
                 .tracking(0.6)
             Spacer().frame(height: 6)
             if let v = entry.verse {
@@ -356,12 +359,12 @@ struct ProgressEntryView: View {
                 Spacer().frame(height: 3)
                 Text(v.fullReference)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(grey)
                     .lineLimit(1)
             } else {
                 Text("Open the app to begin")
                     .font(.system(size: 15, design: .serif))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(grey)
             }
 
             // Flexible spacers above/below the rule split the slack evenly so the

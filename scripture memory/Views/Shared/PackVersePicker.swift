@@ -15,9 +15,9 @@ struct PackVersePicker: View {
     let packs: [Pack]
     var selectedKey: String?
     var marker: Marker = .checkmark
-    /// Shown above / below the pack rows.
+    /// Shown above the pack rows.
     var header: String? = nil
-    var footer: String? = nil
+    var note: String? = nil
     var onSelect: (Verse) -> Void
 
     enum Marker {
@@ -36,7 +36,7 @@ struct PackVersePicker: View {
     }
 
     var body: some View {
-        Section {
+        AppSection(title: header, note: note) {
             ForEach(packs) { pack in
                 NavigationLink {
                     VersePickList(pack: pack, selectedKey: selectedKey, marker: marker, onSelect: onSelect)
@@ -52,10 +52,6 @@ struct PackVersePicker: View {
                     }
                 }
             }
-        } header: {
-            if let header { ListHeading(header) }
-        } footer: {
-            if let footer { Text(footer) }
         }
     }
 }
@@ -72,12 +68,8 @@ struct VersePickList: View {
         AppList {
             let groups = groups
             ForEach(groups, id: \.[0].id) { group in
-                Section {
+                AppSection(title: groups.count > 1 ? CardFooter.groupHeading(for: group[0]) : nil) {
                     ForEach(group) { row($0) }
-                } header: {
-                    if groups.count > 1, let heading = CardFooter.groupHeading(for: group[0]) {
-                        ListHeading(heading)
-                    }
                 }
             }
         }

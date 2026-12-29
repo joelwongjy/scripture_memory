@@ -45,7 +45,7 @@ struct DictationTile: View {
 
     var body: some View {
         StudyControlTile(systemImage: isListening ? "mic.fill" : "mic",
-                         tint: isListening ? .red : .primary,
+                         tint: isListening ? AppColour.wrong : .primary,
                          action: action)
             .accessibilityLabel(isListening ? "Stop dictation" : "Dictate verse")
     }
@@ -121,7 +121,7 @@ struct RecallInputField: View {
         Button(action: onToggleSpeech) {
             Image(systemName: isListening ? "mic.fill" : "mic")
                 .font(.system(size: 16))
-                .foregroundStyle(isListening ? Color.red : Color.secondary)
+                .foregroundStyle(isListening ? AppColour.wrong : AppColour.grey)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 22, height: 22)
                 .minimumTapTarget(visibleSize: 22)
@@ -177,7 +177,7 @@ extension View {
         font(.headline)
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(background, in: .rect(cornerRadius: 16, style: .continuous))
+            .background(background, in: .rect(cornerRadius: 12, style: .continuous))
     }
 }
 

@@ -468,7 +468,7 @@ private struct VerseSpanSheet: View {
                     .foregroundStyle(step == .first ? AppColour.onInk : AppColour.onAccent)
                     .padding(.horizontal, 28)
                     .frame(minHeight: 50)
-                    .background(step == .first ? AppColour.ink : AppColour.accent, in: .rect(cornerRadius: 14, style: .continuous))
+                    .background(step == .first ? AppColour.ink : AppColour.accent, in: .rect(cornerRadius: 12, style: .continuous))
             }
             .buttonStyle(CardButtonStyle())
             .accessibilityLabel(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")
@@ -593,7 +593,7 @@ private struct VerseSpanSheet: View {
                     .foregroundStyle(isOn ? AppColour.onInk : AppColour.ink)
                     .padding(4)
                     .frame(width: tile, height: tile)
-                    .background(isOn ? AppColour.ink : pack.tint.opacity(0.14), in: .rect(cornerRadius: 14, style: .continuous))
+                    .background(isOn ? AppColour.ink : pack.tint.opacity(0.14), in: .rect(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.body.weight(.semibold))
@@ -632,7 +632,7 @@ private struct VerseSpanSheet: View {
                                 .foregroundStyle(AppColour.ink)
                                 .lineLimit(1)
                                 .padding(.horizontal, 14)
-                                .frame(minHeight: 36)
+                                .frame(minHeight: 44)
                                 .overlay { Capsule().strokeBorder(isOn ? AppColour.ink : AppColour.line, lineWidth: isOn ? 1.5 : 1) }
                                 .contentShape(Capsule())
                         }

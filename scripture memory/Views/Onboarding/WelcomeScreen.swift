@@ -29,14 +29,14 @@ struct WelcomeScreen: View {
 
                 VStack(alignment: .leading, spacing: 30) {
                     FeatureRow(icon: "text.book.closed.fill",
-                               title: "Memorize Scripture",
-                               subtitle: "Learn verses one at a time, in order, at your own pace.")
-                    FeatureRow(icon: "flame.fill",
-                               title: "Build a daily streak",
-                               subtitle: "A verse a day keeps your momentum going.")
+                               title: "Learn verse by verse",
+                               subtitle: "One card at a time, in order, at your own pace.")
                     FeatureRow(icon: "arrow.triangle.2.circlepath",
                                title: "Reviews that stick",
-                               subtitle: "Spaced repetition brings verses back right before you'd forget.")
+                               subtitle: "Verses come back right before you’d forget them.")
+                    FeatureRow(icon: "person.2.fill",
+                               title: "Test each other",
+                               subtitle: "Draw any verse from a pack, or set a Scripture Memory Contest.")
                 }
                 .padding(.horizontal, 30)
                 .padding(.bottom, 24)

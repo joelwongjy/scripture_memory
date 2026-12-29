@@ -19,14 +19,13 @@ struct VerseSearchView: View {
 
     var body: some View {
         let results = VerseSearch.results(for: searchText, in: visiblePacks)
-        List {
+        AppList {
             Group {
                 VerseSearchSections(query: searchText, results: results) {
                     VerseSearch.logOpened($0, in: results)
                     opened = OpenedVerse(pack: $0.pack, index: $0.verseIndex)
                 }
             }
-            .listRowBackground(AppColour.panel)
         }
         .overlay {
             if searchText.isEmpty {
@@ -36,8 +35,6 @@ struct VerseSearchView: View {
                 VerseSearchNoResults(query: searchText)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(AppColour.page)
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Search")
         .toolbarTitleDisplayMode(.inlineLarge)

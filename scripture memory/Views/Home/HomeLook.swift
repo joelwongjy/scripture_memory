@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension View {
-    func floatingCard(radius: CGFloat = 28) -> some View { modifier(FloatingCard(radius: radius)) }
+    func floatingCard(radius: CGFloat = 24) -> some View { modifier(FloatingCard(radius: radius)) }
 }
 
 private struct FloatingCard: ViewModifier {
@@ -15,10 +15,9 @@ private struct FloatingCard: ViewModifier {
             .background {
                 shape
                     .fill(AppColour.card)
-                    .shadow(color: .black.opacity(isDark ? 0 : 0.05), radius: 2, y: 1)
-                    .shadow(color: .black.opacity(isDark ? 0 : 0.09), radius: 16, y: 6)
+                    .shadow(color: .black.opacity(isDark ? 0 : 0.2), radius: 10, y: 6)
             }
-            .overlay { shape.strokeBorder(Color.primary.opacity(isDark ? 0 : 0.05), lineWidth: 0.5) }
+            .overlay { shape.strokeBorder(AppColour.line.opacity(isDark ? 1 : 0), lineWidth: 1) }
     }
 }
 

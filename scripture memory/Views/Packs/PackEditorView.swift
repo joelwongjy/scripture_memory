@@ -9,6 +9,7 @@ struct PackEditorView: View {
     @State private var color: String
     @State private var verseSheet: VerseSheet?
     @State private var confirmDelete = false
+    @State private var deletingVerses: [UserVerse] = []
     @FocusState private var nameFocused: Bool
 
     private let addsVerseOnOpen: Bool
@@ -36,7 +37,7 @@ struct PackEditorView: View {
                 detailsSection
                 if let pack { cardsSection(pack) }
                 if pack != nil {
-                    Section {
+                    AppSection {
                         Button("Delete Pack", role: .destructive) { confirmDelete = true }
                     }
                 }
@@ -56,6 +57,16 @@ struct PackEditorView: View {
             } message: {
                 if let pack { Text(pack.deletionMessage) }
             }
+            .alert(deletingVerses.first.map { "Delete \($0.book) \($0.reference)?" } ?? "", isPresented: Binding(
+                get: { !deletingVerses.isEmpty }, set: { if !$0 { deletingVerses = [] } }
+            ), presenting: deletingVerses.isEmpty ? nil : deletingVerses) { verses in
+                Button("Cancel", role: .cancel) {}
+                Button("Delete Verse", role: .destructive) {
+                    if let packID { store.deleteVerses(Set(verses.map(\.id)), in: packID) }
+                }
+            } message: { _ in
+                Text("Its review history is deleted too.")
+            }
             .onAppear {
                 if pack == nil { nameFocused = true }
                 if addsVerseOnOpen, pack != nil { verseSheet = VerseSheet(verse: nil) }
@@ -71,7 +82,7 @@ struct PackEditorView: View {
     }
 
     private var detailsSection: some View {
-        Section {
+        AppSection(footer: pack == nil ? "OYO means “On Your Own”: verses you choose yourself." : nil) {
             VStack(spacing: 16) {
                 PackCover(pack: preview)
                     .containerRelativeFrame(.horizontal) { width, _ in width * 0.62 }
@@ -85,21 +96,29 @@ struct PackEditorView: View {
                     .submitLabel(.done)
                     .onSubmit(commitDetails)
                     .padding(.vertical, 12)
-                    .background(AppColour.quiet, in: .rect(cornerRadius: 12, style: .continuous))
+                    .outlined()
                     .accessibilityLabel("Pack Name")
                 ColorSwatches(selection: $color)
                     .onChange(of: color) { _, _ in commitDetails() }
             }
             .padding(.vertical, 8)
-        } footer: {
-            if pack == nil {
-                Text("OYO means “On Your Own”: verses you choose yourself.")
-            }
+            .listRowSeparator(.hidden)
         }
     }
 
     private func cardsSection(_ pack: UserPack) -> some View {
-        Section {
+        AppSection {
+            HStack {
+                ListHeading("Cards")
+                Spacer()
+                if !pack.verses.isEmpty {
+                    EditButton()
+                        .font(.subheadline)
+                        .textCase(nil)
+                }
+            }
+            .padding(.top, 8)
+            .listRowSeparator(.hidden)
             Button {
                 verseSheet = VerseSheet(verse: nil)
             } label: {
@@ -137,20 +156,10 @@ struct PackEditorView: View {
                 .buttonStyle(.plain)
             }
             .onDelete { offsets in
-                store.deleteVerses(Set(offsets.map { pack.verses[$0].id }), in: pack.id)
+                deletingVerses = offsets.map { pack.verses[$0] }
             }
             .onMove { source, destination in
                 store.moveVerses(in: pack.id, from: source, to: destination)
-            }
-        } header: {
-            HStack {
-                ListHeading("Cards")
-                Spacer()
-                if !pack.verses.isEmpty {
-                    EditButton()
-                        .font(.subheadline)
-                        .textCase(nil)
-                }
             }
         }
     }

@@ -10,7 +10,7 @@ struct AppIconPickerView: View {
 
     var body: some View {
         AppList {
-            Section {
+            AppSection {
                 Toggle("Match Current Pack", isOn: Binding(
                     get: { manager.matchCurrentPack },
                     set: { manager.setMatchCurrentPack($0) }

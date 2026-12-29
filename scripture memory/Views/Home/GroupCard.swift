@@ -12,9 +12,8 @@ struct GroupCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Test each other")
-                .font(.title2.weight(.bold))
+                .font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
-                .padding(.leading, 4)
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
                 tile("Verse Draw", detail: "Pick any verse from a pack", action: onDraw) { PackFan(packs: packs) }

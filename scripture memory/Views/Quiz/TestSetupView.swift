@@ -81,7 +81,7 @@ struct TestSetupView: View {
     }
 
     var body: some View {
-        List {
+        AppList {
             Group {
                 // Resume card — separate section so it stands apart
                 if let session = savedSession {
@@ -100,7 +100,7 @@ struct TestSetupView: View {
                             switch item {
                             case .packHeader(let pack):
                                 packHeaderRow(pack)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 8))
+                                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
 
                             case .verse(let verse, _):
                                 verseRow(verse)
@@ -110,12 +110,9 @@ struct TestSetupView: View {
                     }
                 }
             }
-            .listRowBackground(AppColour.panel)
         }
-        .listStyle(.insetGrouped)
         .animation(AppMotion.content, value: expandedPackIds)
         .animation(AppMotion.content, value: savedSession != nil)
-        .appPage()
         .navigationTitle("Quiz")
         .toolbarTitleDisplayMode(.inlineLarge)
         .analyticsScreen(.quiz)
@@ -198,15 +195,14 @@ struct TestSetupView: View {
     @ViewBuilder
     private var shortcutRows: some View {
         if let pack = currentPack {
-            shortcutRow(title: "Current pack", detail: pack.name) { select(currentPackUpToCurrent) }
+            shortcutRow(title: "This pack so far", detail: "\(pack.shortName) · \(currentPackUpToCurrent.count)") { select(currentPackUpToCurrent) }
         }
 
         let upToCurrent = versesUpToCurrent()
         if !upToCurrent.isEmpty {
             shortcutRow(
-                title: "Up to current verse",
-                detail: learning.currentVerse.map { "\($0.book) \($0.reference)" }
-                    ?? Wording.verses(upToCurrent.count)
+                title: "Everything so far",
+                detail: Wording.verses(upToCurrent.count)
             ) { select(upToCurrent) }
         }
 
@@ -274,6 +270,7 @@ struct TestSetupView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(allSelected ? "Deselect all verses in \(pack.name)" : "Select all verses in \(pack.name)")
+            .accessibilityValue(allSelected ? "Selected" : packDetail(pack, selected: selectedInPack))
 
             // ② + ③ Name and chevron — one expand target
             Button {
@@ -290,6 +287,7 @@ struct TestSetupView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isExpanded ? "Collapse \(pack.name)" : "Expand \(pack.name) to pick individual verses")
+            .accessibilityValue(packDetail(pack, selected: selectedInPack))
         }
     }
 
@@ -382,18 +380,10 @@ struct TestSetupView: View {
     // MARK: - Bottom Bar
 
     private var bottomBar: some View {
-        BottomActionBar { bottomBarContent }
-    }
-
-    private var bottomBarContent: some View {
-        VStack(spacing: 12) {
-            if selectedCount > 1 {
-                QuizCountPicker(count: $quizCount, maximum: selectedCount)
-            }
-            PrimaryActionButton(title: selectedCount == 1 ? "Quiz 1 Verse" : "Start") {
-                if savedSession != nil { showOverwriteAlert = true }
-                else                   { launchNewSession() }
-            }
+        CountActionBar(count: $quizCount, maximum: selectedCount,
+                       title: selectedCount == 1 ? "Quiz 1 Verse" : "Start") {
+            if savedSession != nil { showOverwriteAlert = true }
+            else                   { launchNewSession() }
         }
     }
 

@@ -8,11 +8,72 @@ struct ListHeading: View {
 
     var body: some View {
         Text(title)
-            .font(.title3.weight(.semibold))
+            .font(.title2.weight(.semibold))
             .foregroundStyle(AppColour.ink)
             .textCase(nil)
-            .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct ListNote: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(AppColour.grey)
+            .textCase(nil)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct ScreenIntro: View {
+    let symbol: String
+    let title: String
+    let message: String
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: symbol)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(AppColour.ink)
+                .padding(20)
+                .background(AppColour.quiet, in: Circle())
+                .accessibilityHidden(true)
+            VStack(spacing: 6) {
+                Text(title).font(.title2.weight(.semibold)).foregroundStyle(AppColour.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Text(message).font(.body).foregroundStyle(AppColour.grey)
+            }
+        }
+        .multilineTextAlignment(.center)
+    }
+}
+
+struct AppSection<Content: View>: View {
+    var title: String? = nil
+    var note: String? = nil
+    var footer: String? = nil
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Section {
+            if title != nil || note != nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let title { ListHeading(title) }
+                    if let note { ListNote(note) }
+                }
+                .padding(.top, title == nil ? 4 : 8)
+                .listRowSeparator(.hidden)
+            }
+            content
+            if let footer {
+                ListNote(footer).listRowSeparator(.hidden)
+            }
+        }
+        .listSectionSeparator(.hidden)
     }
 }
 
@@ -26,7 +87,51 @@ struct TitledSection<Content: View>: View {
     }
 
     var body: some View {
-        Section { content } header: { ListHeading(title) }
+        AppSection(title: title) { content }
+    }
+}
+
+struct Radio: View {
+    let isOn: Bool
+
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(isOn ? AppColour.ink : AppColour.grey, lineWidth: isOn ? 2 : 1)
+            if isOn { Circle().fill(AppColour.ink).padding(5) }
+        }
+        .frame(width: 24, height: 24)
+        .accessibilityHidden(true)
+    }
+}
+
+struct SmallQuietLabel: View {
+    let title: String
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(AppColour.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(AppColour.quiet, in: .rect(cornerRadius: 8, style: .continuous))
+            .fixedSize()
+    }
+}
+
+extension View {
+    func outlined(radius: CGFloat = AppLayout.boxRadius) -> some View {
+        background(AppColour.page, in: .rect(cornerRadius: radius, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(AppColour.line, lineWidth: 1) }
+    }
+
+    func outlinedField() -> some View {
+        padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .outlined()
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 6, leading: AppLayout.screenMargin, bottom: 6, trailing: AppLayout.screenMargin))
     }
 }
 
@@ -38,17 +143,7 @@ struct EmptyMessage<Actions: View>: View {
 
     var body: some View {
         ContentUnavailableView {
-            VStack(spacing: 16) {
-                Image(systemName: symbol)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(AppColour.ink)
-                    .padding(20)
-                    .background(AppColour.quiet, in: Circle())
-                    .accessibilityHidden(true)
-                Text(title).font(.title2.weight(.semibold)).foregroundStyle(AppColour.ink)
-            }
-        } description: {
-            Text(message).font(.body).foregroundStyle(AppColour.grey)
+            ScreenIntro(symbol: symbol, title: title, message: message)
         } actions: {
             actions
         }
@@ -71,8 +166,8 @@ struct InkButtonStyle: ButtonStyle {
             .foregroundStyle(AppColour.onInk)
             .multilineTextAlignment(.center)
             .padding(.horizontal, fills ? 20 : 16)
-            .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 52 : 40)
-            .background(AppColour.ink, in: .rect(cornerRadius: fills ? 16 : 12, style: .continuous))
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 52 : 44)
+            .background(AppColour.ink, in: .rect(cornerRadius: fills ? 12 : 8, style: .continuous))
             .opacity(isEnabled ? 1 : 0.3)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(AppMotion.repeated, value: configuration.isPressed)
@@ -89,7 +184,7 @@ struct QuietButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(AppColour.quiet, in: .rect(cornerRadius: 16, style: .continuous))
+            .background(AppColour.quiet, in: .rect(cornerRadius: 12, style: .continuous))
             .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(AppMotion.repeated, value: configuration.isPressed)
@@ -128,8 +223,11 @@ struct AppList<Content: View>: View {
 
     var body: some View {
         List {
-            Group { content }.listRowBackground(AppColour.panel)
+            Group { content }
+                .listRowBackground(AppColour.page)
+                .listRowSeparatorTint(AppColour.rule)
         }
+        .listStyle(.plain)
         .appPage()
     }
 }
@@ -150,6 +248,6 @@ struct PanelTipStyle: TipViewStyle {
                 .padding(.trailing, -10)
         }
         .padding(AppLayout.panelPadding)
-        .background(AppColour.panel, in: .rect(cornerRadius: 24, style: .continuous))
+        .outlined()
     }
 }

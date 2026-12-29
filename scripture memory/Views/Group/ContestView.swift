@@ -75,42 +75,28 @@ struct ContestView: View {
 
     private var setup: some View {
         ScrollViewReader { scroller in
-            List {
+            AppList {
                 Group {
-                    Section {
+                    AppSection(title: "Test up to", note: "Every pack before the one you pick is included.") {
                         ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
                             packRow(pack, isIncluded: i <= lastPackIndex, isLast: i == lastPackIndex)
                             if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
                         }
-                    } header: {
-                        ListHeading("Test up to")
-                    } footer: {
-                        Text("Choose the last pack they’ve memorized, then the last verse if they’re partway through it.")
                     }
                 }
-                .listRowBackground(AppColour.panel)
             }
-            .listStyle(.insetGrouped)
-        .appPage()
             .onAppear {
                 if let last { scroller.scrollTo(last.packName, anchor: .center) }
             }
         }
         .navigationTitle("Scripture Memory Contest")
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            BottomActionBar {
-                VStack(spacing: 12) {
-                    if available > 1 {
-                        QuizCountPicker(count: $count, maximum: available)
-                    }
-                    PrimaryActionButton(title: "Create Test", isEnabled: available > 0) {
-                        guard let last else { return }
-                        withAnimation(AppMotion.content) {
-                            store.create(upTo: last, in: packs, count: min(count, available))
-                        }
-                        HapticEngine.success()
-                    }
+            CountActionBar(count: $count, maximum: available, title: "Create Test", isEnabled: available > 0) {
+                guard let last else { return }
+                withAnimation(AppMotion.content) {
+                    store.create(upTo: last, in: packs, count: min(count, available))
                 }
+                HapticEngine.success()
             }
         }
     }
@@ -121,7 +107,10 @@ struct ContestView: View {
             HapticEngine.light()
         } label: {
             PackRowLabel(pack: pack, showsBadge: true) {
-                SelectionCircle(isSelected: isIncluded)
+                if isLast { Radio(isOn: true) } else if isIncluded {
+                    Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(AppColour.grey)
+                        .frame(width: 24)
+                } else { Radio(isOn: false) }
             }
         }
         .buttonStyle(.plain)
@@ -154,9 +143,9 @@ struct ContestView: View {
     }
 
     private var paper: some View {
-        List {
+        AppList {
             Group {
-                Section {
+                AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Copy these onto the test paper. They stay here until you start a new test.") {
                     ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text("\(i + 1)")
@@ -169,16 +158,9 @@ struct ContestView: View {
                         .font(.title3)
                         .accessibilityElement(children: .combine)
                     }
-                } header: {
-                    ListHeading("Up to \(store.test?.upTo ?? "")")
-                } footer: {
-                    Text("Copy these onto the test paper. They stay here until you start a new test.")
                 }
             }
-            .listRowBackground(AppColour.panel)
         }
-        .listStyle(.insetGrouped)
-        .appPage()
         .navigationTitle("Test Paper")
         .keepsScreenAwake()
     }

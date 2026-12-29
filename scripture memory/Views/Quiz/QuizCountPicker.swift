@@ -16,28 +16,26 @@ struct QuizCountPicker: View {
     private func clamp(_ n: Int) -> Int { max(1, min(n, upperBound)) }
 
     var body: some View {
-        HStack {
+        HStack(spacing: 4) {
             stepButton("minus", label: "Fewer verses", enabled: clampedCount > 1) { set(clampedCount - 1) }
-            Spacer(minLength: 8)
-            VStack(spacing: 2) {
+            VStack(spacing: 0) {
                 TextField("\(clampedCount)", text: $draft)
                     .keyboardType(.numberPad)
                     .textContentType(nil)
                     .autocorrectionDisabled()
                     .focused($typing)
                     .multilineTextAlignment(.center)
-                    .font(.title.weight(.bold))
+                    .font(.title3.weight(.semibold))
                     .monospacedDigit()
-                    .frame(width: 96)
-                    .padding(.vertical, 2)
-                    .background(AppColour.quiet, in: .rect(cornerRadius: 12, style: .continuous))
+                    .frame(minWidth: 56)
                     .accessibilityLabel("Verses to quiz")
                     .accessibilityValue("\(clampedCount) of \(maximum)")
-                Text(clampedCount == upperBound ? "all verses" : "of \(maximum) verses")
-                    .font(.footnote)
+                Text(clampedCount == upperBound ? "all" : "of \(maximum)")
+                    .font(.caption)
                     .foregroundStyle(AppColour.grey)
+                    .accessibilityHidden(true)
             }
-            Spacer(minLength: 8)
+            .fixedSize()
             stepButton("plus", label: "More verses", enabled: clampedCount < upperBound) { set(clampedCount + 1) }
         }
         .toolbar {

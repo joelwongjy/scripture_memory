@@ -205,7 +205,7 @@ struct PackListView: View {
                     }
                 } header: {
                     Text("Your Packs")
-                        .font(.title3.weight(.semibold))
+                        .font(.title2.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, AppLayout.spacing)
                         .accessibilityAddTraits(.isHeader)
@@ -283,6 +283,7 @@ struct PackListView: View {
         .opacity(opened?.origin != nil && opened?.pack.id == pack.id ? 0 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(pack.verses.count == 1 ? "\(pack.name), 1 card" : "\(pack.name), \(pack.verses.count) cards")
+        .accessibilityValue(pack.verses.contains { $0.srsKey == learning.currentVerse?.srsKey } ? "Current pack" : "")
         .accessibilityAddTraits(.isButton)
     }
 }

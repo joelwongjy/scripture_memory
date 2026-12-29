@@ -57,14 +57,14 @@ struct UndoToast: View {
                     // Padded to a comfortable target — the toast is short-lived, so
                     // a miss costs the user the whole affordance.
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
         .padding(.leading, 14)
         .padding(.trailing, 2)
-        .padding(.vertical, 6)
+        .padding(.vertical, 2)
         .background(
             Capsule(style: .continuous)
                 .fill(.regularMaterial)
@@ -108,7 +108,7 @@ extension View {
 
     /// How long an undo stays available: long enough to catch a misfire, short
     /// enough not to cover the controls underneath for long.
-    private static var undoToastSeconds: Double { 3 }
+    private static var undoToastSeconds: Double { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning ? 20 : 5 }
 
     /// Floats `toast` over the bottom edge until it's undone or times out.
     ///
@@ -138,6 +138,7 @@ extension View {
                 // Cancellation (view removed, or a newer toast) must not dismiss the
                 // replacement, hence the explicit cancellation check.
                 .task(id: state.id) {
+                    AccessibilityNotification.Announcement("\(state.message). Undo available.").post()
                     try? await Task.sleep(for: .seconds(Self.undoToastSeconds))
                     guard !Task.isCancelled else { return }
                     withAnimation(AppMotion.content) {

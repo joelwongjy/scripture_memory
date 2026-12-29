@@ -18,10 +18,10 @@ struct PacksReviewView: View {
     private var packs: [Pack] { packPrefs.visible(from: bibleVersion.packs) }
 
     var body: some View {
-        List {
+        AppList {
             Group {
                 let today = todaysReview
-                Section {
+                AppSection(note: "All packs are reviewed by default. Turn one off to skip its verses in Daily Review.") {
                     columnHeadings
                     ForEach(packs) { pack in
                         Toggle(isOn: Binding(
@@ -35,18 +35,9 @@ struct PacksReviewView: View {
                             }
                         }
                     }
-                } header: {
-                    // Top, not footer — the tip is useless after a 15-pack scroll.
-                    // Footnote/secondary so it reads as a caption, not a heading.
-                    Text("All packs are reviewed by default. Turn one off to skip its verses in Daily Review.")
-                        .font(.footnote)
-                        .foregroundStyle(AppColour.grey)
-                        .textCase(nil)
                 }
             }
-            .listRowBackground(AppColour.panel)
         }
-        .appPage()
         .navigationTitle("Packs in Review")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -67,7 +58,7 @@ struct PacksReviewView: View {
         .foregroundStyle(AppColour.grey)
         .frame(height: 12)
         .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 0, trailing: 20))
+        .listRowInsets(EdgeInsets(top: 10, leading: AppLayout.screenMargin, bottom: 0, trailing: AppLayout.screenMargin))
         .accessibilityHidden(true)
     }
 
@@ -102,7 +93,7 @@ struct PacksReviewView: View {
 
     private func column(_ value: Int, _ color: Color) -> some View {
         Text("\(value)")
-            .foregroundStyle(value > 0 ? color : Color(.tertiaryLabel))
+            .foregroundStyle(value > 0 ? color : AppColour.grey.opacity(0.75))
             .frame(width: Self.columnWidth)
     }
 }

@@ -64,7 +64,7 @@ struct SubmitCardView: View {
                     if verseText.isEmpty {
                         Text("Verse")
                             .font(CardFont.font(.body, size: 15))
-                            .foregroundStyle(Color.secondary.opacity(0.45))
+                            .foregroundStyle(AppColour.grey)
                             .padding(.top, 8)
                             .allowsHitTesting(false)
                     }
@@ -104,23 +104,36 @@ struct SubmitCardView: View {
             switch group.kind {
             case .correct:
                 let joined = group.words.map(\.text).joined(separator: " ")
-                return acc + Text(joined + sep).foregroundStyle(Color.green).font(font)
+                return acc + Text(joined + sep).foregroundStyle(AppColour.good).font(font)
             case .wrong:
                 let wrong       = group.words.map(\.text).joined(separator: " ")
                 let corrections = group.words.compactMap(\.correction).joined(separator: " ")
-                let crossed     = Text(wrong + " ").strikethrough().foregroundStyle(Color.red.opacity(0.5)).font(font)
+                let crossed     = Text(wrong + " ").strikethrough().foregroundStyle(AppColour.wrong.opacity(0.75)).font(font)
                 return corrections.isEmpty
                     ? acc + crossed
-                    : acc + crossed + Text(corrections + sep).foregroundStyle(Color.red).font(font)
+                    : acc + crossed + Text(corrections + sep).foregroundStyle(AppColour.wrong).font(font)
             case .missing:
                 let joined = group.words.map(\.text).joined(separator: " ")
-                return acc + Text(joined + sep).foregroundStyle(Color.secondary.opacity(0.5)).font(font)
+                return acc + Text(joined).underline().foregroundStyle(AppColour.grey).font(font) + Text(sep).font(font)
             case .extra:
                 let joined = group.words.map(\.text).joined(separator: " ")
-                return acc + Text(joined + sep).strikethrough().foregroundStyle(Color.red.opacity(0.5)).font(font)
+                return acc + Text(joined + sep).strikethrough().foregroundStyle(AppColour.wrong.opacity(0.75)).font(font)
             }
         }
         .lineSpacing(5)
         .minimumScaleFactor(0.75)
+        .accessibilityLabel(groups.map(spoken).joined(separator: ". "))
+    }
+
+    private func spoken(_ group: (kind: DiffWord.Kind, words: [DiffWord])) -> String {
+        let words = group.words.map(\.text).joined(separator: " ")
+        switch group.kind {
+        case .correct: return words
+        case .missing: return "Missing: \(words)"
+        case .extra:   return "Not in the verse: \(words)"
+        case .wrong:
+            let right = group.words.compactMap(\.correction).joined(separator: " ")
+            return "You wrote \(words)" + (right.isEmpty ? "" : ", the verse says \(right)")
+        }
     }
 }

@@ -20,7 +20,7 @@ struct PinVersePicker: View {
         NavigationStack {
             AppList {
                 if let pinned {
-                    Section {
+                    AppSection {
                         Button {
                             onUnpin()
                             HapticEngine.light()
@@ -31,7 +31,7 @@ struct PinVersePicker: View {
                     }
                 }
                 PackVersePicker(packs: packs, selectedKey: pinnedKey, marker: .pin,
-                                footer: "Pick a verse to feature on your Home screen and widget. This doesn't change your learning progress.") { verse in
+                                note: "Pick a verse to feature on your Home screen and widget. This doesn't change your learning progress.") { verse in
                     onPick(verse)
                     dismiss()
                 }

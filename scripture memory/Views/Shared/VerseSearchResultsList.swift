@@ -43,24 +43,20 @@ struct VerseSearchResultsList: View {
             } else {
                 ForEach(VerseSearchGroup.grouping(results)) { group in
                     ListHeading(group.pack.name)
-                        .padding(.horizontal, AppLayout.panelPadding)
                         .padding(.top, 22)
                         .padding(.bottom, 7)
                     VStack(spacing: 0) {
                         ForEach(group.results) { result in
                             Button { onSelect(result) } label: {
                                 VerseSearchRow(result: result, query: query)
-                                    .padding(.horizontal, AppLayout.panelPadding)
                                     .padding(.vertical, 11)
                             }
                             .buttonStyle(.plain)
                             if result.id != group.results.last?.id {
-                                Divider().padding(.leading, AppLayout.panelPadding)
+                                Rectangle().fill(AppColour.rule).frame(height: 1)
                             }
                         }
                     }
-                    .background(AppColour.panel)
-                    .roundedRect()
                 }
             }
         }
@@ -90,7 +86,7 @@ private struct VerseSearchRow: View {
             if favorites.isFavorite(result.verse) {
                 Image(systemName: "star.fill")
                     .font(.footnote)
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(AppColour.star)
                     .accessibilityLabel("Favourite")
             }
             RowChevron()

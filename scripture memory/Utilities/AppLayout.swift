@@ -15,6 +15,8 @@ enum AppLayout {
     /// Corner radius for panels, matching iOS 26's grouped-list sections.
     /// Controls use capsules.
     static let cornerRadius: CGFloat = 26
+    /// Corner radius for outlined boxes, fields and buttons.
+    static let boxRadius: CGFloat = 12
     /// Corner radius for cards (flashcards, pack covers): tighter than a panel,
     /// like the printed cards they stand for.
     static let cardRadius: CGFloat = 10
@@ -57,12 +59,9 @@ extension View {
         clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 
-    /// The white rounded panel Home's cards sit on, matching grouped-list sections.
+    /// A white box with a hairline outline.
     func groupedPanel() -> some View {
-        background(
-            RoundedRectangle(cornerRadius: AppLayout.cornerRadius, style: .continuous)
-                .fill(AppColour.panel)
-        )
+        outlined()
     }
 
     /// Centres content in a column no wider than `maxWidth`. A no-op on a phone;

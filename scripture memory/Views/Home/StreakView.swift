@@ -32,11 +32,11 @@ struct StreakView: View {
         return VStack(spacing: 28) {
             VStack(spacing: 4) {
                 Image(systemName: "flame.fill")
-                    .font(AppFont.font(44, .largeTitle))
-                    .foregroundStyle(lit ? AnyShapeStyle(Self.flameGradient) : AnyShapeStyle(AppColour.line))
+                    .font(AppFont.font(36, .largeTitle))
+                    .foregroundStyle(lit ? AppColour.flame : AppColour.line)
                     .symbolEffect(.bounce, options: .nonRepeating, value: count)
                 Text("\(count)")
-                    .font(AppFont.font(72, .largeTitle, .bold))
+                    .font(AppFont.font(60, .largeTitle, .bold))
                     .monospacedDigit()
                     .foregroundStyle(AppColour.ink)
                     .contentTransition(.numericText())
@@ -107,8 +107,6 @@ struct StreakView: View {
         withAnimation(AppMotion.repeated) { page = min(max(offset, oldest), 0) }
     }
 
-    static let flameGradient = LinearGradient(colors: [.yellow, .orange, .red],
-                                              startPoint: .top, endPoint: .bottom)
 }
 
 /// One month, a week per row. Practised days are filled; back-to-back practised
@@ -165,7 +163,7 @@ private struct MonthGrid: View {
                 }
                 Text("\(cal.component(.day, from: day))")
                     .font(.subheadline.weight(done ? .bold : .regular))
-                    .foregroundStyle(done ? AppColour.onInk : (day > Date() ? Color.secondary.opacity(0.5) : Color.primary))
+                    .foregroundStyle(done ? AppColour.onInk : (day > Date() ? AppColour.grey.opacity(0.75) : Color.primary))
             }
             .frame(height: cell)
         } else {
@@ -189,14 +187,15 @@ private struct MonthGrid: View {
         let leading = (cal.component(.weekday, from: first) - cal.firstWeekday + 7) % 7
         var days: [Date?] = Array(repeating: nil, count: leading)
         for d in range { days.append(cal.date(byAdding: .day, value: d - 1, to: first)) }
-        while days.count < 42 { days.append(nil) }
+        while days.count % 7 != 0 { days.append(nil) }
         return stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<$0 + 7]) }
     }
 
     private var accessibilitySummary: String {
         let all = weeks.flatMap { $0 }.compactMap { $0 }
-        let practised = all.filter(isDone).count
-        return "\(practised) of \(all.count) days active this month"
+        let practised = all.filter(isDone)
+        return "\(month.formatted(.dateTime.month(.wide).year())): \(practised.count) of \(all.count) days active"
+            + (practised.isEmpty ? "" : ", on the " + practised.map { "\(cal.component(.day, from: $0))" }.formatted(.list(type: .and)))
     }
 }
 

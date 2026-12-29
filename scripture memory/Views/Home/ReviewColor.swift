@@ -4,7 +4,7 @@ import SwiftUI
 enum ReviewColor {
     static let new   = adaptive(light: (0.20, 0.42, 0.72), dark: (0.50, 0.69, 0.92))
     static let learn = adaptive(light: (0.76, 0.21, 0.08), dark: (0.95, 0.53, 0.43))
-    static let due   = adaptive(light: (0.00, 0.54, 0.02), dark: (0.45, 0.78, 0.48))
+    static let due   = adaptive(light: (0.00, 0.48, 0.01), dark: (0.45, 0.78, 0.48))
 
     private static func adaptive(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
         Color(UIColor { traits in

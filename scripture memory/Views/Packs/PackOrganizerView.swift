@@ -12,7 +12,7 @@ struct PackOrganizerView: View {
     var body: some View {
         NavigationStack {
             AppList {
-                Section {
+                AppSection(note: "Drag to reorder. Hidden packs don't appear in Packs, Daily Review, Quiz or Search.") {
                     ForEach(store.arranged(from: allPacks)) { pack in
                         row(pack)
                     }
@@ -21,14 +21,6 @@ struct PackOrganizerView: View {
                                    from: source, to: destination)
                         Analytics.log(.packsReordered)
                     }
-                } header: {
-                    // At the top, not a footer — users won't scroll past every pack
-                    // to read an instruction at the bottom. Footnote/secondary so it
-                    // reads as a caption, not a heading.
-                    Text("Drag to reorder. Hidden packs don't appear in Packs, Daily Review, Quiz or Search.")
-                        .font(.footnote)
-                        .foregroundStyle(AppColour.grey)
-                        .textCase(nil)
                 }
             }
             .navigationTitle("Edit Packs")
@@ -80,9 +72,7 @@ struct PackOrganizerView: View {
                 Image(systemName: isHidden ? "eye.slash" : "eye")
                     .font(.system(size: 17))
                     .foregroundStyle(isHidden ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
-                    // Still a 44pt target, but only 30 of it counts toward the
-                    // row's height — the drag handle sets that anyway.
-                    .frame(width: 44, height: 30)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)

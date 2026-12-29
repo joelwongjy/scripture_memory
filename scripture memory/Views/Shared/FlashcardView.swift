@@ -139,7 +139,7 @@ struct FlashcardView: View, Equatable {
 
             if isComplete {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.green)
+                    .foregroundStyle(AppColour.good)
                     .font(.system(size: 10))
             }
         }

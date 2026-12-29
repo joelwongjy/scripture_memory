@@ -87,7 +87,7 @@ struct DailyReviewCard: View {
 
     private func title(_ text: String) -> some View {
         Text(text)
-            .font(.title3.weight(.bold))
+            .font(.title3.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -107,7 +107,7 @@ struct DailyReviewCard: View {
         HStack(spacing: 3) {
             Text("\(value)")
                 .fontWeight(.semibold)
-                .foregroundStyle(value > 0 ? color : Color(.tertiaryLabel))
+                .foregroundStyle(value > 0 ? color : AppColour.grey.opacity(0.75))
                 .contentTransition(.numericText())
             Text(label)
                 .foregroundStyle(AppColour.grey)
@@ -128,7 +128,7 @@ struct DailyReviewCard: View {
                 .onAppear { appeared = true }
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.reviewedToday() > 0 ? "Done for today" : "All caught up")
-                    .font(.title3.weight(.bold))
+                    .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Text(caughtUpMessage(counts))
                     .font(.subheadline)

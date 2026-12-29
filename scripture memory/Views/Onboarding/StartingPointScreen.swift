@@ -12,6 +12,7 @@ struct StartingPointScreen: View {
     /// The starting point the user has tapped but not yet confirmed. Seeded from
     /// the existing progress so re-opening shows the current pick.
     @State private var pending: Verse?
+    @State private var confirmsMoveBack = false
 
     init(packs: [Pack], ordered: [Verse], isOnboarding: Bool, currentKey: String?,
          onPick: @escaping (Verse) -> Void, onCancel: @escaping () -> Void) {
@@ -25,17 +26,18 @@ struct StartingPointScreen: View {
 
     var body: some View {
         AppList {
-            Section {
+            AppSection {
                 Button {
                     guard let first = ordered.first else { return }
                     pending = first
                     HapticEngine.light()
                 } label: {
                     HStack {
-                        Label("Start from the beginning", systemImage: "flag.fill")
-                            .foregroundStyle(.primary)
+                        Text("Start from the beginning")
+                            .fontWeight(.medium)
+                            .foregroundStyle(AppColour.ink)
                         Spacer()
-                        if isSelected(ordered.first) { SelectionCheckmark() }
+                        Radio(isOn: isSelected(ordered.first))
                     }
                 }
             }
@@ -45,7 +47,8 @@ struct StartingPointScreen: View {
             // specific, non-first verse — otherwise both would show a check.
             PackVersePicker(packs: packs,
                             selectedKey: pending?.srsKey == ordered.first?.srsKey ? nil : pending?.srsKey,
-                            header: "Pick where you stopped") { pending = $0 }
+                            header: "Or pick the verse you’re learning next",
+                            note: "Verses before it are marked as learnt.") { pending = $0 }
         }
         .navigationTitle(isOnboarding ? "Your Starting Point" : "Current Verse")
         .navigationBarTitleDisplayMode(.inline)
@@ -61,12 +64,24 @@ struct StartingPointScreen: View {
 
     private var confirmBar: some View {
         BottomActionBar {
-            PrimaryActionButton(title: "Confirm", isEnabled: pending != nil) {
+            PrimaryActionButton(title: pending.map { "Start at \($0.book) \($0.reference)" } ?? "Choose a Verse",
+                                isEnabled: pending != nil) {
                 guard let pending else { return }
                 HapticEngine.light()
-                onPick(pending)
+                if unlearnt(by: pending) > 0 { confirmsMoveBack = true } else { onPick(pending) }
+            }
+            .alert(pending.map { "Move back to \($0.book) \($0.reference)?" } ?? "", isPresented: $confirmsMoveBack, presenting: pending) { verse in
+                Button("Cancel", role: .cancel) {}
+                Button("Move Back", role: .destructive) { onPick(verse) }
+            } message: { verse in
+                Text("\(Wording.verses(unlearnt(by: verse))) will be marked as not learnt.")
             }
         }
+    }
+
+    private func unlearnt(by verse: Verse) -> Int {
+        guard let i = ordered.firstIndex(where: { $0.srsKey == verse.srsKey }) else { return 0 }
+        return ordered[i...].filter(LearningStore.shared.isLearnt).count
     }
 
     private func isSelected(_ verse: Verse?) -> Bool {

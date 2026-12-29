@@ -17,6 +17,7 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
     var highlight: String? = nil
     @ViewBuilder var leading:  Leading
     @ViewBuilder var trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: Self.accessorySpacing) {
@@ -26,7 +27,7 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
                     Text("\(verse.book) \(verse.reference)")
                         .font(Self.referenceFont)
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     if let pinned = verse.pinnedVersion {
                         Text(VerseTranslation.badgeLabel(pinned))
                             .font(.caption.weight(.semibold))
@@ -36,7 +37,7 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
                 Text(subtitle)
                     .font(Self.titleFont)
                     .foregroundStyle(AppColour.grey)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 if showsPreview {
                     preview
                         .font(Self.previewFont)

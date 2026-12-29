@@ -29,7 +29,7 @@ struct FavoriteStarButton: View {
         } label: {
             Image(systemName: isFavorite ? "star.fill" : "star")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(isFavorite ? AppColour.star : AppColour.grey)
                 // `.offUp` over the default `.downUp`: one glyph leaves as the
                 // other arrives instead of the two crossing, which halves the
                 // distance the swap has to cover.

@@ -90,7 +90,7 @@ struct SettingsView: View {
     }
 
     private var list: some View {
-        List {
+        AppList {
             Group {
                 studySection
                 learningSection
@@ -101,9 +101,7 @@ struct SettingsView: View {
                 dataSection
                 aboutSection
             }
-            .listRowBackground(AppColour.panel)
         }
-        .appPage()
         .navigationTitle("Settings")
         .toolbarTitleDisplayMode(.inlineLarge)
         .analyticsScreen(.settings)
@@ -112,21 +110,22 @@ struct SettingsView: View {
     // MARK: - Sections
 
     private var studySection: some View {
-        Section {
-            Picker("Study Mode", selection: studyModeSelection) {
-                ForEach(StudyMode.allCases, id: \.self) { mode in
-                    Text(mode.displayName).tag(mode)
+        AppSection(title: "Study", footer: studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions) {
+            ForEach(StudyMode.allCases, id: \.self) { mode in
+                Button { studyModeSelection.wrappedValue = mode } label: {
+                    HStack {
+                        Text(mode.displayName)
+                        Spacer()
+                        Radio(isOn: mode == studyMode)
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(mode == studyMode ? .isSelected : [])
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
             if studyMode.usesWordBlanks {
                 Toggle("Hard Mode", isOn: $hardMode)
             }
-        } header: {
-            ListHeading("Study")
-        } footer: {
-            Text(studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions)
         }
     }
 
@@ -136,20 +135,12 @@ struct SettingsView: View {
                 showLearningSetup = true
             } label: {
                 HStack(spacing: 8) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) {
-                            rowLabel("Current Verse", "bookmark.fill")
-                            Spacer(minLength: 8)
-                            Text(currentLearningLabel).foregroundStyle(AppColour.grey)
-                        }
-                        .lineLimit(1)
-                        VStack(alignment: .leading, spacing: 2) {
-                            rowLabel("Current Verse", "bookmark.fill")
-                            Text(currentLearningLabel).foregroundStyle(AppColour.grey)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Current verse").fontWeight(.medium)
+                        Text(currentLearningLabel).font(.subheadline).foregroundStyle(AppColour.grey)
                     }
-                    RowChevron()
+                    Spacer(minLength: 8)
+                    SmallQuietLabel("Change")
                 }
                 .contentShape(Rectangle())
             }
@@ -247,7 +238,7 @@ struct SettingsView: View {
                 showResetSRSAlert = true
             } label: {
                 rowLabel("Reset Review Progress", "arrow.counterclockwise")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AppColour.wrong)
             }
         }
         .alert("Reset Review Progress?", isPresented: $showResetSRSAlert) {
@@ -261,21 +252,20 @@ struct SettingsView: View {
     }
 
     private var aboutSection: some View {
-        Section {
+        AppSection(title: "About") {
             LabeledContent("Version", value: appVersionString)
             NavigationLink {
                 AcknowledgmentsView()
             } label: {
                 Text("Acknowledgments")
             }
-        } header: {
-            ListHeading("About")
-        } footer: {
             Text("Made with God's ❤️ for The Navigators")
-                .font(.system(.subheadline, design: .serif))
+                .font(.footnote)
+                .foregroundStyle(AppColour.grey)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 4)
                 .padding(.bottom, 28)
+                .listRowSeparator(.hidden)
         }
     }
 

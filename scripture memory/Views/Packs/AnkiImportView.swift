@@ -77,30 +77,17 @@ struct AnkiImportView: View {
 
     private var intro: some View {
         AppList {
-            Section {
-                VStack(spacing: 10) {
-                    Image(systemName: "square.and.arrow.down.on.square.fill")
-                        .font(.largeTitle)
-                        .foregroundStyle(Color.accentColor)
-                        .accessibilityHidden(true)
-                    Text("Bring Your Deck")
-                        .font(.title2.weight(.bold))
-                    Text("Bring your verses and review schedule.")
-                        .font(.body)
-                        .foregroundStyle(AppColour.grey)
-                }
-                .multilineTextAlignment(.center)
+            AppSection {
+                ScreenIntro(symbol: "square.and.arrow.down", title: "Bring your deck",
+                            message: "Your verses and review schedule come with it.")
                 .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
+                .padding(.vertical, 12)
+                .listRowSeparator(.hidden)
             }
-            Section {
-                Label("Choose your deck, then Export.", systemImage: "1.circle")
-                Label("Pick Anki Deck Package, with scheduling.", systemImage: "2.circle")
-                Label("Save to Files, then choose it below.", systemImage: "3.circle")
-            } header: {
-                ListHeading("Export from Anki")
-            } footer: {
-                Text("Works with AnkiMobile, AnkiDroid and desktop Anki.")
+            AppSection(title: "Export from Anki", footer: "Works with AnkiMobile, AnkiDroid and desktop Anki.") {
+                step(1, "Choose your deck, then Export.")
+                step(2, "Pick Anki Deck Package, with scheduling.")
+                step(3, "Save to Files, then choose it below.")
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -110,23 +97,26 @@ struct AnkiImportView: View {
         }
     }
 
+    private func step(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Text("\(number)").monospacedDigit().foregroundStyle(AppColour.grey).accessibilityHidden(true)
+            Text(text)
+        }
+    }
+
     private func review(_ plan: AnkiImportPlan) -> some View {
         AppList {
             ForEach(Array(plan.decks.enumerated()), id: \.offset) { i, deck in
                 if i < decks.count { deckSection(deck, choice: $decks[i]) }
             }
             if !plan.matches.isEmpty {
-                Section {
+                AppSection(title: plan.matches.count == 1 ? "1 verse already in the app" : "\(plan.matches.count) verses already in the app",
+                           footer: "Matching text and translations use the built-in cards. Your newer reviews stay in place.") {
                     Toggle("Keep Anki Progress", isOn: $includeMatches)
-                } header: {
-                    Text(plan.matches.count == 1 ? "1 verse already in the app"
-                                                 : "\(plan.matches.count) verses already in the app")
-                } footer: {
-                    Text("Matching text and translations use the built-in cards. Your newer reviews stay in place.")
                 }
             }
             if !plan.skipped.isEmpty {
-                Section {
+                AppSection {
                     DisclosureGroup(isExpanded: $showsSkipped) {
                         ForEach(Array(plan.skipped.prefix(50).enumerated()), id: \.offset) { _, front in
                             Text(front.isEmpty ? "Empty note" : front)
@@ -145,7 +135,8 @@ struct AnkiImportView: View {
 
     private func deckSection(_ deck: AnkiImportPlan.Deck, choice: Binding<AnkiImporter.DeckChoice>) -> some View {
         let withProgress = deck.verses.lazy.filter(\.hasProgress).count
-        return Section {
+        return AppSection(title: deck.name, footer: Wording.verses(deck.verses.count)
+            + (withProgress > 0 ? (choice.wrappedValue.keepSchedule ? " · \(withProgress) scheduled" : " · Start fresh") : "")) {
             Toggle("Import as Pack", isOn: choice.include)
             if choice.wrappedValue.include {
                 LabeledContent("Pack Name") {
@@ -168,17 +159,12 @@ struct AnkiImportView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-        } header: {
-            ListHeading(deck.name)
-        } footer: {
-            Text(deck.verses.count == 1 ? "1 verse" : "\(deck.verses.count) verses")
-                + Text(withProgress > 0 ? (choice.wrappedValue.keepSchedule ? " · \(withProgress) scheduled" : " · Start fresh") : "")
         }
     }
 
     private func done(_ summary: AnkiImportSummary) -> some View {
         AppList {
-            Section {
+            AppSection(title: "Imported", footer: "Known cards come up in Daily Review when due.") {
                 if summary.versesAdded > 0 {
                     LabeledContent("Verses added", value: "\(summary.versesAdded)")
                     LabeledContent(summary.packsCreated == 1 ? "New pack" : "New packs", value: "\(summary.packsCreated)")
@@ -187,8 +173,6 @@ struct AnkiImportView: View {
                     LabeledContent("Built-in cards matched", value: "\(summary.matchedBundled)")
                 }
                 LabeledContent("Schedules imported", value: "\(summary.progressCarried)")
-            } footer: {
-                Text("Known cards come up in Daily Review when due.")
             }
         }
     }

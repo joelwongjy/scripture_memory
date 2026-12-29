@@ -212,6 +212,7 @@ struct PouchVerseCard<Accessory: View>: View {
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(verse.spokenHeading). \(verse.verse)")
+        .accessibilityValue(isLearnt ? "Learnt" : "")
     }
 
     private var reference: String { "\(verse.book) \(verse.reference)" }

@@ -29,10 +29,9 @@ struct BookList: View {
         LazyVStack(alignment: .leading, spacing: 8) {
             ForEach(shelves, id: \.testament) { shelf in
                 Text(shelf.testament.rawValue)
-                    .font(.title3.weight(.semibold))
+                    .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, AppLayout.panelPadding)
-                    .padding(.top, 12)
+                    .padding(.top, 16)
                 VStack(spacing: 0) {
                     ForEach(shelf.books, id: \.name) { book in
                         if book.name != shelf.books.first?.name { divider }
@@ -45,8 +44,6 @@ struct BookList: View {
                         }
                     }
                 }
-                .groupedPanel()
-                .roundedRect()
             }
         }
         .padding(.horizontal, AppLayout.screenMargin)
@@ -68,7 +65,7 @@ struct BookList: View {
     }
 
     private var divider: some View {
-        Divider().padding(.leading, AppLayout.panelPadding)
+        Rectangle().fill(AppColour.rule).frame(height: 1)
     }
 
     private func bookRow(_ name: String, count: Int) -> some View {
@@ -80,7 +77,7 @@ struct BookList: View {
         } label: {
             HStack(spacing: 8) {
                 Text(name)
-                    .font(.body.weight(isExpanded ? .semibold : .regular))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                 Spacer(minLength: 8)
                 Text("\(count)")
@@ -89,7 +86,6 @@ struct BookList: View {
                 RowChevron()
                     .rotationEffect(isExpanded ? .degrees(90) : .zero)
             }
-            .padding(.horizontal, AppLayout.panelPadding)
             .padding(.vertical, AppLayout.panelRowPadding)
             .contentShape(Rectangle())
         }
@@ -107,7 +103,6 @@ struct BookList: View {
             }, trailing: {
                 RowChevron()
             })
-            .padding(.horizontal, AppLayout.panelPadding)
             .padding(.vertical, 10)
         }
         .buttonStyle(.plain)
