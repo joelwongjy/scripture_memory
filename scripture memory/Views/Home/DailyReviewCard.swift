@@ -7,6 +7,7 @@ import SwiftUI
 /// session or a Settings change moves them, even if Home's inputs didn't change.
 struct DailyReviewCard: View {
     let activePacks: [Pack]
+    let packsLabel: String
     let onStart: (TestSession) -> Void
 
     @ObservedObject private var store = SRSStore.shared
@@ -38,9 +39,8 @@ struct DailyReviewCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, AppLayout.panelRowPadding)
-        .padding(.horizontal, AppLayout.panelPadding)
-        .groupedPanel()
+        .padding(16)
+        .floatingCard()
     }
 
     // MARK: - States
@@ -59,6 +59,7 @@ struct DailyReviewCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
+            packsLink
         }
     }
 
@@ -66,36 +67,54 @@ struct DailyReviewCard: View {
     private func due(_ counts: DueCounts) -> some View {
         let action = studyMode == .flashcards ? "Review with Flashcards" : "Start review"
         return VStack(spacing: 16) {
-            HStack(spacing: 0) {
-                count("New",   counts.newToday, color: ReviewColor.new,   hint: ReviewCountHint.new)
-                count("Learn", counts.learning, color: ReviewColor.learn, hint: ReviewCountHint.learn)
-                count("Due",   counts.review,   color: ReviewColor.due,   hint: ReviewCountHint.due)
+            HStack(spacing: 14) {
+                PackFan(packs: counts.packs)
+                VStack(alignment: .leading, spacing: 4) {
+                    title("Daily review")
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { tally(counts) }
+                        VStack(alignment: .leading, spacing: 2) { tally(counts) }
+                    }
+                }
+                Spacer(minLength: 0)
+                packsLink
             }
-            Button(action: start) {
-                Text(action)
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .buttonBorderShape(.capsule)
-            .tint(.accentColor)
-            .accessibilityLabel("\(action), \(counts.total) \(counts.total == 1 ? "card" : "cards")")
+            Button(action: start) { Text(action) }
+                .buttonStyle(InkButtonStyle())
+                .accessibilityLabel("\(action), \(counts.total) \(counts.total == 1 ? "card" : "cards")")
         }
-        .padding(.vertical, 4)
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text)
+            .font(.title3.weight(.bold))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var packsLink: some View {
+        NavigationLink { PacksReviewView() } label: { RoundSymbol(name: "slider.horizontal.3") }
+            .buttonStyle(CardButtonStyle())
+            .accessibilityLabel("Packs in review, \(packsLabel)")
+    }
+
+    @ViewBuilder private func tally(_ counts: DueCounts) -> some View {
+        count("new",   counts.newToday, color: ReviewColor.new,   hint: ReviewCountHint.new)
+        count("learn", counts.learning, color: ReviewColor.learn, hint: ReviewCountHint.learn)
+        count("due",   counts.review,   color: ReviewColor.due,   hint: ReviewCountHint.due)
     }
 
     private func count(_ label: String, _ value: Int, color: Color, hint: String) -> some View {
-        VStack(spacing: 2) {
+        HStack(spacing: 3) {
             Text("\(value)")
-                .font(.system(size: 28, weight: .semibold, design: .rounded))
+                .fontWeight(.semibold)
                 .foregroundStyle(value > 0 ? color : Color(.tertiaryLabel))
                 .contentTransition(.numericText())
             Text(label)
-                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity)
+        .font(.subheadline)
+        .lineLimit(1)
+        .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityHint(hint)
     }
@@ -109,13 +128,15 @@ struct DailyReviewCard: View {
                 .onAppear { appeared = true }
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.reviewedToday() > 0 ? "Done for today" : "All caught up")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.title3.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
                 Text(caughtUpMessage(counts))
-                    .font(.system(size: 13))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
+            packsLink
         }
         .padding(.vertical, 6)
     }
@@ -163,6 +184,7 @@ struct DailyReviewCard: View {
         var newCandidates = 0
         /// Reviews waiting that today's limit holds back.
         var overLimit     = 0
+        var packs: [Pack] = []
         var total: Int { learning + review + newToday }
     }
 
@@ -176,6 +198,9 @@ struct DailyReviewCard: View {
                                                  policy: policy, now: now)
         counts.learning = served.filter { store.state(for: $0)?.phase == .learning }.count
         counts.review   = served.count - counts.learning
+        let waiting = Set(served.map(\.packName))
+        counts.packs = activePacks.filter { waiting.contains($0.name) }
+            + activePacks.filter { !waiting.contains($0.name) && !policy.fresh(in: $0.verses, store: store).isEmpty }
         counts.newCandidates = activePacks.reduce(0) { $0 + policy.fresh(in: $1.verses, store: store).count }
         counts.newToday = min(SRSQueueBuilder.globalNewRemaining(store: store, newCap: newCap, now: now),
                               counts.newCandidates)

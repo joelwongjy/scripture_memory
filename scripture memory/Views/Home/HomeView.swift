@@ -67,7 +67,7 @@ struct HomeView: View {
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         .defaultScrollAnchor(.top)
-        .background(Color(.systemGroupedBackground))
+        .background(Color(.systemBackground))
         .navigationTitle("Home")
         .analyticsScreen(.home)
         .toolbarTitleDisplayMode(.inlineLarge)
@@ -96,7 +96,7 @@ struct HomeView: View {
     }
 
     private var dashboard: some View {
-        VStack(spacing: AppLayout.spacing) {
+        VStack(spacing: 24) {
             if !flashcardsNoticeSeen, studyMode != .flashcards {
                 flashcardsNotice
             } else if showAppIconNotice {
@@ -112,11 +112,9 @@ struct HomeView: View {
             } else {
                 learningCards
                 dailyReview
-                    .padding(.top, 8)
             }
             if !packs.isEmpty {
-                GroupCard(onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
-                    .padding(.top, 8)
+                GroupCard(packs: drawPacks, onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
             }
         }
         .padding(.horizontal, AppLayout.screenMargin)
@@ -126,17 +124,7 @@ struct HomeView: View {
     }
 
     private var dailyReview: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Daily Review")
-                    .font(.title3.weight(.bold))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                packsReviewLink
-            }
-            .padding(.horizontal, 20)
-            DailyReviewCard(activePacks: activePacks) { cover = .review($0) }
-        }
+        DailyReviewCard(activePacks: activePacks, packsLabel: packsLinkLabel) { cover = .review($0) }
     }
 
     private var flashcardsNotice: some View {
@@ -178,7 +166,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
-        .groupedPanel()
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 24, style: .continuous))
     }
 
     private var showAppIconNotice: Bool {
@@ -258,7 +246,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
-        .groupedPanel()
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 24, style: .continuous))
     }
 
     // MARK: - Learning
@@ -289,25 +277,10 @@ struct HomeView: View {
         cover = .pack(spot.pack, index: spot.indexInPack)
     }
 
-    // MARK: - Packs Link
-
-    /// Low-emphasis link to "Packs in Review", on the section header like a
-    /// "See All". Every pack is reviewed by default, so it's rarely changed.
-    private var packsReviewLink: some View {
-        NavigationLink {
-            PacksReviewView()
-        } label: {
-            HStack(spacing: 4) {
-                Text(packsLinkLabel)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-            }
-            .font(.system(size: 15))
-            .foregroundStyle(Color.accentColor)
-            .contentShape(Rectangle().inset(by: -12))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Packs in review, \(packsLinkLabel)")
+    private var drawPacks: [Pack] {
+        let last = DrawMemory.load().packs
+        let remembered = last.compactMap { name in packs.first { $0.name == name } }
+        return remembered + packs.filter { !last.contains($0.name) }
     }
 
     private var packsLinkLabel: String {
