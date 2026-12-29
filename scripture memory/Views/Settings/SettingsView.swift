@@ -52,7 +52,44 @@ struct SettingsView: View {
         })
     }
 
+    // Built in three steps because Xcode 26 can't type-check the whole chain at once.
     var body: some View {
+        loggedList
+            // Hosted on the List (not the Learning Section) so the first presentation
+            // doesn't self-dismiss — a sheet anchored to a lazy List section can tear
+            // down on its initial layout pass.
+            .sheet(isPresented: $showLearningSetup) {
+                LearningSetupView()
+            }
+            .sheet(item: $exportedFile) { file in
+                ActivityView(items: [file.url])
+                    .presentationDetents([.medium, .large])
+            }
+            .alert("Couldn’t Export Deck", isPresented: $exportFailed) {
+                Button("Try Again", action: exportToAnki)
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("Check that you have enough free space and try again.")
+            }
+            .alert("Nothing to Export Yet", isPresented: $nothingToExport) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text("Start a pack or make your own, and it will be included.")
+            }
+    }
+
+    private var loggedList: some View {
+        list
+            .onChange(of: hardMode)           { _, v in logSetting("hardMode", String(v)) }
+            .onChange(of: newCapAmount)       { _, v in logSettingOnceSettled("newCards", String(v)) }
+            .onChange(of: newCapUnit)         { _, v in logSetting("newCardsPer", v.rawValue) }
+            .onChange(of: dailyReviewCap)     { _, v in logSettingOnceSettled("reviewsPerDay", String(v)) }
+            .onChange(of: reviewsKnownVerses) { _, v in logSetting("reviewEarlierVerses", String(v)) }
+            .onChange(of: cardAppearance)     { _, v in logSetting("cardAppearance", v.rawValue) }
+            .onChange(of: reminderEnabled)    { _, v in logSetting("dailyReminder", String(v)) }
+    }
+
+    private var list: some View {
         List {
             studySection
             learningSection
@@ -65,34 +102,6 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .analyticsScreen(.settings)
-        .onChange(of: hardMode)           { _, v in logSetting("hardMode", String(v)) }
-        .onChange(of: newCapAmount)       { _, v in logSettingOnceSettled("newCards", String(v)) }
-        .onChange(of: newCapUnit)         { _, v in logSetting("newCardsPer", v.rawValue) }
-        .onChange(of: dailyReviewCap)     { _, v in logSettingOnceSettled("reviewsPerDay", String(v)) }
-        .onChange(of: reviewsKnownVerses) { _, v in logSetting("reviewEarlierVerses", String(v)) }
-        .onChange(of: cardAppearance)     { _, v in logSetting("cardAppearance", v.rawValue) }
-        .onChange(of: reminderEnabled)    { _, v in logSetting("dailyReminder", String(v)) }
-        // Hosted on the List (not the Learning Section) so the first presentation
-        // doesn't self-dismiss — a sheet anchored to a lazy List section can tear
-        // down on its initial layout pass.
-        .sheet(isPresented: $showLearningSetup) {
-            LearningSetupView()
-        }
-        .sheet(item: $exportedFile) { file in
-            ActivityView(items: [file.url])
-                .presentationDetents([.medium, .large])
-        }
-        .alert("Couldn’t Export Deck", isPresented: $exportFailed) {
-            Button("Try Again", action: exportToAnki)
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text("Check that you have enough free space and try again.")
-        }
-        .alert("Nothing to Export Yet", isPresented: $nothingToExport) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text("Start a pack or make your own, and it will be included.")
-        }
     }
 
     // MARK: - Sections
