@@ -197,7 +197,6 @@ private fun LearningSection(
                 spot = featured,
                 onOpen = { onOpen(featured) },
                 onChangePin = onChangePin,
-                onUnpin = learning::unpin,
             )
             if (featured.isPinned && !learning.isCurrent(featured.verse) && cursor != null) {
                 GoToCurrentVerseCard(cursor.verse) { onOpen(cursor) }

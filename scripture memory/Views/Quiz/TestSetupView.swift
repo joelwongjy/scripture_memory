@@ -26,13 +26,6 @@ struct TestSetupView: View {
     @State private var selectedVerseIds:  Set<Int>    = []
     @State private var expandedPackIds:   Set<String> = []
 
-    /// Live row positions, and the state of an in-flight two-finger drag.
-    @State private var dragFrames = DragSelectFrames()
-    /// What the drag is doing: `true` selects everything it crosses, `false`
-    /// clears. Decided by the first row touched, so a run never alternates.
-    @State private var dragSelects = true
-    /// Rows already handled by this drag — re-entering one mustn't flip it back.
-    @State private var dragVisited: Set<Int> = []
     @State private var quizCount:         Int         = 5
     @State private var activeSession:     TestSession? = nil
     @State private var savedSession:      TestSession? = nil
@@ -116,16 +109,6 @@ struct TestSetupView: View {
                 }
             }
         }
-        // Two-finger drag anywhere over the list to select a run of verses.
-        // Zero-sized and non-interactive: it only exists to find the enclosing
-        // scroll view and hang a gesture off it.
-        .background(
-            TwoFingerDragSelect(
-                onDrag: { point, isFirst in handleDragSelect(at: point, isFirst: isFirst) },
-                onEnd:  { dragVisited.removeAll() }
-            )
-            .frame(width: 0, height: 0)
-        )
         .listStyle(.insetGrouped)
         .animation(AppMotion.content, value: expandedPackIds)
         .animation(AppMotion.content, value: savedSession != nil)
@@ -336,7 +319,6 @@ struct TestSetupView: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) { upToHereButton(verse) }
-        .dragSelectRow(id: verse.id, in: dragFrames)
         .accessibilityLabel("\(verse.spokenHeading)")
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -387,21 +369,6 @@ struct TestSetupView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Select all verses up to \(verse.spokenHeading)")
-    }
-
-    /// Applies a two-finger drag to whichever verse row is under the finger. The
-    /// first row decides the direction for the whole drag (select or clear), and
-    /// `dragVisited` stops a row flipping again when the finger wobbles back.
-    private func handleDragSelect(at point: CGPoint, isFirst: Bool) {
-        guard let id = dragFrames.row(at: point) else { return }
-        if isFirst {
-            dragVisited.removeAll()
-            dragSelects = !selectedVerseIds.contains(id)
-        }
-        guard !dragVisited.contains(id) else { return }
-        dragVisited.insert(id)
-        if dragSelects { selectedVerseIds.insert(id) } else { selectedVerseIds.remove(id) }
-        HapticEngine.light()
     }
 
     /// Replaces the selection rather than adding to it: the shortcuts read as

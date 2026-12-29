@@ -128,11 +128,11 @@ fun RecallInputField(
         inputRevision += 1
         if (studyMode == StudyMode.firstLetter) {
             field = firstLetter.accept(incoming) { grapheme ->
-                if (vm.processFirstLetterInput(grapheme)) HapticEngine.light() else miss()
+                if (!vm.processFirstLetterInput(grapheme)) miss()
             }
         } else {
             field = fullWord.accept(incoming) { word ->
-                if (vm.processFullWordInput(word)) HapticEngine.light() else miss()
+                if (!vm.processFullWordInput(word)) miss()
             }
             vm.inputText = field.text
         }

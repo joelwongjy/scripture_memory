@@ -126,9 +126,6 @@ fun TestSetupScreen() {
 
     var selectedVerseIds by remember { mutableStateOf(emptySet<Int>()) }
     var expandedPackIds by remember { mutableStateOf(emptySet<String>()) }
-    val dragFrames = remember { DragSelectFrames() }
-    var dragSelects by remember { mutableStateOf(true) }
-    val dragVisited = remember { HashSet<Int>() }
     var quizCount by remember { mutableIntStateOf(5) }
     var savedSession by remember { mutableStateOf<TestSession?>(null) }
     var showOverwriteAlert by remember { mutableStateOf(false) }
@@ -207,17 +204,6 @@ fun TestSetupScreen() {
         return if (i < 0) emptyList() else catalogue.take(i + 1)
     }
 
-    fun handleDragSelect(point: androidx.compose.ui.geometry.Offset, isFirst: Boolean) {
-        val id = dragFrames.row(point) ?: return
-        if (isFirst) {
-            dragVisited.clear()
-            dragSelects = id !in selectedVerseIds
-        }
-        if (!dragVisited.add(id)) return
-        selectedVerseIds = if (dragSelects) selectedVerseIds + id else selectedVerseIds - id
-        HapticEngine.light()
-    }
-
     TrackScreen(AnalyticsScreen.quiz)
     LaunchedEffect(Unit) {
         AppDefaults.standard.getInt(quizCountKey)?.takeIf { it >= 1 }?.let { quizCount = it }
@@ -246,8 +232,7 @@ fun TestSetupScreen() {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .twoFingerDragSelect(::handleDragSelect) { dragVisited.clear() },
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
     ) {
         val compactBar = maxHeight < compactBarHeight
         CompositionLocalProvider(LocalBottomBarPadding provides inset + barSpace) {
@@ -371,7 +356,6 @@ fun TestSetupScreen() {
                                         tint = row.pack.tint,
                                         isSelected = isSelected,
                                         showsDivider = !last,
-                                        frames = dragFrames,
                                         onToggle = {
                                             selectedVerseIds = if (isSelected) selectedVerseIds - verse.id else selectedVerseIds + verse.id
                                             HapticEngine.light()

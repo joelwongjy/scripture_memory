@@ -61,8 +61,8 @@ struct DictationTile: View {
 /// button, and that glyph was ornament. Entire Verse mode keeps its own larger
 /// mic (`DictationTile`) — this field only exists in the two typing modes.
 ///
-/// Typing is scored by the view model; the field just reports right/wrong with
-/// haptics and a shake. Only Entire Verse contributes to the session score.
+/// Typing is scored by the view model; the field only reports a miss, with a
+/// haptic and a shake. Only Entire Verse contributes to the session score.
 struct RecallInputField: View {
     @ObservedObject var vm: RecallCardViewModel
     let studyMode: StudyMode
@@ -88,9 +88,7 @@ struct RecallInputField: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .onChange(of: vm.inputText) { _, value in
-                            if vm.processFullWordInput(value) {
-                                HapticEngine.light()
-                            } else if value.hasSuffix(" ") {
+                            if !vm.processFullWordInput(value), value.hasSuffix(" ") {
                                 miss()
                             }
                         }
@@ -111,7 +109,7 @@ struct RecallInputField: View {
             if vm.isCardComplete { break }
             if !vm.processFirstLetterInput(String(letter)) { correct = false }
         }
-        if correct { HapticEngine.light() } else { miss() }
+        if !correct { miss() }
     }
 
     private func miss() {
