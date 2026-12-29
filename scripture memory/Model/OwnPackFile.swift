@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 
 @MainActor
 final class OwnPackFile {
@@ -7,6 +7,7 @@ final class OwnPackFile {
     static let didChange = Notification.Name("scripture.ownPackFile.didChange")
     nonisolated static let containerIdentifier = "iCloud.joel.scripture-memory"
     nonisolated private static let filename = "ownPacks.json"
+    private static let accountKey = "ownPackFile.account.v1"
 
     private(set) var document: OwnPackDocument?
     /// The last copy this device and iCloud agreed on. Merging against it is what
@@ -19,6 +20,7 @@ final class OwnPackFile {
     private var hasGathered = false
     private var isSyncing = false
     private var needsSync = false
+    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     private let writer = DispatchQueue(label: "scripture.ownPackFile.writer", qos: .utility)
 
     private init() {
@@ -27,7 +29,9 @@ final class OwnPackFile {
         localURL = folder?.appendingPathComponent(Self.filename)
         agreedURL = folder?.appendingPathComponent("ownPacks.synced.json")
         document = localURL.flatMap(Self.read)
-        agreed = agreedURL.flatMap(Self.read)
+        // Without a local copy there is nothing the agreed one describes, and merging
+        // against it would read as everything having been deleted here.
+        agreed = document == nil ? nil : agreedURL.flatMap(Self.read)
         DispatchQueue.global(qos: .utility).async {
             let url = FileManager.default.url(forUbiquityContainerIdentifier: Self.containerIdentifier)?
                 .appendingPathComponent(Self.filename)
@@ -67,6 +71,7 @@ final class OwnPackFile {
 
     private func connect(_ url: URL?) {
         guard let url else { return }
+        forgetAgreedCopyIfAccountChanged()
         cloudURL = url
         let query = NSMetadataQuery()
         query.searchScopes = [NSMetadataQueryUbiquitousDataScope]
@@ -77,6 +82,18 @@ final class OwnPackFile {
                                                name: .NSMetadataQueryDidUpdate, object: query)
         self.query = query
         query.start()
+    }
+
+    /// The agreed copy came from one iCloud account and says nothing about another's.
+    private func forgetAgreedCopyIfAccountChanged() {
+        guard let token = FileManager.default.ubiquityIdentityToken,
+              let account = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: false)
+        else { return }
+        if let known = UserDefaults.standard.data(forKey: Self.accountKey), known != account {
+            agreed = nil
+            if let agreedURL { try? FileManager.default.removeItem(at: agreedURL) }
+        }
+        UserDefaults.standard.set(account, forKey: Self.accountKey)
     }
 
     @objc private func queryUpdated() {
@@ -104,77 +121,113 @@ final class OwnPackFile {
             }
         }
         isSyncing = true
-        let base = agreed
+        beginBackgroundTask()
         writer.async {
-            let (remote, hadConflicts) = Self.coordinatedRead(cloudURL, base: base)
-            Task { @MainActor in self.reconcile(with: remote, rewrite: hadConflicts, at: cloudURL) }
+            let copy = Self.readCloud(cloudURL)
+            Task { @MainActor in self.reconcile(with: copy, at: cloudURL) }
         }
     }
 
-    private func reconcile(with remote: OwnPackDocument?, rewrite: Bool, at cloudURL: URL) {
+    private func reconcile(with copy: CloudCopy?, at cloudURL: URL) {
+        // A copy we can't read may hold another device's work, so leave it alone.
+        guard let copy else { return finishSync() }
         let local = document ?? .empty
-        guard let remote else {
-            if local.packs.isEmpty, local.states.isEmpty {
-                finishSync()
-            } else {
-                writeToCloud(local, at: cloudURL)
-            }
-            return
-        }
-        var merged = OwnPackDocument.merge(local, remote, base: agreed)
-        let changesCloud = rewrite || !remote.sameContent(as: merged)
+        var merged = copy.merged.map { OwnPackDocument.merge(local, $0, base: agreed) } ?? local
+        let changesCloud = copy.current.map { !$0.sameContent(as: merged) } ?? !merged.sameContent(as: .empty)
         if changesCloud { merged.savedAt = Date() }
-        if document.map({ !$0.sameContent(as: merged) }) ?? true {
+        if document.map({ !$0.sameContent(as: merged) }) ?? (copy.current != nil) {
             document = merged
-            writeLocally(merged)
             NotificationCenter.default.post(name: Self.didChange, object: self)
         }
-        if changesCloud {
-            writeToCloud(merged, at: cloudURL)
+        let isAgreed = agreed.map { $0.sameContent(as: merged) } ?? false
+        if changesCloud || !copy.conflicts.isEmpty || (copy.current != nil && !isAgreed) {
+            settle(on: merged, replacing: copy, writesCloud: changesCloud, at: cloudURL)
         } else {
-            if agreed.map({ !$0.sameContent(as: merged) }) ?? true {
-                agreed = merged
-                if let agreedURL {
-                    writer.async { Self.write(Self.encoded(merged), to: agreedURL) }
-                }
-            }
             finishSync()
         }
     }
 
     private func finishSync() {
         isSyncing = false
-        guard needsSync else { return }
-        needsSync = false
-        sync()
+        if needsSync {
+            needsSync = false
+            sync()
+        }
+        if !isSyncing { endBackgroundTask() }
+    }
+
+    /// A round started by adding a verse should finish even if the app is left.
+    private func beginBackgroundTask() {
+        guard backgroundTask == .invalid else { return }
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Own packs sync") { [weak self] in
+            self?.endBackgroundTask()
+        }
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 
     // MARK: - Files
+
+    /// What one read of the iCloud file found. `current` is nil only when there is no
+    /// file yet.
+    private struct CloudCopy: @unchecked Sendable {
+        var current: OwnPackDocument?
+        /// `current` with the versions iCloud couldn't reconcile merged in.
+        var merged: OwnPackDocument?
+        var conflicts: [NSFileVersion] = []
+    }
 
     private func writeLocally(_ document: OwnPackDocument) {
         guard let localURL else { return }
         writer.async { Self.write(Self.encoded(document), to: localURL) }
     }
 
-    /// Records `document` as agreed only once it has reached the iCloud file. Were
-    /// it recorded first and the write failed, iCloud's older copy would look like
-    /// the newer change and undo ours.
-    private func writeToCloud(_ document: OwnPackDocument, at cloudURL: URL) {
-        let agreedURL = agreedURL
+    /// Saves a merged copy here, then in iCloud, and only then as the agreed one.
+    /// Were it agreed before either save and that save failed, the older copy left
+    /// behind would look like the newer change and undo this one everywhere.
+    private func settle(on document: OwnPackDocument, replacing copy: CloudCopy, writesCloud: Bool, at cloudURL: URL) {
+        let localURL = localURL, agreedURL = agreedURL
         writer.async {
             let data = Self.encoded(document)
-            var saved = false
-            var error: NSError?
-            NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: cloudURL, options: .forReplacing, error: &error) { target in
-                saved = Self.write(data, to: target)
+            var outcome = Outcome.failed
+            if let localURL, Self.write(data, to: localURL) {
+                outcome = writesCloud ? Self.writeCloud(data, replacing: copy.current, at: cloudURL) : .saved
             }
-            if saved, let agreedURL { Self.write(data, to: agreedURL) }
-            let reachedCloud = saved
+            if outcome == .saved {
+                if let agreedURL { Self.write(data, to: agreedURL) }
+                for version in copy.conflicts {
+                    version.isResolved = true
+                    try? version.remove()
+                }
+            }
+            let result = outcome
             Task { @MainActor in
-                if reachedCloud { self.agreed = document }
+                if result == .saved { self.agreed = document }
+                if result == .overtaken { self.needsSync = true }
                 self.finishSync()
             }
         }
+    }
+
+    private enum Outcome { case saved, failed, overtaken }
+
+    /// Leaves the file alone if another device's copy arrived since it was read.
+    nonisolated private static func writeCloud(_ data: Data?, replacing current: OwnPackDocument?, at url: URL) -> Outcome {
+        var outcome = Outcome.failed
+        var error: NSError?
+        NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forReplacing, error: &error) { target in
+            let exists = FileManager.default.fileExists(atPath: target.path)
+            guard exists == (current != nil), !exists || read(target) == current else {
+                outcome = .overtaken
+                return
+            }
+            outcome = write(data, to: target) ? .saved : .failed
+        }
+        return outcome
     }
 
     nonisolated private static func encoded(_ document: OwnPackDocument) -> Data? {
@@ -192,21 +245,26 @@ final class OwnPackFile {
         return try? JSONDecoder().decode(OwnPackDocument.self, from: data)
     }
 
-    nonisolated private static func coordinatedRead(_ url: URL, base: OwnPackDocument?) -> (OwnPackDocument?, Bool) {
-        var result: OwnPackDocument?
+    /// Nil if there is a file but it can't be read.
+    nonisolated private static func readCloud(_ url: URL) -> CloudCopy? {
+        var copy: CloudCopy?
         var error: NSError?
         NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, options: [], error: &error) { target in
-            result = read(target)
-        }
-        let conflicts = NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []
-        guard !conflicts.isEmpty else { return (result, false) }
-        for version in conflicts {
-            if let other = read(version.url) {
-                result = result.map { OwnPackDocument.merge($0, other, base: base) } ?? other
+            if let current = read(target) {
+                copy = CloudCopy(current: current, merged: current)
+            } else if !FileManager.default.fileExists(atPath: target.path) {
+                copy = CloudCopy()
             }
-            version.isResolved = true
         }
-        try? NSFileVersion.removeOtherVersionsOfItem(at: url)
-        return (result, true)
+        if copy == nil, !FileManager.default.fileExists(atPath: url.path) { copy = CloudCopy() }
+        guard var found = copy, let current = found.current else { return copy }
+        for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] {
+            guard let other = read(version.url) else { continue }
+            // One of the two may be what this device just wrote and so agreed on, which
+            // would make its changes look long settled. Without a base both are kept.
+            found.merged = OwnPackDocument.merge(found.merged ?? current, other)
+            found.conflicts.append(version)
+        }
+        return found
     }
 }

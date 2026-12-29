@@ -95,4 +95,18 @@ final class OwnPackDocumentTests: XCTestCase {
         XCTAssertEqual(merged.packs.map(\.id), ["p", "q"])
         XCTAssertEqual(Set(merged.states.keys), ["l", "r"])
     }
+
+    /// iCloud reports a conflict after both devices wrote their own copy, so each has
+    /// already recorded its own as agreed.
+    func testAConflictKeepsBothDevicesWork() {
+        let pad   = document(10, [pack("p", ["a", "pad"]), pack("new", ["n"])], states: [state("n", reviewed: 10)])
+        let phone = document(20, [pack("p", ["a", "shared"])], states: [state("a", reviewed: 20)])
+        let conflict = merge(pad, phone, base: nil)
+        for device in [pad, phone] {
+            let settled = merge(device, conflict, base: device)
+            XCTAssertEqual(Set(settled.packs[0].verses.map(\.id)), ["a", "pad", "shared"])
+            XCTAssertEqual(settled.packs.map(\.id), ["p", "new"])
+            XCTAssertEqual(Set(settled.states.keys), ["a", "n"])
+        }
+    }
 }
