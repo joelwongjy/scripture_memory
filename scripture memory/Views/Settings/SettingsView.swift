@@ -140,7 +140,7 @@ struct SettingsView: View {
                         Text(currentLearningLabel).font(.subheadline).foregroundStyle(AppColour.grey)
                     }
                     Spacer(minLength: 8)
-                    SmallQuietLabel("Change")
+                    Text("Change").textAction(.body)
                 }
                 .contentShape(Rectangle())
             }

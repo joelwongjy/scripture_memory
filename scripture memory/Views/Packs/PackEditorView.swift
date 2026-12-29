@@ -107,9 +107,7 @@ struct PackEditorView: View {
                 ListHeading("Cards")
                 Spacer()
                 if !pack.verses.isEmpty {
-                    EditButton()
-                        .font(.subheadline)
-                        .textCase(nil)
+                    EditButton().textAction(.body)
                 }
             }
             .padding(.top, 8)

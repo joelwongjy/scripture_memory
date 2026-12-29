@@ -152,7 +152,7 @@ struct HomeView: View {
                 Analytics.log(.settingChanged(setting: "studyMode", value: studyMode.rawValue))
             } label: {
                 Text("Use Flashcards")
-                    .font(.subheadline.weight(.semibold))
+                    .textAction()
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -221,15 +221,10 @@ struct HomeView: View {
             NavigationLink {
                 AppIconPickerView()
             } label: {
-                HStack(spacing: 4) {
-                    Text("Choose App Icon")
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                Text("Choose App Icon")
+                    .textAction()
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }

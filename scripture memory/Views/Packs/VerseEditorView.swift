@@ -217,7 +217,7 @@ struct VerseEditorView: View {
                 Text("Use \(VerseTranslation.displayName(builtIn.translation)) from \(builtIn.pack)")
                     .multilineTextAlignment(.leading)
             }
-            .font(.footnote.weight(.semibold))
+            .textAction(.footnote)
         } else if reference != nil {
             if duplicate {
                 Label("Already in this pack", systemImage: "exclamationmark.triangle.fill")
@@ -257,14 +257,17 @@ struct VerseEditorView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppColour.ink)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(AppColour.page, in: .capsule)
-                        .overlay { Capsule().strokeBorder(AppColour.line, lineWidth: 1) }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: AppLayout.boxRadius, style: .continuous)
+                                .strokeBorder(AppColour.ink, lineWidth: 1)
+                        }
+                        .contentShape(.rect)
                         .opacity(bibleAppURL == nil ? 0.4 : 1)
                 }
                 .buttonStyle(.plain)
                 .disabled(bibleAppURL == nil)
                 .accessibilityLabel(reference.map { "Find \($0.display) in the Bible app" } ?? "Find in the Bible app")
-                PasteButton(supportedContentTypes: [.text, .rtf, .html]) { providers in
+                PasteControl { providers in
                     guard let item = providers.first else { return }
                     // A Bible app may provide rich text without a plain string.
                     if item.canLoadObject(ofClass: NSString.self) {
@@ -279,7 +282,6 @@ struct VerseEditorView: View {
                         }
                     }
                 }
-                .labelStyle(.titleAndIcon)
                 // Recheck the available types when returning from Open in Bible.
                 // The system reads the contents only when the user taps Paste.
                 .id(clipboardRevision)
@@ -287,8 +289,6 @@ struct VerseEditorView: View {
                     if phase == .active { clipboardRevision += 1 }
                 }
             }
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
             .listRowSeparator(.hidden)
             Group {
             if pasteFailed {

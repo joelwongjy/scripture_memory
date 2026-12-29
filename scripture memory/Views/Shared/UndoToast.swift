@@ -52,8 +52,7 @@ struct UndoToast: View {
 
             Button(action: onUndo) {
                 Text("Undo")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .textAction(.footnote)
                     // Padded to a comfortable target — the toast is short-lived, so
                     // a miss costs the user the whole affordance.
                     .padding(.horizontal, 12)

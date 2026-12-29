@@ -16,6 +16,7 @@ enum AppColour {
     static let panel = make(0xF7F7F7, 0x1F1F1F)
     static let quiet = make(0xF2F2F2, 0x2E2E2E)
     static let line = make(0xDDDDDD, 0x3D3D3D, strong: (0x767676, 0x9A9A9A))
+    static let fieldLine = make(0x8C8C8C, 0x757575, strong: (0x484848, 0xD0D0D0))
     static let rule = make(0xEBEBEB, 0x2E2E2E, strong: (0x767676, 0x9A9A9A))
     static let ink = make(0x222222, 0xF2F2F2)
     static let onInk = make(0xFFFFFF, 0x222222)

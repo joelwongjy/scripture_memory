@@ -104,23 +104,11 @@ struct Radio: View {
     }
 }
 
-struct SmallQuietLabel: View {
-    let title: String
-
-    init(_ title: String) { self.title = title }
-
-    var body: some View {
-        Text(title)
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(AppColour.ink)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(AppColour.quiet, in: .rect(cornerRadius: 8, style: .continuous))
-            .fixedSize()
-    }
-}
-
 extension View {
+    func textAction(_ font: Font = .subheadline) -> some View {
+        self.font(font.weight(.semibold)).underline().foregroundStyle(AppColour.ink)
+    }
+
     func outlined(radius: CGFloat = AppLayout.boxRadius) -> some View {
         background(AppColour.page, in: .rect(cornerRadius: radius, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(AppColour.line, lineWidth: 1) }
@@ -130,7 +118,7 @@ extension View {
         background(AppColour.page, in: .rect(cornerRadius: AppLayout.boxRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: AppLayout.boxRadius, style: .continuous)
-                    .strokeBorder(isWrong ? AppColour.wrong : isFocused ? AppColour.ink : AppColour.line,
+                    .strokeBorder(isWrong ? AppColour.wrong : isFocused ? AppColour.ink : AppColour.fieldLine,
                                   lineWidth: isFocused || isWrong ? 2 : 1)
             }
             .animation(AppMotion.repeated, value: isFocused)
