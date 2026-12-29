@@ -48,4 +48,5 @@ final class ContestStore: ObservableObject {
 
 extension Verse {
     var identity: String { VersePlace.identity(book: book, reference: reference) }
+    var shortReference: String { "\(VersePlace.shortBook(book)) \(reference)" }
 }

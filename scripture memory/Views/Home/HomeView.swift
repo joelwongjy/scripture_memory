@@ -70,7 +70,7 @@ struct HomeView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Home")
         .analyticsScreen(.home)
-        .navigationBarTitleDisplayMode(.large)
+        .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink { StreakView() } label: { StreakBadge() }

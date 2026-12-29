@@ -54,7 +54,7 @@ fun ReadableList(
             contentPadding = PaddingValues(
                 start = margin,
                 end = margin,
-                top = barContentTop() + if (showsLargeTitle) 0.dp else 8.dp,
+                top = if (showsLargeTitle) largeTitleTop(sharesBar = onBack == null && leading == null) else barContentTop() + 8.dp,
                 bottom = LocalBottomBarPadding.current + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),

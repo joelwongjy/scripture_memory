@@ -19,12 +19,17 @@ data class VersePlace(val book: Int, val chapter: Int, val verse: Int) : Compara
             return VersePlace(BibleBooks.all.indexOf(found), numbers.getOrElse(0) { 0 }, numbers.getOrElse(1) { 0 })
         }
 
+        fun shortBook(book: String): String =
+            BibleBooks.book(book)?.aliases?.firstOrNull()?.takeIf { book.length - it.length > 3 } ?: book
+
         fun identity(book: String, reference: String): String {
             val name = BibleBooks.book(book)?.usfm ?: book.lowercase()
             return "$name ${reference.filterNot(Char::isWhitespace).lowercase()}"
         }
     }
 }
+
+val Verse.shortReference: String get() = "${VersePlace.shortBook(book)} $reference"
 
 val Verse.identity: String get() = VersePlace.identity(book, reference)
 

@@ -110,7 +110,7 @@ struct PackListView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Packs")
         .analyticsScreen(.packs)
-        .navigationBarTitleDisplayMode(.large)
+        .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Edit") { showOrganizer = true }

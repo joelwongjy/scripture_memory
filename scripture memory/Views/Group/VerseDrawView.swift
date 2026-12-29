@@ -72,7 +72,7 @@ struct VerseDrawView: View {
             }
         }
         .analyticsScreen(.verseDraw)
-        .sheet(item: $editing) { pack in
+        .fullScreenCover(item: $editing) { pack in
             VerseSpanSheet(pack: pack, span: Binding(get: { span(of: pack) }, set: { memory.remember($0, of: pack); memory.save(); deal() }))
         }
     }
@@ -394,81 +394,271 @@ struct VerseDrawView: View {
 }
 
 private struct VerseSpanSheet: View {
+    private enum Step { case first, last }
+
+    private struct Choice: Identifiable {
+        let index: Int
+        let isOn: Bool
+        var id: Int { index }
+    }
+
     let pack: Pack
     @Binding var span: VerseSpan
+    @State private var step = Step.first
+    @State private var top: Int?
     @Environment(\.dismiss) private var dismiss
-
-    @State private var end = End.from
-
-    private enum End { case from, to }
+    @Environment(\.colorScheme) private var colorScheme
+    @ScaledMetric(relativeTo: .body) private var tile = 52
 
     var body: some View {
-        NavigationStack {
-            ScrollViewReader { scroller in
-                VStack(spacing: 0) {
-                    Picker("Set", selection: Binding(get: { end }, set: { new in
-                        end = new
-                        withAnimation(AppMotion.content) {
-                            scroller.scrollTo(new == .from ? span.first : span.last, anchor: .center)
-                        }
-                    })) {
-                        Text("From \(pack.number(span.first))").tag(End.from)
-                        Text("To \(pack.number(span.last))").tag(End.to)
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, AppLayout.screenMargin)
-                    .padding(.vertical, 8)
-                List {
-                    Section {
-                        ForEach(Array(pack.verses.enumerated()), id: \.offset) { i, verse in row(i, verse) }
-                    } header: {
-                        Text("\(span.size) of \(Wording.verses(span.count))")
-                    }
-                }
-                .listStyle(.insetGrouped)
-                .onAppear { scroller.scrollTo(span.first, anchor: .center) }
-                }
+        VStack(spacing: 12) {
+            header
+            card(.first)
+            card(.last)
+            footer
+        }
+        .padding(.horizontal, 12)
+        .readableColumn()
+        .presentationBackground(colorScheme == .dark ? AnyShapeStyle(Color(.systemGroupedBackground)) : AnyShapeStyle(.thickMaterial))
+        .sensoryFeedback(.selection, trigger: span)
+        .onAppear { top = max(0, span.first - 1) }
+    }
+
+    private var header: some View {
+        ZStack(alignment: .trailing) {
+            VStack(spacing: 6) {
+                PackBadge(pack: pack, width: 60)
+                Text(pack.shortName)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle(pack.shortName)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("All") {
-                        span = VerseSpan(count: span.count)
-                        end = .from
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 52)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.primary)
+                    .frame(width: 44, height: 44)
+                    .background(Color(.secondarySystemGroupedBackground), in: Circle())
+                    .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+            }
+            .accessibilityLabel("Close")
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+    }
+
+    private var footer: some View {
+        HStack {
+            Button("Use All") {
+                span = VerseSpan(count: span.count)
+                dismiss()
+            }
+            .font(.headline)
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            Spacer()
+            Button { step == .first ? go(to: .last) : dismiss() } label: {
+                Text(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")
+                    .font(.headline)
+                    .contentTransition(.numericText())
+                    .foregroundStyle(step == .first ? Color(.systemBackground) : .white)
+                    .padding(.horizontal, 28)
+                    .frame(minHeight: 50)
+                    .background(step == .first ? Color.primary : .accentColor, in: .rect(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(CardButtonStyle())
+            .accessibilityLabel(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
+    }
+
+    private func go(to next: Step) {
+        withAnimation(AppMotion.content) {
+            step = next
+            top = next == .first ? max(0, span.first - 1) : span.first
+        }
+    }
+
+    @ViewBuilder private func card(_ kind: Step) -> some View {
+        let isOpen = step == kind
+        let shape = RoundedRectangle(cornerRadius: isOpen ? 32 : 20, style: .continuous)
+        VStack(spacing: 0) {
+            if isOpen { question(kind) } else { answer(kind) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: isOpen ? .infinity : nil)
+        .background(Color(.secondarySystemGroupedBackground), in: shape)
+        .clipShape(shape)
+        .shadow(color: .black.opacity(isOpen ? 0.14 : 0.06), radius: isOpen ? 20 : 8, y: isOpen ? 8 : 2)
+    }
+
+    private func answer(_ kind: Step) -> some View {
+        Button { go(to: kind) } label: {
+            HStack {
+                Text(kind == .first ? "From" : "Up to")
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 16)
+                Text(summary(kind))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 24)
+            .frame(minHeight: 60)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .transition(.opacity)
+    }
+
+    private func summary(_ kind: Step) -> String {
+        if kind == .last, span.last == span.count - 1 { return "The last verse" }
+        let index = kind == .first ? span.first : span.last
+        return "\(pack.number(index)) · \(pack.verses[index].shortReference)"
+    }
+
+    private func question(_ kind: Step) -> some View {
+        let lower = kind == .first ? 0 : span.first
+        let sections = pack.sections.compactMap { $0.upperBound > lower ? max(lower, $0.lowerBound)..<$0.upperBound : nil }
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(kind == .first ? "Start from?" : "Up to?")
+                .font(.title.bold())
+                .padding(.horizontal, 24)
+                .padding(.top, 24)
+                .padding(.bottom, 12)
+                .accessibilityAddTraits(.isHeader)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if kind == .last {
+                        choice(tile: Image(systemName: "arrow.down.to.line"), title: "The last verse",
+                               subtitle: "\(pack.number(span.count - 1)) · \(pack.verses[span.count - 1].book) \(pack.verses[span.count - 1].reference)",
+                               isOn: span.last == span.count - 1) { withAnimation(AppMotion.repeated) { span.end(at: span.count - 1) } }
+                            .id(-1)
                     }
-                    .disabled(span.isWhole)
-                    .accessibilityLabel("Use All Verses")
+                    let headed = sections.count > 1 ? Set(sections.map(\.lowerBound)) : []
+                    let chosen = kind == .first ? span.first : span.last
+                    ForEach((lower..<span.count).map { Choice(index: $0, isOn: $0 == chosen) }) { item in
+                        let index = item.index
+                        VStack(alignment: .leading, spacing: 0) {
+                            if headed.contains(index), !pack.verses[index].part.isEmpty {
+                                Text(pack.verses[index].part)
+                                    .font(.footnote.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.top, 12)
+                                    .padding(.bottom, 4)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
+                            verse(index, kind, isOn: item.isOn)
+                        }
+                    }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                .scrollTargetLayout()
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+            }
+            .scrollPosition(id: $top, anchor: .top)
+            if sections.count > 1 { chips(sections) }
+        }
+        .transition(.opacity)
+    }
+
+    private func verse(_ index: Int, _ kind: Step, isOn: Bool) -> some View {
+        let verse = pack.verses[index]
+        return choice(tile: Text(pack.number(index)), title: "\(verse.book) \(verse.reference)", subtitle: verse.title,
+                      isOn: isOn) {
+            switch kind {
+            case .first:
+                span.start(at: index)
+                go(to: .last)
+            case .last:
+                withAnimation(AppMotion.repeated) { span.end(at: index) }
             }
         }
     }
 
-    private func row(_ index: Int, _ verse: Verse) -> some View {
-        let isIncluded = (span.first...span.last).contains(index)
-        return Button {
-            HapticEngine.light()
-            if end == .from {
-                span.start(at: index)
-                end = .to
-            } else {
-                span.end(at: index)
+    private func choice(tile label: some View, title: String, subtitle: String, isOn: Bool,
+                        action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                label
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .foregroundStyle(isOn ? Color.white : .primary)
+                    .padding(4)
+                    .frame(width: tile, height: tile)
+                    .background(isOn ? Color.accentColor : pack.tint.opacity(0.14), in: .rect(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.primary)
+                    if !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if isOn {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
             }
-        } label: {
-            VerseRowLabel(verse: verse) { SelectionCircle(isSelected: isIncluded) }
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .id(index)
-        .accessibilityValue(isIncluded ? "Included" : "Not included")
-        .accessibilityHint(end == .from ? "Sets the first verse" : "Sets the last verse")
+        .buttonStyle(CardButtonStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func chips(_ sections: [Range<Int>]) -> some View {
+        VStack(spacing: 0) {
+            Divider()
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(sections, id: \.lowerBound) { section in
+                        let isOn = section.contains(max(top ?? 0, sections[0].lowerBound))
+                        Button { withAnimation(AppMotion.content) { top = section.lowerBound } } label: {
+                            Text(pack.verses[section.lowerBound].part)
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(Color.primary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 36)
+                                .overlay { Capsule().strokeBorder(isOn ? Color.primary : Color(.separator), lineWidth: isOn ? 1.5 : 1) }
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                    }
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+            }
+            .scrollIndicators(.hidden)
+        }
     }
 }
 
 private extension Pack {
     func number(_ index: Int) -> String {
         VerseNumbering.code(for: verses[index])?.split(separator: " ").last.map(String.init) ?? "\(index + 1)"
+    }
+
+    private var isMixed: Bool { Set(verses.map(\.packName)).count > 1 }
+
+    var sections: [Range<Int>] {
+        guard !isMixed else { return [verses.indices] }
+        let starts = verses.indices.filter { $0 == 0 || verses[$0].part != verses[$0 - 1].part }
+        return zip(starts, starts.dropFirst() + [verses.count]).map { $0..<$1 }
     }
 
     @MainActor var titleDepth: CGFloat {

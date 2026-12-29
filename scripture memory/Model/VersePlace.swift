@@ -20,6 +20,11 @@ struct VersePlace: Hashable, Comparable {
         (a.book, a.chapter, a.verse) < (b.book, b.chapter, b.verse)
     }
 
+    static func shortBook(_ book: String) -> String {
+        guard let short = BibleBooks.book(named: book)?.aliases.first, book.count - short.count > 3 else { return book }
+        return short
+    }
+
     static func identity(book: String, reference: String) -> String {
         let name = BibleBooks.book(named: book)?.usfm ?? book.lowercased()
         return "\(name) \(reference.filter { !$0.isWhitespace }.lowercased())"
