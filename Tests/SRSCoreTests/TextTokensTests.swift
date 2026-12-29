@@ -22,6 +22,12 @@ final class TextTokensTests: XCTestCase {
         XCTAssertEqual("a -- b".wordTokens, ["a", "b"])
     }
 
+    func testLongDashSplitsAndStaysOnTheWordBefore() {
+        XCTAssertEqual("are\u{2014}yet".wordTokens, ["are\u{2014}", "yet"])
+        XCTAssertEqual("him\"\u{2014}but".wordTokens, ["him\"\u{2014}", "but"])
+        XCTAssertEqual("slave\u{2014} just".wordTokens, ["slave\u{2014}", "just"])
+    }
+
     func testSingleHyphenKept() {
         XCTAssertEqual("God-breathed word".wordTokens, ["God-breathed", "word"])
     }

@@ -23,10 +23,12 @@ extension String {
         return String(t)
     }
 
-    /// Splits into non-empty words on spaces and on `--` (em-dash style in stored text).
-    /// Single `-` is kept (e.g. `God-breathed`, `us-whatever`) so only `--` adds a word boundary.
+    /// Splits into non-empty words on spaces, on `--` (em-dash style in older stored text)
+    /// and after `—`, which stays on the word before it so the card still shows it.
+    /// Single `-` is kept (e.g. `God-breathed`), so it adds no word boundary.
     var wordTokens: [String] {
-        components(separatedBy: " ")
+        replacingOccurrences(of: "\u{2014}", with: "\u{2014} ")
+            .components(separatedBy: " ")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
             .flatMap { piece -> [String] in

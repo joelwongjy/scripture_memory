@@ -11,7 +11,8 @@ fun String.trimmingQuotationDelimitersOnEnds(): String =
         .trimEnd { it in quotationDelimiterCharacters }
 
 val String.wordTokens: List<String>
-    get() = split(" ")
+    get() = replace("—", "— ")
+        .split(" ")
         .map { it.trimmingWhitespaces() }
         .filter { it.isNotEmpty() }
         .flatMap { piece ->
