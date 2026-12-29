@@ -31,6 +31,10 @@ private val weights = listOf(400, 500, 600, 700, 800, 900)
 val InterText = FontFamily(weights.map { inter(it, 14f) } + weights.map { inter(it, 14f, italic = true) })
 val InterDisplay = FontFamily(weights.map { inter(it, 32f) } + weights.map { inter(it, 32f, italic = true) })
 
+private val Figtree = FontFamily(
+    weights.map { Font(R.font.figtree, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) },
+)
+
 val SerifFamily = FontFamily(
     Font(R.font.tinos, FontWeight.Normal),
     Font(R.font.tinos_bold, FontWeight.Bold),
@@ -49,7 +53,7 @@ private fun style(
     weight: FontWeight,
     line: TextUnit,
     tracking: Float = -0.006f,
-    family: FontFamily = InterText,
+    family: FontFamily = Figtree,
 ) = TextStyle(
     fontFamily = family,
     fontSize = size,
@@ -70,14 +74,14 @@ fun isAccessibilityTextSize(): Boolean = LocalDensity.current.fontScale >= acces
 
 @Immutable
 object AppType {
-    val largeTitle = style(32.sp, FontWeight.Bold, 38.sp, -0.022f, InterDisplay)
-    val title1 = style(26.sp, FontWeight.Bold, 32.sp, -0.02f, InterDisplay)
-    val title2 = style(21.sp, FontWeight.Bold, 27.sp, -0.016f, InterDisplay)
-    val title3 = style(19.sp, FontWeight.SemiBold, 25.sp, -0.012f, InterDisplay)
-    val headline = style(16.sp, FontWeight.SemiBold, 22.sp, -0.009f)
-    val body = style(16.sp, FontWeight.Normal, 22.sp, -0.008f)
-    val callout = style(15.sp, FontWeight.Normal, 21.sp, -0.006f)
-    val subheadline = style(14.sp, FontWeight.Normal, 19.sp, -0.004f)
+    val largeTitle = style(32.sp, FontWeight.Bold, 38.sp, -0.01f)
+    val title1 = style(26.sp, FontWeight.Bold, 32.sp, -0.01f)
+    val title2 = style(22.sp, FontWeight.Bold, 28.sp, -0.01f)
+    val title3 = style(20.sp, FontWeight.SemiBold, 26.sp, -0.01f)
+    val headline = style(16.sp, FontWeight.SemiBold, 22.sp, 0f)
+    val body = style(16.sp, FontWeight.Normal, 22.sp, 0f)
+    val callout = style(15.sp, FontWeight.Normal, 21.sp, 0f)
+    val subheadline = style(14.sp, FontWeight.Normal, 19.sp, 0f)
     val footnote = style(13.sp, FontWeight.Normal, 18.sp, 0f)
     val caption = style(12.sp, FontWeight.Normal, 16.sp, 0.002f)
     val caption2 = style(11.sp, FontWeight.Medium, 14.sp, 0.006f)

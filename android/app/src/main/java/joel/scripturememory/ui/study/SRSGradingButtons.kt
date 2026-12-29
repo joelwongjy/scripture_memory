@@ -28,8 +28,10 @@ import joel.scripturememory.model.SRSCardState
 import joel.scripturememory.model.SRSGrade
 import joel.scripturememory.model.predictedIntervalLabel
 import joel.scripturememory.system.HapticEngine
+import joel.scripturememory.ui.components.BoxShape
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.pressable
+import joel.scripturememory.ui.home.ReviewColor
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
@@ -73,9 +75,9 @@ private fun gradeColor(grade: SRSGrade): Color {
     val colors = AppTheme.colors
     return when (grade) {
         SRSGrade.again -> colors.red
-        SRSGrade.hard -> colors.orange
+        SRSGrade.hard -> colors.hard
         SRSGrade.good -> colors.green
-        SRSGrade.easy -> colors.accent
+        SRSGrade.easy -> ReviewColor.new
     }
 }
 
@@ -92,7 +94,6 @@ private fun GradeButton(
     val tint = gradeColor(grade)
     val textColor = when {
         isSelected -> colors.onAccent
-        isSuggested -> tint
         else -> colors.label
     }
     Box(modifier, contentAlignment = Alignment.TopCenter) {
@@ -107,10 +108,10 @@ private fun GradeButton(
                     HapticEngine.light()
                     onPick(grade)
                 }
-                .clip(CapsuleShape)
-                .background(if (isSelected) tint else colors.panel)
+                .clip(BoxShape)
+                .background(if (isSelected) tint else colors.fill)
                 .then(
-                    if (isSuggested && !isSelected) Modifier.border(2.dp, tint, CapsuleShape) else Modifier,
+                    if (isSuggested && !isSelected) Modifier.border(2.dp, tint, BoxShape) else Modifier,
                 )
                 .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

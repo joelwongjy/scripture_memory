@@ -17,7 +17,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,9 +28,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.theme.AppMotion
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private const val reach = 4
 private const val perspective = 0.5f

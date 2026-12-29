@@ -22,7 +22,6 @@ import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.StreakStore
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.NumericText
-import joel.scripturememory.ui.components.hairlineBorder
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.symbolBounce
 import joel.scripturememory.ui.theme.AppTheme
@@ -59,8 +58,7 @@ internal fun StreakBadge(onClick: () -> Unit) {
             }
             .pressable(label = "Shows your streak", pressedScale = 0.95f, onClick = onClick)
             .clip(Capsule)
-            .background(colors.panel)
-            .hairlineBorder(Capsule)
+            .background(colors.fill)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),

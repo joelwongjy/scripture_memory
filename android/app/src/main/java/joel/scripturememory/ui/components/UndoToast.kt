@@ -28,9 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.util.UUID
 import joel.scripturememory.R
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Verse
@@ -41,7 +46,6 @@ import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 data class UndoToastState(
     val message: String,
@@ -54,7 +58,7 @@ data class UndoToastState(
     }
 }
 
-private const val undoToastMillis = 3000L
+private const val undoToastMillis = 5000L
 private val dismissDistance = 24.dp
 
 @Composable
@@ -97,15 +101,15 @@ fun UndoToast(message: String, onUndo: () -> Unit, onDismiss: () -> Unit, modifi
         Icon(R.drawable.ic_check_circle_fill, size = 18.dp, tint = colors.green)
         Text(
             message,
-            Modifier.weight(1f),
+            Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             style = AppType.subheadline.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
         Box(Modifier.dimOnPress(onClick = onUndo).padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(
                 "Undo",
-                style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.accent,
+                style = textActionStyle(),
+                color = colors.label,
             )
         }
     }
@@ -113,9 +117,10 @@ fun UndoToast(message: String, onUndo: () -> Unit, onDismiss: () -> Unit, modifi
 
 @Composable
 fun BoxScope.UndoToastHost(state: UndoToastState?, onChange: (UndoToastState?) -> Unit) {
+    val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(state?.id) {
         if (state != null) {
-            delay(undoToastMillis)
+            delay(accessibility?.calculateRecommendedTimeoutMillis(undoToastMillis, containsText = true, containsControls = true) ?: undoToastMillis)
             onChange(null)
         }
     }

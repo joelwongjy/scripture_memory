@@ -17,13 +17,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import java.text.Normalizer
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseNumbering
 import joel.scripturememory.model.VerseTranslation
 import joel.scripturememory.model.trimmingWhitespacesAndNewlines
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
-import java.text.Normalizer
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
 object VerseRowMetrics {
     val referenceStyle: TextStyle get() = AppType.body.copy(fontWeight = FontWeight.SemiBold)
@@ -42,6 +43,7 @@ fun VerseRowLabel(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
+    val lineLimit = if (isAccessibilityTextSize()) Int.MAX_VALUE else 1
     Row(
         modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -55,7 +57,7 @@ fun VerseRowLabel(
                     Modifier.weight(1f, fill = false).alignByBaseline(),
                     style = VerseRowMetrics.referenceStyle,
                     color = colors.label,
-                    maxLines = 1,
+                    maxLines = lineLimit,
                 )
                 verse.pinnedVersion?.let { pinned ->
                     Text(
@@ -71,7 +73,7 @@ fun VerseRowLabel(
                 verseRowSubtitle(verse),
                 style = VerseRowMetrics.titleStyle,
                 color = colors.secondaryLabel,
-                maxLines = 1,
+                maxLines = lineLimit,
             )
             if (showsPreview) {
                 Text(
@@ -87,7 +89,7 @@ fun VerseRowLabel(
     }
 }
 
-private fun verseRowSubtitle(verse: Verse): String {
+fun verseRowSubtitle(verse: Verse): String {
     val code = VerseNumbering.code(verse) ?: return verse.title
     return "$code · ${verse.title}"
 }

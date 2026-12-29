@@ -1,15 +1,16 @@
 package joel.scripturememory.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,26 +19,35 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -46,9 +56,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import joel.scripturememory.R
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
@@ -60,60 +70,101 @@ import joel.scripturememory.ui.theme.sizeInDp
 private val CapsuleShape = RoundedCornerShape(percent = 50)
 
 @Composable
-fun TextFieldRow(
+fun LabelledField(
+    label: String,
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
+    example: String,
     modifier: Modifier = Modifier,
-    placeholder: String? = null,
+    keepsExample: Boolean = false,
+    isWrong: Boolean = false,
     singleLine: Boolean = true,
     minLines: Int = 1,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    val lineHeight = with(LocalDensity.current) { AppType.body.lineHeight.toDp() }
-    Box(
-        Modifier
+    val colors = AppTheme.colors
+    var focused by remember { mutableStateOf(false) }
+    val floats = focused || keepsExample || value.text.isNotEmpty()
+    val rest = with(LocalDensity.current) { (AppType.caption.lineHeight.value + AppType.body.lineHeight.value).sp.toDp() } + 22.dp
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .padding(horizontal = AppLayout.panelPadding, vertical = 14.dp),
-        contentAlignment = Alignment.CenterStart,
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = label },
+        textStyle = AppType.body.copy(color = colors.label),
+        singleLine = singleLine,
+        minLines = minLines,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        cursorBrush = SolidColor(colors.label),
+        decorationBox = { inner ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .fieldBox(focused, isWrong)
+                    .heightIn(min = rest)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                AnimatedVisibility(
+                    floats,
+                    enter = fadeIn(AppMotion.repeated()) + expandVertically(AppMotion.repeated()),
+                    exit = fadeOut(AppMotion.repeated()) + shrinkVertically(AppMotion.repeated()),
+                ) {
+                    Text(
+                        label,
+                        Modifier.padding(bottom = 2.dp),
+                        style = AppType.caption,
+                        color = if (isWrong) colors.red else colors.secondaryLabel,
+                    )
+                }
+                Box {
+                    if (value.text.isEmpty()) {
+                        Text(if (floats) example else label, style = AppType.body, color = colors.secondaryLabel, maxLines = 1)
+                    }
+                    inner()
+                }
+            }
+        },
+    )
+}
+
+@Composable
+fun LabelledChoice(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { role = Role.DropdownList }
+            .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onClick)
+            .fieldBox(isFocused = false)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AppTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier.fillMaxWidth().heightIn(min = lineHeight * minLines),
-            placeholder = placeholder,
-            singleLine = singleLine,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = AppType.caption, color = colors.secondaryLabel)
+            Text(value, style = AppType.body, color = colors.label)
+        }
+        Icon(R.drawable.ic_caret_right, Modifier.rotate(90f), size = 15.dp, tint = colors.label)
     }
 }
 
 @Composable
-fun PillButton(
-    title: String,
-    modifier: Modifier = Modifier,
-    leadingIcon: Int? = null,
-    bordered: Boolean = false,
-    onClick: () -> Unit,
-) {
+fun PillButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = AppTheme.colors
-    Row(
+    Box(
         modifier
             .pressable(pressedScale = 0.95f, onClick = onClick)
-            .clip(CapsuleShape)
-            .then(
-                if (bordered) Modifier.background(colors.accent.copy(alpha = 0.12f))
-                else Modifier.background(colors.fill),
-            )
-            .padding(horizontal = if (bordered) 12.dp else 8.dp, vertical = if (bordered) 6.dp else 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .outlined(CapsuleShape)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        val tint = if (bordered) colors.accent else colors.label
-        if (leadingIcon != null) Icon(leadingIcon, size = 14.dp, tint = tint)
-        Text(title, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = tint, maxLines = 1)
+        Text(title, style = AppType.subheadline.copy(fontWeight = FontWeight.Medium), color = colors.label, maxLines = 1)
     }
 }
 
@@ -123,10 +174,10 @@ fun PillRow(titles: List<String>, onClick: (Int) -> Unit, modifier: Modifier = M
         modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = AppLayout.panelPadding, vertical = 8.dp),
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        titles.forEachIndexed { i, title -> PillButton(title, bordered = true, onClick = { onClick(i) }) }
+        titles.forEachIndexed { i, title -> PillButton(title, onClick = { onClick(i) }) }
     }
 }
 
@@ -134,17 +185,17 @@ fun PillRow(titles: List<String>, onClick: (Int) -> Unit, modifier: Modifier = M
 fun StepNumber(number: Int, size: Dp = 24.dp) {
     val colors = AppTheme.colors
     Box(
-        Modifier.size(size).border(1.5.dp, colors.accent, CircleShape),
+        Modifier.size(size).clip(CircleShape).background(colors.fill),
         contentAlignment = Alignment.Center,
     ) {
-        Text("$number", style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
+        Text("$number", style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
     }
 }
 
 @Composable
 fun StatusLine(text: String, icon: Int? = null, tint: Color = AppTheme.colors.secondaryLabel, modifier: Modifier = Modifier) {
     Row(
-        modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 8.dp),
+        modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -156,19 +207,18 @@ fun StatusLine(text: String, icon: Int? = null, tint: Color = AppTheme.colors.se
 @Composable
 fun DisclosureRow(title: String, expanded: Boolean, onToggle: () -> Unit) {
     val colors = AppTheme.colors
-    val turn by animateFloatAsState(if (expanded) 90f else 0f, AppMotion.control(), label = "disclosure")
     Row(
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
             .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onToggle)
-            .padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, Modifier.weight(1f), style = AppType.body, color = colors.label)
-        Icon(R.drawable.ic_caret_right, Modifier.rotate(turn), size = 13.dp, tint = colors.accent)
+        DisclosureChevron(expanded)
     }
 }
 
@@ -213,56 +263,6 @@ fun ColorSwatches(
                 }
                 repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
-        }
-    }
-}
-
-@Composable
-fun LabeledFieldRow(
-    label: String,
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
-    modifier: Modifier = Modifier,
-    placeholder: String? = null,
-    textColor: Color = AppTheme.colors.label,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-) {
-    val colors = AppTheme.colors
-    val stacked = isAccessibilityTextSize()
-    val field = @Composable { fieldModifier: Modifier ->
-        AppTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = fieldModifier.then(modifier).semantics { contentDescription = label },
-            placeholder = placeholder,
-            textColor = textColor,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            textAlign = if (stacked) TextAlign.Start else TextAlign.End,
-        )
-    }
-    if (stacked) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(label, style = AppType.body, color = colors.label)
-            field(Modifier.fillMaxWidth())
-        }
-    } else {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
-                .padding(horizontal = AppLayout.panelPadding, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(label, style = AppType.body, color = colors.label, maxLines = 1)
-            field(Modifier.weight(1f))
         }
     }
 }

@@ -3,7 +3,6 @@ package joel.scripturememory.ui.home
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,11 +24,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -39,6 +36,7 @@ import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.Catalogue
+import joel.scripturememory.model.DrawMemory
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.PackListLayout
@@ -58,10 +56,10 @@ import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.LocalNavigator
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
-import joel.scripturememory.ui.components.dimOnPress
-import joel.scripturememory.ui.components.groupedPanel
+import joel.scripturememory.ui.components.outlined
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.softShadow
+import joel.scripturememory.ui.components.textActionStyle
 import joel.scripturememory.ui.group.ContestScreen
 import joel.scripturememory.ui.group.VerseDrawScreen
 import joel.scripturememory.ui.pouch.PouchScreen
@@ -105,23 +103,12 @@ fun HomeScreen() {
     val current = learning.current(ordered)?.let { spot(packs, it.verse, false) }
 
     val dailyReview: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-                Text(
-                    "Daily Review",
-                    Modifier.weight(1f).alignByBaseline().semantics { heading() },
-                    style = AppType.title3.copy(fontWeight = FontWeight.Bold),
-                    color = AppTheme.colors.label,
-                    maxLines = 2,
-                )
-                PacksReviewLink(
-                    active = activePacks.size,
-                    total = packs.size,
-                    modifier = Modifier.alignByBaseline(),
-                ) { navigator.push("packsReview") { PacksReviewScreen() } }
-            }
-            DailyReviewCard(activePacks) { presentReview(covers, it) }
-        }
+        DailyReviewCard(
+            activePacks = activePacks,
+            packsLabel = if (activePacks.size == packs.size) "All ${packs.size} packs" else "${activePacks.size} of ${packs.size} packs",
+            onPacks = { navigator.push("packsReview") { PacksReviewScreen() } },
+            modifier = modifier,
+        ) { presentReview(covers, it) }
     }
     val learningSection: @Composable (Modifier) -> Unit = { modifier ->
         LearningSection(
@@ -141,16 +128,10 @@ fun HomeScreen() {
             "Home",
             actions = { StreakBadge { navigator.push("streak") { StreakScreen() } } },
             maxContentWidth = if (isSideBySide) Dp.Infinity else AppLayout.readableWidth,
+            verticalSpacing = 24.dp,
         ) {
             if (AppDefaults.standard.getBool(StudyMode.flashcardsNoticeKey) != true && StudyMode.saved() != StudyMode.flashcards) {
                 FlashcardsNotice()
-            } else if (AppDefaults.standard.getBool(AppIconManager.noticeKey) != true &&
-                !AppIconManager.matchCurrentPack &&
-                AppIconManager.activeIcon == AppIconOption.Default
-            ) {
-                AppIconNotice {
-                    navigator.push("appIcon") { AppIconPickerScreen() }
-                }
             }
             if (isSideBySide) {
                 Row(
@@ -165,10 +146,20 @@ fun HomeScreen() {
                 dailyReview(Modifier)
             }
             if (packs.isNotEmpty()) {
+                val last = DrawMemory.load().packs.mapNotNull { name -> packs.firstOrNull { it.name == name } }
                 GroupCard(
+                    packs = last + packs.filter { it !in last },
                     onContest = { covers.present("contest") { dismiss -> ContestScreen(dismiss) } },
                     onDraw = { covers.present("verseDraw") { dismiss -> VerseDrawScreen(packs, dismiss) } },
                 )
+            }
+            if (AppDefaults.standard.getBool(AppIconManager.noticeKey) != true &&
+                !AppIconManager.matchCurrentPack &&
+                AppIconManager.activeIcon == AppIconOption.Default
+            ) {
+                AppIconNotice {
+                    navigator.push("appIcon") { AppIconPickerScreen() }
+                }
             }
         }
     }
@@ -195,7 +186,7 @@ private fun LearningSection(
 ) {
     val learning = LearningStore.shared
     Column(
-        modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppLayout.spacing),
     ) {
@@ -218,7 +209,7 @@ private fun LearningSection(
 private fun FlashcardsNotice() {
     val colors = AppTheme.colors
     val defaults = AppDefaults.standard
-    Column(Modifier.fillMaxWidth().groupedPanel().padding(vertical = 4.dp).padding(start = AppLayout.panelPadding)) {
+    Column(Modifier.fillMaxWidth().outlined().padding(vertical = 4.dp).padding(start = AppLayout.panelPadding)) {
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(R.drawable.ic_cards, size = 20.dp, tint = colors.accent)
             Text(
@@ -227,13 +218,7 @@ private fun FlashcardsNotice() {
                 style = AppType.headline,
                 color = colors.label,
             )
-            Box(
-                Modifier.size(48.dp).semantics { contentDescription = "Dismiss Flashcards tip" }
-                    .pressable { defaults.putBool(StudyMode.flashcardsNoticeKey, true) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(R.drawable.ic_x, size = 16.dp, tint = colors.secondaryLabel)
-            }
+            RoundSymbolButton(R.drawable.ic_x, "Dismiss Flashcards tip") { defaults.putBool(StudyMode.flashcardsNoticeKey, true) }
         }
         Text(
             StudyMode.flashcards.instructions,
@@ -248,7 +233,7 @@ private fun FlashcardsNotice() {
                 defaults.putString(StudyMode.storageKey, StudyMode.flashcards.rawValue)
                 Analytics.log(AnalyticsEvent.SettingChanged("studyMode", StudyMode.flashcards.rawValue))
             }.padding(vertical = 14.dp, horizontal = 0.dp),
-            style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+            style = textActionStyle(),
             color = colors.accent,
         )
     }
@@ -275,8 +260,8 @@ private fun AppIconNotice(modifier: Modifier = Modifier, onOpenPicker: () -> Uni
     val colors = AppTheme.colors
     val defaults = AppDefaults.standard
     val iconShape = RoundedCornerShape(11.dp)
-    val borderColor = colors.separator.copy(alpha = 0.35f)
-    Column(modifier.fillMaxWidth().groupedPanel().padding(vertical = 4.dp).padding(start = AppLayout.panelPadding)) {
+    val borderColor = colors.line
+    Column(modifier.fillMaxWidth().outlined().padding(vertical = 4.dp).padding(start = AppLayout.panelPadding)) {
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Change your app icon",
@@ -284,13 +269,7 @@ private fun AppIconNotice(modifier: Modifier = Modifier, onOpenPicker: () -> Uni
                 style = AppType.headline,
                 color = colors.label,
             )
-            Box(
-                Modifier.size(48.dp).semantics { contentDescription = "Dismiss App Icon tip" }
-                    .pressable { defaults.putBool(AppIconManager.noticeKey, true) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(R.drawable.ic_x, size = 16.dp, tint = colors.secondaryLabel)
-            }
+            RoundSymbolButton(R.drawable.ic_x, "Dismiss App Icon tip") { defaults.putBool(AppIconManager.noticeKey, true) }
         }
         Row(
             Modifier
@@ -326,37 +305,11 @@ private fun AppIconNotice(modifier: Modifier = Modifier, onOpenPicker: () -> Uni
             style = AppType.subheadline,
             color = colors.secondaryLabel,
         )
-        Row(
-            Modifier
-                .pressable(onClick = onOpenPicker)
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                "Choose App Icon",
-                style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.accent,
-            )
-            Icon(R.drawable.ic_caret_right, size = 11.dp, tint = colors.accent)
-        }
-    }
-}
-
-@Composable
-private fun PacksReviewLink(active: Int, total: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val colors = AppTheme.colors
-    val label = if (active == total) "All $total packs" else "$active of $total packs"
-    Row(
-        modifier
-            .verticalOverhang(12.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "Packs in review, $label" }
-            .dimOnPress(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(label, style = AppType.callout, color = colors.accent, maxLines = 1)
-        Icon(R.drawable.ic_caret_right, size = 12.dp, tint = colors.accent)
+        Text(
+            "Choose App Icon",
+            Modifier.pressable(onClick = onOpenPicker).padding(vertical = 14.dp),
+            style = textActionStyle(),
+            color = colors.label,
+        )
     }
 }

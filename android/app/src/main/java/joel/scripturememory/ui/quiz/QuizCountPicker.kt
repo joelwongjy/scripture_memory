@@ -1,9 +1,5 @@
 package joel.scripturememory.ui.quiz
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,9 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,42 +16,34 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import joel.scripturememory.R
 import joel.scripturememory.system.HapticEngine
-import joel.scripturememory.ui.components.Icon
+import joel.scripturememory.ui.components.PrimaryButton
+import joel.scripturememory.ui.components.RoundStepButton
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
-import joel.scripturememory.ui.study.CapsuleShape
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
 private const val repeatStartMillis = 400L
 private const val repeatMillis = 70L
@@ -69,9 +55,7 @@ class QuizCountEntry {
     val focus = FocusRequester()
 }
 
-private val countStyle = AppType.title1.copy(
-    fontSize = 28.sp,
-    fontWeight = FontWeight.Bold,
+private val countStyle = AppType.title3.copy(
     textAlign = TextAlign.Center,
     fontFeatureSettings = "tnum",
 )
@@ -100,10 +84,9 @@ fun QuizCountPicker(
         if (!entry.typing) entry.draft = "$clampedCount"
     }
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        StepButton(R.drawable.ic_minus, "Fewer verses", clampedCount > 1) { set(clampedCount - 1) }
-        Spacer(Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        RoundStepButton(R.drawable.ic_minus, "Fewer verses", clampedCount > 1) { set(clampedCount - 1) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
             BasicTextField(
                 value = entry.draft,
                 onValueChange = { new ->
@@ -111,10 +94,7 @@ fun QuizCountPicker(
                     entry.draft.toIntOrNull()?.let { onCountChange(it.coerceIn(1, upperBound)) }
                 },
                 modifier = Modifier
-                    .width(96.dp)
-                    .clip(CapsuleShape)
-                    .background(colors.fill)
-                    .padding(vertical = 2.dp)
+                    .width(with(LocalDensity.current) { countStyle.fontSize.toDp() * 2.8f })
                     .focusRequester(entry.focus)
                     .onFocusChanged { state ->
                         if (state.isFocused == entry.typing) return@onFocusChanged
@@ -141,20 +121,50 @@ fun QuizCountPicker(
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.Center) {
                         if (entry.draft.isEmpty()) {
-                            Text("$clampedCount", style = countStyle, color = colors.tertiaryLabel, maxLines = 1)
+                            Text("$clampedCount", style = countStyle, color = colors.secondaryLabel, maxLines = 1)
                         }
                         inner()
                     }
                 },
             )
             Text(
-                if (clampedCount == upperBound) "all verses" else "of $maximum verses",
-                style = AppType.footnote,
+                if (clampedCount == upperBound) "all" else "of $maximum",
+                Modifier.clearAndSetSemantics {},
+                style = AppType.caption,
                 color = colors.secondaryLabel,
             )
         }
-        Spacer(Modifier.weight(1f))
-        StepButton(R.drawable.ic_plus, "More verses", clampedCount < upperBound) { set(clampedCount + 1) }
+        RoundStepButton(R.drawable.ic_plus, "More verses", clampedCount < upperBound) { set(clampedCount + 1) }
+    }
+}
+
+@Composable
+fun CountActions(
+    count: Int,
+    maximum: Int,
+    onCountChange: (Int) -> Unit,
+    entry: QuizCountEntry,
+    title: String,
+    onStart: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val picker = @Composable { if (maximum > 1) QuizCountPicker(count, maximum, onCountChange, entry) }
+        if (isAccessibilityTextSize()) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                picker()
+                PrimaryButton(title, enabled = maximum > 0, onClick = onStart)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                picker()
+                PrimaryButton(title, Modifier.weight(1f), enabled = maximum > 0, onClick = onStart)
+            }
+        }
+        if (maximum > 1) QuizCountKeyboardBar(maximum, entry)
     }
 }
 
@@ -166,57 +176,13 @@ fun QuizCountKeyboardBar(maximum: Int, entry: QuizCountEntry) {
         Modifier.fillMaxWidth().padding(top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton("All $maximum", style = AppType.callout) {
+        TextButton("All $maximum") {
             entry.draft = "${maxOf(1, maximum)}"
             focusManager.clearFocus()
         }
         Spacer(Modifier.weight(1f))
-        TextButton("Done", style = AppType.callout.copy(fontWeight = FontWeight.SemiBold)) {
+        TextButton("Done") {
             focusManager.clearFocus()
         }
-    }
-}
-
-@Composable
-private fun StepButton(icon: Int, label: String, enabled: Boolean, onStep: () -> Unit) {
-    val colors = AppTheme.colors
-    val scope = rememberCoroutineScope()
-    val step by rememberUpdatedState(onStep)
-    val canStep by rememberUpdatedState(enabled)
-    Box(
-        Modifier
-            .size(48.dp)
-            .alpha(if (enabled) 1f else 0.35f)
-            .semantics {
-                contentDescription = label
-                role = Role.Button
-                if (!enabled) disabled()
-                onClick {
-                    step()
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    var repeated = false
-                    val job = scope.launch {
-                        delay(repeatStartMillis)
-                        repeated = true
-                        while (canStep) {
-                            step()
-                            delay(repeatMillis)
-                        }
-                    }
-                    val up = waitForUpOrCancellation()
-                    job.cancel()
-                    if (up != null && !repeated && canStep) step()
-                }
-            }
-            .clip(CircleShape)
-            .background(colors.fill),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, size = 20.dp, tint = colors.accent)
     }
 }

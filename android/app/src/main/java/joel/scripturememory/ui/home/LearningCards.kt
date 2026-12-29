@@ -1,25 +1,21 @@
 package joel.scripturememory.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.LearningStore
@@ -28,13 +24,14 @@ import joel.scripturememory.model.PackListLayout
 import joel.scripturememory.model.Verse
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.Icon
+import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.PaperShape
 import joel.scripturememory.ui.components.RowChevron
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.dimOnPress
-import joel.scripturememory.ui.components.groupedPanel
+import joel.scripturememory.ui.components.floatingCard
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.softShadow
+import joel.scripturememory.ui.quiz.shortName
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -46,11 +43,6 @@ data class LearningSpot(
     val indexInPack: Int,
     val isPinned: Boolean,
 )
-
-private val headingInset = 20.dp
-private val headingGap = 6.dp
-private val pinIconSize = 18.dp
-private val pinButtonWidth = 44.dp
 
 @Composable
 fun ContinueLearningCard(
@@ -66,68 +58,27 @@ fun ContinueLearningCard(
 
     Column(
         modifier.widthIn(max = PackListLayout.focalCardWidth(AppType.body.sizeInDp()).dp).fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val heading = if (spot.isPinned) "Pinned" else "Continue Learning"
-            val position = "${spot.indexInPack + 1} of ${spot.pack.verses.size}"
-            val measurer = rememberTextMeasurer()
-            val density = LocalDensity.current
-            fun width(text: String, style: TextStyle) =
-                with(density) { measurer.measure(text, style, maxLines = 1).size.width.toDp() }
-            val items = if (spot.isPinned) 4 else 3
-            val taken = width(heading, AppType.title3.copy(fontWeight = FontWeight.Bold)) +
-                width(position, AppType.subheadline) +
-                maxOf(width("Change", AppType.callout), pinButtonWidth) +
-                (if (spot.isPinned) pinIconSize else 0.dp) + headingGap * (items - 1)
-            val showsPosition = maxWidth - headingInset * 2 >= taken
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = headingInset),
-                horizontalArrangement = Arrangement.spacedBy(headingGap),
-            ) {
-                if (spot.isPinned) {
-                    Icon(
-                        R.drawable.ic_push_pin_fill,
-                        Modifier.align(Alignment.CenterVertically),
-                        size = pinIconSize,
-                        tint = colors.label,
-                    )
-                }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ListHeading(if (spot.isPinned) "Pinned" else "Continue learning")
                 Text(
-                    heading,
-                    Modifier.weight(1f).alignByBaseline().semantics { heading() },
-                    style = AppType.title3.copy(fontWeight = FontWeight.Bold),
-                    color = colors.label,
-                    maxLines = 2,
+                    "${spot.pack.shortName} · ${spot.indexInPack + 1} of ${spot.pack.verses.size}",
+                    style = AppType.subheadline,
+                    color = colors.secondaryLabel,
                 )
-                if (showsPosition) {
-                    Text(
-                        position,
-                        Modifier.alignByBaseline(),
-                        style = AppType.subheadline,
-                        color = colors.secondaryLabel,
-                        maxLines = 1,
-                    )
-                }
-                val pinLabel = if (spot.isPinned) "Change pinned verse" else "Pin a verse"
-                Box(
-                    Modifier
-                        .alignByBaseline()
-                        .verticalOverhang(12.dp)
-                        .semantics { contentDescription = pinLabel }
-                        .dimOnPress(onClick = onChangePin)
-                        .defaultMinSize(minWidth = pinButtonWidth)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Text(
-                        if (spot.isPinned) "Change" else "Pin",
-                        style = AppType.callout,
-                        color = colors.accent,
-                        maxLines = 1,
-                    )
-                }
             }
+            RoundSymbolButton(
+                if (spot.isPinned) R.drawable.ic_push_pin_fill else R.drawable.ic_push_pin,
+                if (spot.isPinned) "Change pinned verse" else "Pin a verse",
+                Modifier.offset(x = 7.dp),
+                onClick = onChangePin,
+            )
         }
 
         BoxWithConstraints(
@@ -156,7 +107,7 @@ fun GoToCurrentVerseCard(verse: Verse, modifier: Modifier = Modifier, onOpen: ()
                 onOpen()
                 HapticEngine.light()
             }
-            .groupedPanel()
+            .floatingCard(RoundedCornerShape(20.dp))
             .padding(horizontal = AppLayout.panelPadding, vertical = AppLayout.panelRowPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -181,7 +132,7 @@ fun AllLearntCard(modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
-            .groupedPanel()
+            .floatingCard()
             .padding(AppLayout.cardPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

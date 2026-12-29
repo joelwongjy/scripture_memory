@@ -10,7 +10,9 @@ struct ShareVerseView: View {
     @State private var text: String
     @State private var title = ""
     @State private var packID: String
-    @FocusState private var referenceFocused: Bool
+    @FocusState private var focus: Field?
+
+    private enum Field { case reference, title, text }
 
     private static let newPackID = "new"
 
@@ -40,12 +42,13 @@ struct ShareVerseView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Reference", text: $referenceText, prompt: Text("Reference, like Rom 8:28"))
+            AppList {
+                AppSection {
+                    LabelledField(label: "Reference", example: "Rom 8:28", text: $referenceText,
+                                  focus: $focus, field: .reference, isWrong: referenceProblem != nil)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
-                        .focused($referenceFocused)
+                        .fieldRow()
                     if case .unknownBook(_, let near) = referenceProblem, !near.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
@@ -53,44 +56,43 @@ struct ShareVerseView: View {
                                     Button(book.name) {
                                         referenceText = BibleReference.replacingBook(in: referenceText, with: book)
                                     }
-                                    .buttonStyle(.bordered)
-                                    .buttonBorderShape(.capsule)
-                                    .controlSize(.small)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(AppColour.ink)
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: AppLayout.minimumTapSize)
+                                    .overlay { Capsule().strokeBorder(AppColour.line, lineWidth: 1) }
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
+                        .fieldRow()
                     }
-                    TextField("Title", text: $title, prompt: Text("Title (optional)"))
-                        .textInputAutocapitalization(.words)
-                    Picker("Translation", selection: $translation) {
+                    if let referenceProblem {
+                        Label(referenceProblem.message, systemImage: "exclamationmark.circle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(AppColour.wrong)
+                            .listRowSeparator(.hidden)
+                    }
+                    choice("Translation", value: VerseTranslation.displayName(translation), selection: $translation) {
                         ForEach(translationChoices, id: \.self) { code in
                             Text(VerseTranslation.displayName(code)).tag(code)
                         }
                     }
-                } footer: {
-                    if let referenceProblem {
-                        Label(referenceProblem.message, systemImage: "exclamationmark.circle.fill")
-                            .foregroundStyle(.red)
-                    } else if reference == nil {
-                        Text("Try “Rom 8:28”")
+                    LabelledField(label: "Verse", example: "Type or paste the verse", text: $text,
+                                  focus: $focus, field: .text, keepsExample: true, lines: 3...10)
+                        .fieldRow()
+                    LabelledField(label: "Title", example: "Optional", text: $title, focus: $focus, field: .title)
+                        .textInputAutocapitalization(.words)
+                        .fieldRow()
+                    choice("Pack", value: packName, selection: $packID) {
+                        ForEach(packs) { Text($0.name).tag($0.id) }
+                        Text(newPackName).tag(Self.newPackID)
                     }
-                }
-                Section("Verse") {
-                    TextField("Verse", text: $text, axis: .vertical)
-                        .lineLimit(3...10)
-                }
-                Section {
-                    Picker("Pack", selection: $packID) {
-                        ForEach(packs) { pack in
-                            Text(pack.name).tag(pack.id)
-                        }
-                        Text(packs.isEmpty ? "New Pack “OYO”" : "New Pack").tag(Self.newPackID)
-                    }
-                } footer: {
-                    Text("Appears when you next open Scripture Memory.")
+                    ListNote("Appears when you next open Scripture Memory.")
+                        .listRowSeparator(.hidden)
                 }
             }
-            .onAppear { if referenceText.isEmpty { referenceFocused = true } }
+            .onAppear { if referenceText.isEmpty { focus = .reference } }
             .navigationTitle("Add Verse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -99,11 +101,25 @@ struct ShareVerseView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add", action: add)
-                        .tint(.blue)
                         .disabled(reference == nil || trimmedText.isEmpty)
                 }
             }
         }
+    }
+
+    private var newPackName: String { packs.isEmpty ? "New Pack “OYO”" : "New Pack" }
+
+    private var packName: String { packs.first { $0.id == packID }?.name ?? newPackName }
+
+    private func choice<Value: Hashable, Options: View>(_ label: String, value: String, selection: Binding<Value>,
+                                                         @ViewBuilder options: () -> Options) -> some View {
+        Menu {
+            Picker(label, selection: selection, content: options)
+        } label: {
+            LabelledChoice(label: label, value: value)
+        }
+        .buttonStyle(.plain)
+        .fieldRow()
     }
 
     private func add() {

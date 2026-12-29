@@ -118,16 +118,25 @@ struct AnkiImportView: View {
             }
             if !plan.skipped.isEmpty {
                 AppSection {
-                    DisclosureGroup(isExpanded: $showsSkipped) {
+                    Button {
+                        withAnimation(AppMotion.repeated) { showsSkipped.toggle() }
+                    } label: {
+                        HStack {
+                            Text(plan.skipped.count == 1 ? "1 note could not be read"
+                                                         : "\(plan.skipped.count) notes could not be read")
+                                .foregroundStyle(AppColour.ink)
+                            Spacer(minLength: 8)
+                            DisclosureChevron(isExpanded: showsSkipped)
+                        }
+                    }
+                    .accessibilityValue(showsSkipped ? "Expanded" : "Collapsed")
+                    if showsSkipped {
                         ForEach(Array(plan.skipped.prefix(50).enumerated()), id: \.offset) { _, front in
                             Text(front.isEmpty ? "Empty note" : front)
                                 .font(.subheadline)
                                 .foregroundStyle(AppColour.grey)
                                 .lineLimit(2)
                         }
-                    } label: {
-                        Text(plan.skipped.count == 1 ? "1 note could not be read"
-                                                     : "\(plan.skipped.count) notes could not be read")
                     }
                 }
             }

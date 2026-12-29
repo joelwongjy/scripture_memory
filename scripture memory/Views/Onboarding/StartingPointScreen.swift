@@ -40,6 +40,7 @@ struct StartingPointScreen: View {
                         Radio(isOn: isSelected(ordered.first))
                     }
                 }
+                .accessibilityAddTraits(isSelected(ordered.first) ? .isSelected : [])
             }
 
             // The first verse is represented by "Start from the beginning" above

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -40,22 +40,23 @@ import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
+import joel.scripturememory.ui.components.DisclosureChevron
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Icon
+import joel.scripturememory.ui.components.ListHeading
+import joel.scripturememory.ui.components.ListNote
 import joel.scripturememory.ui.components.PackRowLabel
-import joel.scripturememory.ui.components.RowChevron
 import joel.scripturememory.ui.components.SelectionCircle
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.VerseRowLabel
 import joel.scripturememory.ui.components.dimOnPress
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.study.CapsuleShape
-import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 internal val Pack.fieldColor: Color
     get() {
@@ -82,13 +83,11 @@ internal val Pack.shortName: String
     }
 
 @Composable
-internal fun SectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(
-        title,
-        modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 20.dp, bottom = 8.dp),
-        style = AppType.footnote,
-        color = AppTheme.colors.secondaryLabel,
-    )
+internal fun SectionHeader(title: String, modifier: Modifier = Modifier, note: String? = null) {
+    Column(modifier.padding(top = 24.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ListHeading(title)
+        if (note != null) ListNote(note)
+    }
 }
 
 @Composable
@@ -102,12 +101,11 @@ internal fun PackHeaderRow(
     onToggleSelection: () -> Unit,
     onToggleExpanded: () -> Unit,
 ) {
-    val chevron by animateFloatAsState(if (isExpanded) 90f else 0f, AppMotion.content(), label = "chevron")
     Column {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
-                    .padding(start = 4.dp)
+                    .offset(x = (-11).dp)
                     .size(width = 44.dp, height = 60.dp)
                     .semantics {
                         contentDescription = if (allSelected) {
@@ -119,7 +117,7 @@ internal fun PackHeaderRow(
                     .pressable(pressedScale = 0.9f, onClick = onToggleSelection),
                 contentAlignment = Alignment.Center,
             ) {
-                SelectionCircle(allSelected, someSelected && !allSelected, 22.dp, pack.tint)
+                SelectionCircle(allSelected, someSelected && !allSelected, 22.dp)
             }
             PackRowLabel(
                 pack = pack,
@@ -140,24 +138,22 @@ internal fun PackHeaderRow(
                 trailing = {
                     Box(
                         Modifier
-                            .padding(end = 4.dp)
-                            .size(44.dp)
-                            .graphicsLayer { rotationZ = chevron },
+                            .offset(x = 15.dp)
+                            .size(44.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        RowChevron()
+                        DisclosureChevron(isExpanded)
                     }
                 },
             )
         }
-        if (showsDivider) Divider(Modifier.padding(start = 106.dp, end = AppLayout.panelPadding))
+        if (showsDivider) Divider(Modifier.padding(start = 102.dp))
     }
 }
 
 @Composable
 internal fun VerseSelectRow(
     verse: Verse,
-    tint: Color,
     isSelected: Boolean,
     showsDivider: Boolean,
     onToggle: () -> Unit,
@@ -176,12 +172,12 @@ internal fun VerseSelectRow(
                         selected = isSelected
                     }
                     .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onToggle)
-                    .padding(start = 40.dp, top = 6.dp, bottom = 6.dp),
-                leading = { SelectionCircle(isSelected, size = 20.dp, tint = tint) },
+                    .padding(start = 36.dp, top = 6.dp, bottom = 6.dp),
+                leading = { SelectionCircle(isSelected, size = 20.dp) },
             )
             Box(
                 Modifier
-                    .padding(end = 8.dp)
+                    .offset(x = 14.dp)
                     .size(width = 44.dp, height = 44.dp)
                     .semantics { contentDescription = "Select all verses up to ${verse.spokenHeading}" }
                     .dimOnPress(onClick = onSelectUpTo),
@@ -190,7 +186,7 @@ internal fun VerseSelectRow(
                 Icon(R.drawable.ic_arrow_line_up, size = 15.dp, tint = colors.tertiaryLabel)
             }
         }
-        if (showsDivider) Divider(Modifier.padding(start = 72.dp, end = AppLayout.panelPadding))
+        if (showsDivider) Divider(Modifier.padding(start = 68.dp))
     }
 }
 
@@ -230,7 +226,7 @@ internal fun ResumeRow(
             Modifier
                 .fillMaxWidth()
                 .offset { IntOffset(offset.value.roundToInt(), 0) }
-                .background(colors.panel)
+                .background(colors.background)
                 .semantics(mergeDescendants = true) {
                     contentDescription = "Unfinished quiz, $done of $total verses done, $packsText"
                     customActions = listOf(
@@ -257,7 +253,7 @@ internal fun ResumeRow(
                         onResume()
                     }
                 }
-                .padding(horizontal = AppLayout.panelPadding, vertical = 16.dp),
+                .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -275,13 +271,13 @@ internal fun ResumeRow(
             }
             Box(
                 Modifier
-                    .clip(CapsuleShape)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(colors.accent)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
             ) {
                 Text(
                     "Resume",
-                    style = AppType.headline,
+                    style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.onAccent,
                     maxLines = 1,
                 )

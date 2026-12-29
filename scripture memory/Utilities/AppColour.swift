@@ -22,8 +22,7 @@ enum AppColour {
     static let onInk = make(0xFFFFFF, 0x222222)
     static let grey = make(0x6A6A6A, 0xA6A6A6, strong: (0x484848, 0xD0D0D0))
 
-    static let accent = Color.accentColor
-    static let onAccent = onInk
+    static let switchOn = make(0x222222, 0x8C8C8C)
 
     static let good = make(0x1E7F4F, 0x5CC48A)
     static let wrong = make(0xC13515, 0xF2876E)

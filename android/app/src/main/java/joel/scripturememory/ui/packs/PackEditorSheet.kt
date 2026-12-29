@@ -1,20 +1,19 @@
 package joel.scripturememory.ui.packs
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,21 +25,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
@@ -56,10 +51,11 @@ import joel.scripturememory.ui.components.AddItemRow
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
 import joel.scripturememory.ui.components.AppSheet
-import joel.scripturememory.ui.components.AppTextField
 import joel.scripturememory.ui.components.ColorSwatches
 import joel.scripturememory.ui.components.GroupedSection
 import joel.scripturememory.ui.components.Icon
+import joel.scripturememory.ui.components.LabelledField
+import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.ReorderGrip
 import joel.scripturememory.ui.components.ReorderableRows
@@ -95,6 +91,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
     var color by remember { mutableStateOf(existing?.color ?: UserPack.colors[0]) }
     var verseSheet by remember { mutableStateOf<VerseSheet?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var deletingVerse by remember { mutableStateOf<UserVerse?>(null) }
     var editingOrder by remember { mutableStateOf(false) }
     val nameFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -135,12 +132,11 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
         SheetHeader(
             if (pack == null) "New Pack" else "Edit Pack",
             leading = {
-                if (pack == null) TextButton("Cancel", style = AppType.body, onClick = sheet.dismiss)
+                if (pack == null) TextButton("Cancel", onClick = sheet.dismiss)
             },
             trailing = {
                 TextButton(
                     if (pack == null) "Create" else "Done",
-                    style = AppType.body.copy(fontWeight = FontWeight.SemiBold),
                     onClick = { if (pack == null) create() else sheet.dismiss() },
                 )
             },
@@ -160,7 +156,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                     footer = if (pack == null) "OYO means “On Your Own”: verses you choose yourself." else null,
                 ) {
                     Column(
-                        Modifier.fillMaxWidth().padding(horizontal = AppLayout.panelPadding, vertical = 20.dp),
+                        Modifier.fillMaxWidth().padding(vertical = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -177,19 +173,13 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                             animationSpec = AppMotion.smooth(240),
                             label = "cover",
                         ) { PackCover(it) }
-                        AppTextField(
+                        LabelledField(
+                            label = "Pack name",
+                            example = suggestedName,
+                            keepsExample = true,
                             value = name,
                             onValueChange = { name = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.fill)
-                                .padding(horizontal = 12.dp, vertical = 12.dp)
-                                .focusRequester(nameFocus)
-                                .semantics { contentDescription = "Pack Name" },
-                            placeholder = suggestedName,
-                            textStyle = AppType.title3,
-                            textAlign = TextAlign.Center,
+                            modifier = Modifier.focusRequester(nameFocus),
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Words,
                                 imeAction = ImeAction.Done,
@@ -215,19 +205,13 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                 if (pack != null) {
                     Column {
                         Row(
-                            Modifier.fillMaxWidth().padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding - 4.dp),
+                            Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                "Cards",
-                                Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() },
-                                style = AppType.footnote,
-                                color = colors.secondaryLabel,
-                            )
+                            ListHeading("Cards", Modifier.weight(1f).padding(vertical = 8.dp))
                             if (pack.verses.isNotEmpty()) {
                                 TextButton(
                                     if (editingOrder) "Done" else "Edit",
-                                    style = AppType.subheadline,
                                     onClick = { editingOrder = !editingOrder },
                                 )
                             }
@@ -247,7 +231,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                                     verse,
                                     editing = editingOrder,
                                     onOpen = { verseSheet = VerseSheet(verse) },
-                                    onDelete = { store.deleteVerses(setOf(verse.id), pack.id) },
+                                    onDelete = { deletingVerse = verse },
                                     grip = { ReorderGrip(handle) },
                                 )
                             }
@@ -258,6 +242,20 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                     }
                 }
             }
+        }
+
+        deletingVerse?.let { verse ->
+            AppAlert(
+                title = "Delete ${verse.book} ${verse.reference}?",
+                message = "Its review history is deleted too.",
+                actions = listOf(
+                    AlertAction("Cancel", isCancel = true),
+                    AlertAction("Delete Verse", isDestructive = true) {
+                        currentID?.let { store.deleteVerses(setOf(verse.id), it) }
+                    },
+                ),
+                onDismiss = { deletingVerse = null },
+            )
         }
 
         if (confirmDelete && pack != null) {
@@ -302,15 +300,15 @@ private fun VerseRow(
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
-            .then(if (editing) Modifier else Modifier.pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onOpen))
-            .padding(start = AppLayout.panelPadding, end = if (editing) 6.dp else AppLayout.panelPadding),
+            .then(if (editing) Modifier else Modifier.pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onOpen)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (editing) {
             Box(
                 Modifier
-                    .size(32.dp)
+                    .offset(x = (-13).dp)
+                    .size(48.dp)
                     .semantics { contentDescription = "Delete ${verse.book} ${verse.reference}" }
                     .dimOnPress(onClick = onDelete),
                 contentAlignment = Alignment.Center,

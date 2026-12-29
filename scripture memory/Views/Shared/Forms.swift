@@ -1,0 +1,183 @@
+import SwiftUI
+
+struct ListHeading: View {
+    let title: String
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .font(.title2.weight(.bold))
+            .foregroundStyle(AppColour.ink)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct ListNote: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(AppColour.grey)
+            .textCase(nil)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct AppSection<Content: View>: View {
+    var title: String? = nil
+    var note: String? = nil
+    var footer: String? = nil
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Section {
+            if title != nil || note != nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let title { ListHeading(title) }
+                    if let note { ListNote(note) }
+                }
+                .padding(.top, title == nil ? 4 : 8)
+                .listRowSeparator(.hidden)
+            }
+            content
+            if let footer {
+                ListNote(footer).listRowSeparator(.hidden)
+            }
+        }
+        .listSectionSeparator(.hidden)
+    }
+}
+
+extension View {
+    func textAction(_ font: Font = .subheadline) -> some View {
+        self.font(font.weight(.semibold)).underline().foregroundStyle(AppColour.ink)
+    }
+
+    func outlined(radius: CGFloat = AppLayout.boxRadius) -> some View {
+        background(AppColour.page, in: .rect(cornerRadius: radius, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(AppColour.line, lineWidth: 1) }
+    }
+
+    func fieldBox(isFocused: Bool, isWrong: Bool = false) -> some View {
+        background(AppColour.page, in: .rect(cornerRadius: AppLayout.boxRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: AppLayout.boxRadius, style: .continuous)
+                    .strokeBorder(isWrong ? AppColour.wrong : isFocused ? AppColour.ink : AppColour.fieldLine,
+                                  lineWidth: isFocused || isWrong ? 2 : 1)
+            }
+            .animation(AppMotion.repeated, value: isFocused)
+            .animation(AppMotion.repeated, value: isWrong)
+    }
+
+    func fieldRow() -> some View {
+        listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 6, leading: AppLayout.screenMargin, bottom: 6, trailing: AppLayout.screenMargin))
+    }
+}
+
+struct LabelledField<Field: Hashable>: View {
+    let label: String
+    let example: String
+    @Binding var text: String
+    var focus: FocusState<Field>.Binding
+    let field: Field
+    var isWrong = false
+    var keepsExample = false
+    var lines: ClosedRange<Int>?
+
+    private var isFocused: Bool { focus.wrappedValue == field }
+    private var floats: Bool { isFocused || keepsExample || !text.isEmpty }
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(.caption)
+                Text(" ").font(.body)
+            }
+            .hidden()
+            VStack(alignment: .leading, spacing: 2) {
+                if floats {
+                    Text(label)
+                        .font(.caption)
+                        .foregroundStyle(isWrong ? AppColour.wrong : AppColour.grey)
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                }
+                input
+                    .font(.body)
+                    .foregroundStyle(AppColour.ink)
+                    .focused(focus, equals: field)
+                    .accessibilityLabel(label)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fieldBox(isFocused: isFocused, isWrong: isWrong)
+        .contentShape(.rect)
+        .onTapGesture { focus.wrappedValue = field }
+        .animation(AppMotion.repeated, value: floats)
+    }
+
+    @ViewBuilder
+    private var input: some View {
+        let prompt = Text(floats ? example : label).foregroundStyle(AppColour.grey)
+        if let lines {
+            TextField(label, text: $text, prompt: prompt, axis: .vertical).lineLimit(lines)
+        } else {
+            TextField(label, text: $text, prompt: prompt)
+        }
+    }
+}
+
+struct LabelledChoice: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(.caption).foregroundStyle(AppColour.grey)
+                Text(value).font(.body).foregroundStyle(AppColour.ink)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.down")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(AppColour.ink)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .fieldBox(isFocused: false)
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+    }
+}
+
+struct InkSwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration).toggleStyle(.switch).tint(AppColour.switchOn)
+    }
+}
+
+struct AppList<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        List {
+            Group { content }
+                .listRowBackground(AppColour.page)
+                .listRowSeparatorTint(AppColour.rule)
+        }
+        .listStyle(.plain)
+        .toggleStyle(InkSwitchStyle())
+        .appPage()
+    }
+}

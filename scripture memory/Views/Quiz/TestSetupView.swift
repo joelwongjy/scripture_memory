@@ -279,8 +279,7 @@ struct TestSetupView: View {
             } label: {
                 PackRowLabel(pack: pack, title: pack.shortName, showsBadge: true,
                              detail: packDetail(pack, selected: selectedInPack)) {
-                    RowChevron()
-                        .rotationEffect(isExpanded ? .degrees(90) : .zero)
+                    DisclosureChevron(isExpanded: isExpanded)
                         .frame(width: 44, height: 56)
                 }
                 .frame(maxHeight: .infinity)

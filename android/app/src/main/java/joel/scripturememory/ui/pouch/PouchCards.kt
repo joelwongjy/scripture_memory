@@ -134,7 +134,7 @@ internal fun ActivityBadge(activity: SRSCardState.Activity, modifier: Modifier =
         ) {
             Text(
                 activity.timestamp,
-                style = AppType.caption2.copy(
+                style = AppType.caption2.copy(fontFamily = InterText, 
                     fontSize = with(density) { 11.dp.toSp() },
                     lineHeight = with(density) { 14.dp.toSp() },
                 ),
@@ -368,7 +368,7 @@ private fun PackReferenceCard(verse: Verse, width: Dp) {
             )
             Text(
                 "Tap to reveal",
-                style = AppType.footnote.copy(
+                style = AppType.footnote.copy(fontFamily = InterText, 
                     fontSize = with(LocalDensity.current) { (width * 0.036f).toSp() },
                     fontWeight = FontWeight.Medium,
                 ),

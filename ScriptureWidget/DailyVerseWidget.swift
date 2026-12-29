@@ -52,6 +52,7 @@ private func nextRefresh() -> Date {
 private let ink = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.95, alpha: 1) : UIColor(white: 0.13, alpha: 1) })
 private let grey = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.65, alpha: 1) : UIColor(white: 0.415, alpha: 1) })
 private let onInk = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.13, alpha: 1) : .white })
+private let good = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.36, green: 0.77, blue: 0.54, alpha: 1) : UIColor(red: 0.12, green: 0.5, blue: 0.31, alpha: 1) })
 private let flame = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 1, green: 0.57, blue: 0.28, alpha: 1) : UIColor(red: 0.91, green: 0.35, blue: 0.05, alpha: 1) })
 
 private let parchment = Color(uiColor: UIColor { tc in
@@ -73,7 +74,7 @@ struct VerseEntryView: View {
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Scripture Memory")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.custom(AppFont.family, fixedSize: 11).weight(.semibold))
                         .foregroundStyle(grey)
                     Text("Open the app to set the verse you're learning.")
                         .font(.system(.footnote, design: .serif))
@@ -141,7 +142,7 @@ struct VerseEntryView: View {
                     .foregroundStyle(grey)
             }
             Text(v.packName)
-                .font(.system(size: size, weight: .medium))
+                .font(.custom(AppFont.family, fixedSize: size).weight(.medium))
                 .foregroundStyle(grey)
                 .lineLimit(1)
         }
@@ -185,14 +186,14 @@ struct VerseEntryView: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(flame)
                     Text("\(entry.streak)")
-                        .font(.system(size: 18, weight: .heavy))
+                        .font(.custom(AppFont.family, fixedSize: 18).weight(.heavy))
                         .foregroundStyle(.primary)
                     Text("day streak")
-                        .font(.system(size: 13))
+                        .font(.custom(AppFont.family, fixedSize: 13))
                         .foregroundStyle(grey)
                     Spacer()
                     Text("\(entry.learned) learned")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.custom(AppFont.family, fixedSize: 12).weight(.medium))
                         .foregroundStyle(grey)
                 }
                 Spacer().frame(height: 11)
@@ -211,7 +212,7 @@ struct VerseEntryView: View {
             ForEach(Array(entry.week.enumerated()), id: \.offset) { _, d in
                 VStack(spacing: 4) {
                     Text(d.letter)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.custom(AppFont.family, fixedSize: 9).weight(.semibold))
                         .foregroundStyle(d.today ? ink : grey)
                     ZStack {
                         Circle()
@@ -241,14 +242,14 @@ struct VerseEntryView: View {
                 Image(systemName: due > 0 ? "play.fill" : "checkmark.circle.fill")
                     .font(.system(size: 13, weight: .bold))
                 Text(due > 0 ? "Review \(due) due today" : "All caught up today")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.custom(AppFont.family, fixedSize: 14).weight(.semibold))
                 Spacer(minLength: 0)
             }
             .foregroundStyle(onInk)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
-            .background(Capsule().fill(ink))
+            .background(ink, in: .rect(cornerRadius: 12, style: .continuous))
         }
     }
 }
@@ -272,7 +273,7 @@ struct StatsColumnsView: View {
             separator
             column("rectangle.stack.fill", ink, "\(dueToday)", "due today")
             separator
-            column("checkmark.seal.fill", .green, "\(learned)", "learned")
+            column("checkmark.seal.fill", good, "\(learned)", "learned")
         }
     }
 
@@ -283,11 +284,11 @@ struct StatsColumnsView: View {
                     .font(.system(size: iconSize, weight: .bold))
                     .foregroundStyle(tint)
                 Text(value)
-                    .font(.system(size: valueSize, weight: .bold))
+                    .font(.custom(AppFont.family, fixedSize: valueSize).weight(.bold))
                     .foregroundStyle(.primary)
             }
             Text(label)
-                .font(.system(size: labelSize, weight: .medium))
+                .font(.custom(AppFont.family, fixedSize: labelSize).weight(.medium))
                 .foregroundStyle(grey)
         }
         .frame(maxWidth: .infinity)
@@ -345,7 +346,7 @@ struct ProgressEntryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("UP NEXT")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.custom(AppFont.family, fixedSize: 11).weight(.semibold))
                 .foregroundStyle(grey)
                 .tracking(0.6)
             Spacer().frame(height: 6)
@@ -358,7 +359,7 @@ struct ProgressEntryView: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer().frame(height: 3)
                 Text(v.fullReference)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.custom(AppFont.family, fixedSize: 13).weight(.medium))
                     .foregroundStyle(grey)
                     .lineLimit(1)
             } else {

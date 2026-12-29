@@ -39,6 +39,7 @@ struct PackEditorView: View {
                 if pack != nil {
                     AppSection {
                         Button("Delete Pack", role: .destructive) { confirmDelete = true }
+                            .foregroundStyle(AppColour.wrong)
                     }
                 }
             }

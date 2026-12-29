@@ -111,8 +111,8 @@ import joel.scripturememory.model.VerseActionSource
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AppMenu
-import joel.scripturememory.ui.components.ChromeIconButton
-import joel.scripturememory.ui.components.ChromeTextButton
+import joel.scripturememory.ui.components.BarIconButton
+import joel.scripturememory.ui.components.BarIconInset
 import joel.scripturememory.ui.components.FavoriteStarButton
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.JumpToCurrentButton
@@ -120,6 +120,7 @@ import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.PillButton
 import joel.scripturememory.ui.components.Text
+import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.UndoToastHost
 import joel.scripturememory.ui.components.UndoToastState
@@ -135,6 +136,7 @@ import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.InterText
 import joel.scripturememory.ui.theme.PouchInk
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -443,9 +445,10 @@ private fun PouchTopBar(
     ).joinToString(" · ")
     Layout(
         content = {
-            ChromeIconButton(
+            BarIconButton(
                 R.drawable.ic_x,
                 "Close",
+                Modifier.offset(x = -BarIconInset),
                 onClick = { if (c.fanned) c.close(PackCloseMethod.closeButton) },
             )
             Column(
@@ -513,7 +516,7 @@ private fun PouchTopBar(
                     autoSize = TextAutoSize.StepBased(AppType.caption.fontSize * 0.7f, AppType.caption.fontSize, 0.25.sp),
                 )
             }
-            ChromeTextButton("Practice", onClick = { if (c.fanned) onPractice() })
+            TextButton("Practice", onClick = { if (c.fanned) onPractice() })
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -822,6 +825,7 @@ private fun CardAccessory(verse: Verse, onComplete: ((Verse, VerseActionSource) 
             Text(
                 "Complete",
                 style = AppType.caption.copy(
+                    fontFamily = InterText,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = with(density) { 12.dp.toSp() },
                     lineHeight = with(density) { 16.dp.toSp() },

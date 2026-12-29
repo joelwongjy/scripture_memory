@@ -69,33 +69,40 @@ struct ReviewCompleteView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Spacer()
-            PackFan(packs: packs, width: 150)
-                .scaleEffect(appeared || AppMotion.reduceMotion ? 1 : 0.8)
-                .padding(.bottom, 36)
-            Text("Review complete")
-                .font(.title.weight(.bold))
-            Text(tomorrowLine)
-                .font(.body)
-                .foregroundStyle(AppColour.grey)
-                .multilineTextAlignment(.center)
-                .padding(.top, 6)
-                .padding(.horizontal, 32)
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                    PackFan(packs: packs, width: 150)
+                        .scaleEffect(appeared || AppMotion.reduceMotion ? 1 : 0.8)
+                        .padding(.bottom, 36)
+                    Text("Review complete")
+                        .font(.title.weight(.bold))
+                    Text(tomorrowLine)
+                        .font(.body)
+                        .foregroundStyle(AppColour.grey)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 6)
+                        .padding(.horizontal, 32)
 
-            StatRow(stats: [
-                (grades.count == 1 ? "card" : "cards", "\(grades.count)"),
-                ("remembered", "\(percent)%"),
-                ("day streak", "\(streak.current)"),
-            ])
-            .padding(.top, 32)
-            .padding(.horizontal, AppLayout.screenMargin)
-            .opacity(appeared ? 1 : 0)
-            .offset(y: appeared || AppMotion.reduceMotion ? 0 : 12)
+                    StatRow(stats: [
+                        (grades.count == 1 ? "card" : "cards", "\(grades.count)"),
+                        ("remembered", "\(percent)%"),
+                        ("day streak", "\(streak.current)"),
+                    ])
+                    .padding(.top, 32)
+                    .padding(.horizontal, AppLayout.screenMargin)
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared || AppMotion.reduceMotion ? 0 : 12)
 
-            Spacer()
+                }
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
             PrimaryActionButton(title: "Continue", action: onContinue)
-            .padding(.horizontal, AppLayout.screenMargin)
-            .padding(.bottom, 24)
+                .padding(.horizontal, AppLayout.screenMargin)
+                .padding(.vertical, 24)
         }
         .readableColumn(520)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

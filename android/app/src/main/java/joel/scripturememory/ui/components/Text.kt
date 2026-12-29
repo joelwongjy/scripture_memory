@@ -34,7 +34,7 @@ fun Text(
     BasicText(
         text = text,
         modifier = modifier,
-        style = style.copy(color = color, textAlign = textAlign),
+        style = style.copy(color = color, textAlign = if (textAlign == TextAlign.Unspecified) style.textAlign else textAlign),
         maxLines = maxLines,
         overflow = overflow,
         autoSize = autoSize,
@@ -57,7 +57,7 @@ fun Text(
     BasicText(
         text = text,
         modifier = modifier,
-        style = style.copy(color = color, textAlign = textAlign),
+        style = style.copy(color = color, textAlign = if (textAlign == TextAlign.Unspecified) style.textAlign else textAlign),
         maxLines = maxLines,
         overflow = overflow,
         autoSize = autoSize,

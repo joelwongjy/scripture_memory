@@ -75,7 +75,6 @@ struct PackListView: View {
                         .tipViewStyle(PanelTipStyle())
                         .tipBackground(Color.clear)
                         .padding(.horizontal, AppLayout.screenMargin)
-                    arrangementPicker
                     switch arrangement {
                     case .packs: packGrid
                     case .books: BookList(packs: visiblePacks, onOpen: openFromBook)
@@ -112,8 +111,15 @@ struct PackListView: View {
         .background(AppColour.page)
         .navigationTitle("Packs")
         .analyticsScreen(.packs)
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+            if #available(iOS 26, *) {
+                ToolbarItem(placement: .topBarLeading) { titleTabs.offset(x: -5) }
+                    .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .topBarLeading) { titleTabs }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Edit") { showOrganizer = true }
                     .accessibilityLabel("Edit packs")
@@ -216,14 +222,8 @@ struct PackListView: View {
         .padding(.vertical, 12)
     }
 
-    private var arrangementPicker: some View {
-        Picker("Arrange by", selection: $arrangement) {
-            ForEach(PackArrangement.allCases, id: \.self) { Text($0.rawValue) }
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, AppLayout.screenMargin)
-        .padding(.top, 4)
-        .readableColumn()
+    private var titleTabs: some View {
+        TitleTabs(options: PackArrangement.allCases.map { ($0.rawValue, $0) }, selection: $arrangement)
     }
 
     private func openFromBook(_ pack: Pack, _ index: Int) {

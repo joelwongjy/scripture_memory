@@ -201,9 +201,12 @@ struct MarkCompleteButton: View {
         Button(action: action) {
             // Short label: it shares the row with "Try Again", and the checkmark
             // plus its position on the cursor verse carry the meaning.
-            Label("Complete", systemImage: "checkmark.circle.fill")
-                .studyActionLabel()
-                .tint(AppColour.good)
+            Label {
+                Text("Complete")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(AppColour.good)
+            }
+            .studyActionLabel()
         }
     }
 }

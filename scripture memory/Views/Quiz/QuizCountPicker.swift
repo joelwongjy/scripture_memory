@@ -71,15 +71,7 @@ struct QuizCountPicker: View {
 
     private func stepButton(_ symbol: String, label: String, enabled: Bool,
                             action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(AppColour.ink)
-                .frame(width: 44, height: 44)
-                .overlay { Circle().strokeBorder(AppColour.line, lineWidth: 1) }
-                .contentShape(Circle())
-                .opacity(enabled ? 1 : 0.3)
-        }
+        Button(action: action) { RoundSymbol(name: symbol) }
         .buttonStyle(.plain)
         .buttonRepeatBehavior(.enabled)
         .disabled(!enabled)

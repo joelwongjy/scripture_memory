@@ -54,10 +54,7 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var subtitle: String {
-        guard let code = VerseNumbering.code(for: verse) else { return verse.title }
-        return "\(code) · \(verse.title)"
-    }
+    private var subtitle: String { VerseNumbering.subtitle(for: verse) }
 
     private var preview: Text {
         let text = verse.verse
@@ -98,5 +95,12 @@ extension VerseRowLabel where Leading == EmptyView {
          @ViewBuilder trailing: () -> Trailing) {
         self.init(verse: verse, showsPreview: showsPreview, highlight: highlight,
                   leading: { EmptyView() }, trailing: trailing)
+    }
+}
+
+extension VerseNumbering {
+    static func subtitle(for verse: Verse) -> String {
+        guard let code = code(for: verse) else { return verse.title }
+        return "\(code) · \(verse.title)"
     }
 }

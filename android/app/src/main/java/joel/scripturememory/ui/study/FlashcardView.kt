@@ -43,10 +43,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import joel.scripturememory.R
@@ -57,13 +56,15 @@ import joel.scripturememory.model.VerseTranslation
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.VerseFit
-import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.pouch.PaperAppearance
+import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.CardFont
 import joel.scripturememory.ui.theme.CardFontStyle
+import joel.scripturememory.ui.theme.InterText
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 fun scaledTypeSize(base: Float, extra: Float, cardWidth: Float, narrow: Float = 322f, wide: Float = 398f): Float {
     val u = ((cardWidth - narrow) / (wide - narrow)).coerceIn(0f, 1f)
@@ -89,9 +90,9 @@ internal fun verseLineSpacing(wordCount: Int, cardWidth: Float): Float {
 internal fun masked(word: String): String =
     word.map { if (it.isLetter()) '_' else it }.joinToString("")
 
-internal val pinnedVersionStyle = AppType.caption2.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-private val cardLabelStyle = AppType.caption.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-private val currentBadgeStyle = AppType.caption2.copy(fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
+internal val pinnedVersionStyle = AppType.caption2.copy(fontFamily = InterText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+private val cardLabelStyle = AppType.caption.copy(fontFamily = InterText, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+private val currentBadgeStyle = AppType.caption2.copy(fontFamily = InterText, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
 
 @Composable
 fun FlashcardView(

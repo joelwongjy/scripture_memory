@@ -16,18 +16,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
+import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.readableColumn
+import joel.scripturememory.ui.home.PackFan
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -37,6 +39,7 @@ private val columnWidth = 520.dp
 @Composable
 fun WelcomeScreen(onContinue: () -> Unit) {
     val colors = AppTheme.colors
+    val heroPacks = remember { BibleVersion.saved().packs.let { packs -> listOf(1, 3, 0).mapNotNull(packs::getOrNull) } }
     Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().navigationBarsPadding()) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val viewport = maxHeight
@@ -46,12 +49,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(
-                        R.drawable.ic_book_fill,
-                        Modifier.padding(top = 24.dp, bottom = 22.dp),
-                        size = 68.dp,
-                        tint = colors.accent,
-                    )
+                    PackFan(heroPacks, Modifier.padding(top = 32.dp, bottom = 40.dp), width = 170.dp)
                     Text(
                         "Welcome to\nScripture Memory",
                         Modifier
@@ -68,21 +66,18 @@ fun WelcomeScreen(onContinue: () -> Unit) {
                     ) {
                         FeatureRow(
                             R.drawable.ic_book_open_fill,
-                            "Memorize Scripture",
-                            "Learn verses one at a time, in order, at your own pace.",
-                            colors.accent,
-                        )
-                        FeatureRow(
-                            R.drawable.ic_fire_fill,
-                            "Build a daily streak",
-                            "A verse a day keeps your momentum going.",
-                            colors.orange,
+                            "Learn verse by verse",
+                            "One card at a time, in order, at your own pace.",
                         )
                         FeatureRow(
                             R.drawable.ic_arrows_clockwise,
                             "Reviews that stick",
-                            "Spaced repetition brings verses back right before you'd forget.",
-                            colors.green,
+                            "Verses come back right before you’d forget them.",
+                        )
+                        FeatureRow(
+                            R.drawable.ic_users_fill,
+                            "Test each other",
+                            "Draw any verse from a pack, or set a Scripture Memory Contest.",
                         )
                     }
                 }
@@ -100,7 +95,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
 }
 
 @Composable
-private fun FeatureRow(icon: Int, title: String, subtitle: String, tint: Color) {
+private fun FeatureRow(icon: Int, title: String, subtitle: String) {
     val colors = AppTheme.colors
     Row(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -108,7 +103,7 @@ private fun FeatureRow(icon: Int, title: String, subtitle: String, tint: Color) 
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(Modifier.width(42.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, size = 36.dp, tint = tint)
+            Icon(icon, size = 28.dp, tint = colors.label)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = AppType.headline, color = colors.label)

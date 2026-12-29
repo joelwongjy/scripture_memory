@@ -53,7 +53,7 @@ fun AppTextField(
                         placeholder,
                         if (textAlign == TextAlign.Start) Modifier else Modifier.fillMaxWidth(),
                         style = textStyle,
-                        color = colors.tertiaryLabel,
+                        color = colors.secondaryLabel,
                         maxLines = 1,
                         textAlign = textAlign,
                     )

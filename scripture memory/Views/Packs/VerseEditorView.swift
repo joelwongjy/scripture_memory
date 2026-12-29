@@ -102,6 +102,7 @@ struct VerseEditorView: View {
                         if editing != nil {
                             AppSection {
                                 Button("Delete Verse", role: .destructive) { confirmDelete = true }
+                                    .foregroundStyle(AppColour.wrong)
                             }
                         }
                     }
@@ -257,10 +258,7 @@ struct VerseEditorView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppColour.ink)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: AppLayout.boxRadius, style: .continuous)
-                                .strokeBorder(AppColour.ink, lineWidth: 1)
-                        }
+                        .background(AppColour.quiet, in: .rect(cornerRadius: AppLayout.boxRadius, style: .continuous))
                         .contentShape(.rect)
                         .opacity(bibleAppURL == nil ? 0.4 : 1)
                 }

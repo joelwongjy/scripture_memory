@@ -2,7 +2,6 @@ package joel.scripturememory.ui
 
 import android.content.Context
 import android.net.Uri
-import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -29,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import java.io.File
 import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnkiImport
@@ -278,8 +278,10 @@ fun AppRoot(deepLinks: ReceiveChannel<DeepLink>, openedFiles: ReceiveChannel<Ope
                             holder = holders[selected],
                         ) { TabRoot(selected) }
                     }
+                    val currentPack = LearningStore.shared.currentVerse?.packName
+                        ?.let { name -> BibleVersion.saved().packs.firstOrNull { it.name == name } }
                     TabBar(
-                        tabs,
+                        tabs.map { if (it.title == "Packs") it.copy(cover = currentPack) else it },
                         selected,
                         onSelect = { index ->
                             if (index == selected) navigators[index].popToRootAnimated() else selected = index

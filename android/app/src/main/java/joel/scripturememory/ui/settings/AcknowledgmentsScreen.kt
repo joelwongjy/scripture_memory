@@ -37,6 +37,12 @@ private class License(
 
 private val fonts = listOf(
     License(
+        "Figtree",
+        ofl,
+        "Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)",
+        R.raw.license_ofl,
+    ),
+    License(
         "Inter",
         ofl,
         "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)",
@@ -106,7 +112,7 @@ private fun TextSection(title: String, text: String) {
     GroupedSection(title = title) {
         Text(
             text,
-            Modifier.padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
+            Modifier.padding(vertical = 12.dp),
             style = AppType.body,
             color = AppTheme.colors.label,
         )

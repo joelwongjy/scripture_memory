@@ -118,6 +118,20 @@ struct ContentView: View {
         var id: URL { url }
     }
 
+    private var packsLabel: some View {
+        Label {
+            Text("Packs")
+        } icon: {
+            if let name = learning.currentVerse?.packName,
+               let pack = bibleVersion.packs.first(where: { $0.name == name }),
+               let cover = TabCover.image(for: pack) {
+                Image(uiImage: cover)
+            } else {
+                Image(systemName: "rectangle.stack.fill")
+            }
+        }
+    }
+
     /// The app's tabs. From iOS 18 search is a tab of its own, which iOS 26
     /// draws as the search button beside the tab bar.
     @ViewBuilder
@@ -125,7 +139,7 @@ struct ContentView: View {
         if #available(iOS 18, *) {
             TabView {
                 Tab("Home", systemImage: "house.fill") { NavigationStack { HomeView() } }
-                Tab("Packs", systemImage: "rectangle.stack.fill") { NavigationStack { PackListView() } }
+                Tab { NavigationStack { PackListView() } } label: { packsLabel }
                 Tab("Quiz", systemImage: "checkmark.circle.fill") { NavigationStack { TestSetupView() } }
                 Tab("Settings", systemImage: "gearshape") { NavigationStack { SettingsView() } }
                 Tab(role: .search) {
@@ -139,7 +153,7 @@ struct ContentView: View {
                 NavigationStack { HomeView() }
                     .tabItem { Label("Home", systemImage: "house.fill") }
                 NavigationStack { PackListView() }
-                    .tabItem { Label("Packs", systemImage: "rectangle.stack.fill") }
+                    .tabItem { packsLabel }
                 NavigationStack { TestSetupView() }
                     .tabItem { Label("Quiz", systemImage: "checkmark.circle.fill") }
                 NavigationStack { SettingsView() }

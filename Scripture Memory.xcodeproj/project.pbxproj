@@ -55,10 +55,25 @@
 		A1B2C3D4E5F600000000A00F /* Widget catalog resources */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Fonts/Figtree.ttf,
 				Resources/verseData.json,
 				Resources/verseDataNIV11.json,
+				Utilities/AppFont.swift,
 			);
 			target = A1B2C3D4E5F600000000A003 /* ScriptureWidgetExtension */;
+		};
+		D1E2F3A4B5C6000000000B1F /* Share sheet look */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Fonts/Figtree.ttf,
+				Model/StudyWindow.swift,
+				Utilities/AppColour.swift,
+				Utilities/AppFont.swift,
+				Utilities/AppLayout.swift,
+				Utilities/AppMotion.swift,
+				Views/Shared/Forms.swift,
+			);
+			target = D1E2F3A4B5C6000000000B03 /* ScriptureShareExtension */;
 		};
 		A1B2C3D4E5F600000000A00E /* Exceptions for "ScriptureWidget" folder in "ScriptureWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -81,6 +96,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				A1B2C3D4E5F600000000A00F /* Widget catalog resources */,
+				D1E2F3A4B5C6000000000B1F /* Share sheet look */,
 			);
 			path = "scripture memory";
 			sourceTree = "<group>";

@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -153,7 +152,7 @@ private fun PositionSlider(
     ) {
         val full = maxWidth
         val track = full - thumbSize
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(colors.fill)) {
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(colors.line)) {
             Box(
                 Modifier
                     .fillMaxHeight()
@@ -167,7 +166,7 @@ private fun PositionSlider(
                 .size(thumbSize)
                 .softShadow(CircleShape, 3.dp)
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(colors.accent),
         )
     }
 }

@@ -14,6 +14,7 @@ import joel.scripturememory.model.Wording
 import joel.scripturememory.ui.packs.PackBadge
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
 @Composable
 fun PackRowLabel(
@@ -22,7 +23,7 @@ fun PackRowLabel(
     title: String? = null,
     showsBadge: Boolean = false,
     detail: String? = null,
-    titleLineLimit: Int = 1,
+    titleLineLimit: Int = 2,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
@@ -37,7 +38,7 @@ fun PackRowLabel(
                 title ?: pack.name,
                 style = AppType.body.copy(fontWeight = FontWeight.Medium),
                 color = colors.label,
-                maxLines = titleLineLimit,
+                maxLines = if (isAccessibilityTextSize()) Int.MAX_VALUE else titleLineLimit,
             )
             Text(
                 detail ?: Wording.verses(pack.verses.size),

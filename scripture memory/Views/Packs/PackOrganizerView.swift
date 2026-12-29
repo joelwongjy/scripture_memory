@@ -62,7 +62,7 @@ struct PackOrganizerView: View {
         let isHidden = store.isHidden(pack.name)
         return HStack(spacing: 8) {
             PackRowLabel(pack: pack)
-                .opacity(isHidden ? 0.5 : 1)
+                .opacity(isHidden ? 0.6 : 1)
 
             Button {
                 store.setHidden(pack.name, !isHidden)
@@ -71,13 +71,12 @@ struct PackOrganizerView: View {
             } label: {
                 Image(systemName: isHidden ? "eye.slash" : "eye")
                     .font(.system(size: 17))
-                    .foregroundStyle(isHidden ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
+                    .foregroundStyle(isHidden ? AppColour.grey : AppColour.ink)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(isHidden ? "Show \(pack.name)" : "Hide \(pack.name)")
         }
-        .opacity(isHidden ? 0.45 : 1)
     }
 }

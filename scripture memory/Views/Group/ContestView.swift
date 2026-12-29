@@ -24,7 +24,7 @@ struct ContestView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button("Close", systemImage: "xmark") { dismiss() }
                 }
                 if store.test != nil {
                     ToolbarItem(placement: .principal) { pagePicker }
@@ -47,7 +47,7 @@ struct ContestView: View {
     private var pagePicker: some View {
         Picker("Page", selection: Binding(get: { store.test?.showsAnswers ?? false },
                                           set: { store.test?.showsAnswers = $0 })) {
-            Text("Paper").tag(false)
+            Text("Verse List").tag(false)
             Text("Answers").tag(true)
         }
         .pickerStyle(.segmented)
@@ -161,7 +161,7 @@ struct ContestView: View {
                 }
             }
         }
-        .navigationTitle("Test Paper")
+        .navigationTitle("Verse List")
         .keepsScreenAwake()
     }
 

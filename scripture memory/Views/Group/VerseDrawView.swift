@@ -49,7 +49,7 @@ struct VerseDrawView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    Button("Close", systemImage: "xmark") { dismiss() }
                 }
                 if isAdding || !choosing {
                     ToolbarItem(placement: .primaryAction) {
@@ -465,10 +465,10 @@ private struct VerseSpanSheet: View {
                 Text(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")
                     .font(.headline)
                     .contentTransition(.numericText())
-                    .foregroundStyle(step == .first ? AppColour.onInk : AppColour.onAccent)
+                    .foregroundStyle(AppColour.onInk)
                     .padding(.horizontal, 28)
                     .frame(minHeight: 50)
-                    .background(step == .first ? AppColour.ink : AppColour.accent, in: .rect(cornerRadius: 12, style: .continuous))
+                    .background(AppColour.ink, in: .rect(cornerRadius: 12, style: .continuous))
             }
             .buttonStyle(CardButtonStyle())
             .accessibilityLabel(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")

@@ -20,8 +20,8 @@ struct PasteControl: UIViewRepresentable {
             configuration.displayMode = .iconAndLabel
             configuration.cornerStyle = .fixed
             configuration.cornerRadius = AppLayout.boxRadius
-            configuration.baseBackgroundColor = UIColor(AppColour.ink)
-            configuration.baseForegroundColor = UIColor(AppColour.onInk)
+            configuration.baseBackgroundColor = UIColor(AppColour.quiet)
+            configuration.baseForegroundColor = UIColor(AppColour.ink)
             return UIPasteControl(configuration: configuration)
         }()
 

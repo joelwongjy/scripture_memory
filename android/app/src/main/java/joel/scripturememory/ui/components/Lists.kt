@@ -3,6 +3,7 @@ package joel.scripturememory.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,8 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -36,39 +39,37 @@ import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 import joel.scripturememory.ui.theme.sizeInDp
+
+@Composable
+fun ListHeading(title: String, modifier: Modifier = Modifier) {
+    Text(title, modifier.semantics { heading() }, style = AppType.title2, color = AppTheme.colors.label)
+}
+
+@Composable
+fun ListNote(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = AppType.footnote, color = AppTheme.colors.secondaryLabel)
+}
 
 @Composable
 fun GroupedSection(
     modifier: Modifier = Modifier,
     title: String? = null,
+    note: String? = null,
     footer: String? = null,
     content: @Composable () -> Unit,
 ) {
-    val colors = AppTheme.colors
     Column(modifier.fillMaxWidth()) {
-        if (title != null) {
-            Text(
-                title,
-                Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, bottom = 8.dp),
-                style = AppType.footnote,
-                color = colors.secondaryLabel,
-            )
-        }
-        Column(Modifier.fillMaxWidth().groupedPanel()) { content() }
-        if (footer != null) {
-            Text(
-                footer,
-                Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 8.dp),
-                style = AppType.footnote,
-                color = colors.secondaryLabel,
-            )
-        }
+        if (title != null) ListHeading(title, Modifier.padding(top = 12.dp, bottom = 4.dp))
+        if (note != null) ListNote(note, Modifier.padding(bottom = 4.dp))
+        content()
+        if (footer != null) ListNote(footer, Modifier.padding(top = 8.dp))
     }
 }
 
 @Composable
-fun RowDivider(inset: Dp = AppLayout.panelPadding) {
+fun RowDivider(inset: Dp = 0.dp) {
     Divider(Modifier.padding(start = inset))
 }
 
@@ -91,12 +92,13 @@ fun ListRow(
     } else {
         Modifier
     }
+    val stacksValue = isAccessibilityTextSize()
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .then(clickModifier)
-            .padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -106,8 +108,9 @@ fun ListRow(
             if (subtitle != null) {
                 Text(subtitle, Modifier.padding(top = 2.dp), style = AppType.footnote, color = colors.secondaryLabel)
             }
+            if (value != null && stacksValue) Text(value, style = AppType.body, color = colors.secondaryLabel)
         }
-        if (value != null) Text(value, style = AppType.body, color = colors.secondaryLabel, maxLines = 1)
+        if (value != null && !stacksValue) Text(value, style = AppType.body, color = colors.secondaryLabel, maxLines = 1)
         if (trailing != null) trailing()
         if (showsChevron) Icon(R.drawable.ic_caret_right, size = 13.dp, tint = colors.tertiaryLabel)
     }
@@ -136,7 +139,7 @@ fun ToggleRow(
                 indication = null,
                 onValueChange = onCheckedChange,
             )
-            .padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -152,9 +155,10 @@ fun ToggleRow(
 }
 
 @Composable
-fun ToggleTrack(checked: Boolean, tint: Color = AppTheme.colors.green) {
+fun ToggleTrack(checked: Boolean, tint: Color = AppTheme.colors.accent) {
     val colors = AppTheme.colors
-    val track by animateColorAsState(if (checked) tint else colors.fill, AppMotion.control(), label = "track")
+    val track by animateColorAsState(if (checked) tint else colors.line, AppMotion.control(), label = "track")
+    val knob by animateColorAsState(if (checked) colors.onAccent else Color.White, AppMotion.control(), label = "knob")
     val thumb by animateDpAsState(if (checked) 21.dp else 3.dp, AppMotion.control(), label = "thumb")
     Box(
         Modifier
@@ -168,15 +172,23 @@ fun ToggleTrack(checked: Boolean, tint: Color = AppTheme.colors.green) {
                 .size(24.dp)
                 .softShadow(CircleShape, 2.dp)
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(knob),
         )
     }
 }
 
 @Composable
-fun SelectionMark(selected: Boolean, tint: Color = AppTheme.colors.accent) {
-    if (selected) Icon(R.drawable.ic_check, size = 18.dp, tint = tint)
-    else Box(Modifier.width(18.dp).height(18.dp))
+fun SelectionMark(selected: Boolean) {
+    val colors = AppTheme.colors
+    val dot by animateDpAsState(if (selected) 14.dp else 0.dp, AppMotion.repeated(), label = "radio")
+    Box(
+        Modifier.size(24.dp).border(
+            if (selected) 2.dp else AppLayout.outline,
+            if (selected) colors.label else colors.secondaryLabel,
+            CircleShape,
+        ),
+        contentAlignment = Alignment.Center,
+    ) { Box(Modifier.size(dot).background(colors.label, CircleShape)) }
 }
 
 @Composable
@@ -189,13 +201,13 @@ fun AddItemRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier
             .defaultMinSize(minHeight = 52.dp)
             .semantics(mergeDescendants = true) { role = Role.Button }
             .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onClick)
-            .padding(horizontal = AppLayout.panelPadding, vertical = 10.dp),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.size(circle).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
-            Icon(R.drawable.ic_plus, size = circle * 0.55f, tint = Color.White)
+            Icon(R.drawable.ic_plus, size = circle * 0.55f, tint = colors.onAccent)
         }
-        Text(title, Modifier.weight(1f), style = AppType.body, color = colors.accent)
+        Text(title, Modifier.weight(1f), style = AppType.body.copy(fontWeight = FontWeight.Medium), color = colors.label)
     }
 }

@@ -7,6 +7,7 @@ object AppLayout {
     val screenMargin = 16.dp
     val spacing = 16.dp
     val cornerRadius = 24.dp
+    val boxRadius = 12.dp
     val cardRadius = 10.dp
     val panelPadding = 16.dp
     val panelRowPadding = 14.dp
@@ -16,6 +17,7 @@ object AppLayout {
     val shortStudyHeight = StudyWindow.shortHeight.dp
     const val cardAspect = 5f / 3f
     val hairline = 0.5.dp
+    val outline = 1.dp
     val minTapTarget = 48.dp
 }
 

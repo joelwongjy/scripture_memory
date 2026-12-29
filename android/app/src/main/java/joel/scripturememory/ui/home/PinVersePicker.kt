@@ -82,7 +82,7 @@ fun PinVersePicker(
                                 packs = packs,
                                 selectedKey = pinnedKey,
                                 marker = PackVerseMarker.Pin,
-                                footer = "Pick a verse to feature on your Home screen and widget. " +
+                                note = "Pick a verse to feature on your Home screen and widget. " +
                                     "This doesn't change your learning progress.",
                             ) { verse ->
                                 onPick(verse)

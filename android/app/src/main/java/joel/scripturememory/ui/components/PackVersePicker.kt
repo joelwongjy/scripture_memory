@@ -45,12 +45,13 @@ fun PackVersePicker(
     selectedKey: String? = null,
     marker: PackVerseMarker = PackVerseMarker.Checkmark,
     header: String? = null,
+    note: String? = null,
     footer: String? = null,
     onSelect: (Verse) -> Unit,
 ) {
     val colors = AppTheme.colors
     val navigator = LocalNavigator.current
-    GroupedSection(modifier, title = header, footer = footer) {
+    GroupedSection(modifier, title = header, note = note, footer = footer) {
         packs.forEachIndexed { index, pack ->
             if (index > 0) RowDivider()
             val chosen = pack.verses.firstOrNull { it.srsKey == selectedKey }
@@ -62,14 +63,14 @@ fun PackVersePicker(
                             VersePickList(pack, selectedKey, marker, onSelect)
                         }
                     }
-                    .padding(horizontal = AppLayout.panelPadding, vertical = 10.dp),
+                    .padding(vertical = 10.dp),
             ) {
                 PackRowLabel(pack, showsBadge = true) {
                     if (chosen != null) {
                         Text(
                             "${chosen.book} ${chosen.reference}",
                             style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
-                            color = colors.accent,
+                            color = colors.label,
                             maxLines = 1,
                         )
                         marker.Mark()
@@ -109,25 +110,16 @@ internal fun VersePickList(
                 val heading = if (groups.size > 1) CardFooter.groupHeading(group.first()) else null
                 if (heading != null) {
                     item(key = "section-$groupIndex") {
-                        Text(
+                        ListHeading(
                             heading,
-                            Modifier
-                                .readableColumn()
-                                .padding(
-                                    start = AppLayout.panelPadding,
-                                    end = AppLayout.panelPadding,
-                                    top = if (groupIndex == 0) 0.dp else 20.dp,
-                                    bottom = 8.dp,
-                                ),
-                            style = AppType.footnote,
-                            color = AppTheme.colors.secondaryLabel,
+                            Modifier.readableColumn().fillMaxWidth().padding(top = if (groupIndex == 0) 0.dp else 24.dp, bottom = 4.dp),
                         )
                     }
                 } else if (groupIndex > 0) {
                     item(key = "gap-$groupIndex") { Spacer(Modifier.height(20.dp)) }
                 }
                 itemsIndexed(group, key = { _, verse -> verse.srsKey }) { index, verse ->
-                    Column(Modifier.readableColumn().groupedRow(index, group.size)) {
+                    Column(Modifier.readableColumn()) {
                         VerseRowLabel(
                             verse,
                             Modifier
@@ -137,7 +129,7 @@ internal fun VersePickList(
                                     onSelect(verse)
                                     navigator.pop()
                                 }
-                                .padding(horizontal = AppLayout.panelPadding, vertical = 10.dp),
+                                .padding(vertical = 10.dp),
                             trailing = { if (verse.srsKey == selectedKey) marker.Mark() },
                         )
                         if (index < group.lastIndex) RowDivider()

@@ -43,8 +43,6 @@ import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.ToggleTrack
-import joel.scripturememory.ui.components.groupedRow
-import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
@@ -69,14 +67,14 @@ fun PacksReviewScreen() {
         item(key = "tip") {
             Text(
                 "All packs are reviewed by default. Turn one off to skip its verses in Daily Review.",
-                Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, bottom = 10.dp),
+                Modifier.padding(bottom = 10.dp),
                 style = AppType.footnote,
                 color = AppTheme.colors.secondaryLabel,
             )
         }
-        item(key = "headings") { ColumnHeadings(Modifier.groupedRow(0, packs.size + 1)) }
+        item(key = "headings") { ColumnHeadings() }
         itemsIndexed(packs, key = { _, pack -> pack.id }) { index, pack ->
-            Column(Modifier.groupedRow(index + 1, packs.size + 1)) {
+            Column(Modifier) {
                 PackReviewRow(pack, today)
                 if (index < packs.lastIndex) RowDivider()
             }
@@ -92,7 +90,7 @@ private fun ColumnHeadings(modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .clearAndSetSemantics {}
-            .padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 12.dp),
+            .padding(top = 12.dp),
         horizontalArrangement = Arrangement.End,
     ) {
         listOf("New", "Learn", "Due").forEach { title ->
@@ -124,7 +122,7 @@ private fun PackReviewRow(pack: Pack, today: List<Verse>) {
                 indication = null,
                 onValueChange = { store.setActive(pack.name, it) },
             )
-            .padding(horizontal = AppLayout.panelPadding, vertical = 10.dp),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

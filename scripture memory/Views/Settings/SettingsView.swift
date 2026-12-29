@@ -321,12 +321,7 @@ struct SettingsView: View {
         HStack(spacing: 0) {
             rowLabel(title, icon)
             Spacer(minLength: 8)
-            Text("\(binding.wrappedValue)")
-                .foregroundStyle(AppColour.grey)
-                .monospacedDigit()
-                .padding(.trailing, 6)
-            Stepper(title, value: binding, in: range)
-                .labelsHidden()
+            CountStepper(title: title, value: binding, range: range)
         }
     }
 

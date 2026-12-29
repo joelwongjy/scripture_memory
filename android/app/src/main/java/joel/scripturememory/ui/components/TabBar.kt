@@ -2,18 +2,26 @@ package joel.scripturememory.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -21,11 +29,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import joel.scripturememory.model.Pack
+import joel.scripturememory.ui.packs.PackCover
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
-data class TabItem(val title: String, val icon: Int, val selectedIcon: Int)
+data class TabItem(val title: String, val icon: Int, val selectedIcon: Int, val cover: Pack? = null)
 
 val TabBarHeight = 58.dp
 private const val maxLabelFontScale = 1.3f
@@ -65,10 +75,38 @@ fun TabBar(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Icon(if (isSelected) tab.selectedIcon else tab.icon, size = 24.dp, tint = tint)
+                    if (tab.cover != null) {
+                        CoverIcon(tab.cover, tint)
+                    } else {
+                        Icon(if (isSelected) tab.selectedIcon else tab.icon, size = 24.dp, tint = tint)
+                    }
                     Text(tab.title, style = AppType.caption2, color = tint, maxLines = 1)
                 }
             }
         } }
+    }
+}
+
+@Composable
+private fun CoverIcon(pack: Pack, tint: Color) {
+    val shape = RoundedCornerShape(3.dp)
+    Box(Modifier.size(width = 34.dp, height = 24.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .offset(x = 3.dp, y = (-1).dp)
+                .rotate(10f)
+                .size(width = 27.dp, height = 17.dp)
+                .border(1.5.dp, tint, shape),
+        )
+        PackCover(
+            pack,
+            Modifier
+                .offset(x = (-2).dp, y = 1.dp)
+                .rotate(-4f)
+                .width(28.dp)
+                .border(1.dp, AppTheme.colors.background, shape),
+            cornerRadius = 3.dp,
+            showsShadow = false,
+        )
     }
 }

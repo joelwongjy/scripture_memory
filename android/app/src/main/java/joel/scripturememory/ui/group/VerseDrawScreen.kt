@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
@@ -84,9 +85,11 @@ import joel.scripturememory.model.identity
 import joel.scripturememory.model.shortReference
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AppSheet
+import joel.scripturememory.ui.components.BarIconButton
+import joel.scripturememory.ui.components.BarIconInset
 import joel.scripturememory.ui.components.BottomActionBar
+import joel.scripturememory.ui.components.BoxShape
 import joel.scripturememory.ui.components.ChromeIconButton
-import joel.scripturememory.ui.components.ChromeTextButton
 import joel.scripturememory.ui.components.DismissOnBack
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Icon
@@ -97,7 +100,7 @@ import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TopBar
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.dimOnPress
-import joel.scripturememory.ui.components.groupedPanel
+import joel.scripturememory.ui.components.floatingCard
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.packs.PackBadge
@@ -262,12 +265,12 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().background(colors.background)) {
         TopBar(
             title,
-            leading = { ChromeIconButton(R.drawable.ic_x, "Close", iconSize = 16.dp, onClick = onClose) },
+            leading = { BarIconButton(R.drawable.ic_x, "Close", Modifier.offset(x = -BarIconInset), onClick = onClose) },
             actions = {
                 if (!choosing) {
-                    ChromeTextButton("Packs", onClick = ::putAllBack)
+                    TextButton("Packs", onClick = ::putAllBack)
                 } else if (isAdding) {
-                    ChromeTextButton("Back") { choosing = false }
+                    TextButton("Back") { choosing = false }
                 }
             },
         )
@@ -622,7 +625,7 @@ private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) ->
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            TextButton("Use All", tint = colors.label, style = AppType.headline) {
+            TextButton("Use All") {
                 onChange(VerseSpan(span.count))
                 sheet.dismiss()
             }
@@ -630,7 +633,7 @@ private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) ->
             Box(
                 Modifier
                     .pressable { if (isNext) step = SpanStep.Last else sheet.dismiss() }
-                    .background(if (isNext) colors.label else colors.accent, RoundedCornerShape(14.dp))
+                    .background(if (isNext) colors.label else colors.accent, BoxShape)
                     .heightIn(min = 50.dp)
                     .padding(horizontal = 28.dp),
                 contentAlignment = Alignment.Center,
@@ -779,10 +782,10 @@ private fun ColumnScope.SpanChoices(
                         .pressable { scope.launch { state.animateScrollToItem(start - lower + lead) } }
                         .border(
                             if (isOn) 1.5.dp else 1.dp,
-                            if (isOn) colors.label else colors.separator,
+                            if (isOn) colors.label else colors.line,
                             RoundedCornerShape(percent = 50),
                         )
-                        .heightIn(min = 36.dp)
+                        .heightIn(min = 44.dp)
                         .padding(horizontal = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -824,7 +827,7 @@ private fun SpanChoice(
         Box(
             Modifier
                 .size(maxOf(52.dp, with(LocalDensity.current) { AppType.subheadline.fontSize.toDp() * 3.4f }))
-                .background(fill, RoundedCornerShape(14.dp)),
+                .background(fill, BoxShape),
             contentAlignment = Alignment.Center,
         ) { tile(if (isOn) colors.onAccent else colors.label) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -844,7 +847,7 @@ private fun ResumeRow(packs: List<Pack>, span: (Pack) -> VerseSpan, onClick: () 
             .padding(bottom = AppLayout.screenMargin)
             .semantics(mergeDescendants = true) {}
             .pressable(onClick = onClick)
-            .groupedPanel()
+            .floatingCard(RoundedCornerShape(20.dp))
             .padding(horizontal = AppLayout.panelPadding, vertical = AppLayout.panelRowPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -877,7 +880,7 @@ private fun AddPackSlot(m: PouchMetrics, enabled: Boolean, onClick: () -> Unit, 
             .pressable(enabled = enabled, onClick = onClick)
             .drawBehind {
                 drawRoundRect(
-                    colors.separator,
+                    colors.line,
                     cornerRadius = CornerRadius(shape.topStart.toPx(size, this)),
                     style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
                 )

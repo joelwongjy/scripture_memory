@@ -26,10 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Stable
 class StackEntry(val key: String, val content: @Composable () -> Unit)
@@ -184,15 +185,16 @@ val LocalCovers = staticCompositionLocalOf<Covers> { error("No Covers") }
 
 @Composable
 fun CoverHost(covers: Covers) {
+    val top = covers.entries.lastOrNull { !it.closing }
     covers.entries.toList().forEach { entry ->
         key(entry.key) {
-            CoverLayer(entry) { covers.entries.remove(entry) }
+            CoverLayer(entry, isCovered = top != null && entry != top) { covers.entries.remove(entry) }
         }
     }
 }
 
 @Composable
-private fun CoverLayer(entry: CoverEntry, onGone: () -> Unit) {
+private fun CoverLayer(entry: CoverEntry, isCovered: Boolean, onGone: () -> Unit) {
     val offset = remember { Animatable(if (entry.transition == CoverTransition.SlideUp) 1f else 0f) }
     val background = AppTheme.colors.background
 
@@ -212,6 +214,7 @@ private fun CoverLayer(entry: CoverEntry, onGone: () -> Unit) {
                 .fillMaxSize()
                 .graphicsLayer { translationY = height * offset.value }
                 .then(if (entry.background) Modifier.background(background) else Modifier)
+                .then(if (isCovered) Modifier.clearAndSetSemantics {} else Modifier)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) awaitPointerEvent()

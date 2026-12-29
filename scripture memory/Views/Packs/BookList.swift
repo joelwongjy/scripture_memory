@@ -11,6 +11,7 @@ struct BookList: View {
     let packs: [Pack]
     let onOpen: (Pack, Int) -> Void
 
+    @ScaledMetric(relativeTo: .footnote) private var tileWidth: CGFloat = 148
     @State private var expanded: Set<String> = []
 
     private struct Entry: Identifiable {
@@ -37,10 +38,10 @@ struct BookList: View {
                         if book.name != shelf.books.first?.name { divider }
                         bookRow(book.name, count: book.entries.count)
                         if expanded.contains(book.name) {
-                            ForEach(book.entries) { entry in
-                                divider
-                                verseRow(entry)
+                            LazyVGrid(columns: columns, spacing: 8) {
+                                ForEach(book.entries) { verseTile($0) }
                             }
+                            .padding(.bottom, 20)
                         }
                     }
                 }
@@ -64,6 +65,10 @@ struct BookList: View {
         }
     }
 
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: tileWidth, maximum: .infinity), spacing: 8)]
+    }
+
     private var divider: some View {
         Rectangle().fill(AppColour.rule).frame(height: 1)
     }
@@ -75,7 +80,7 @@ struct BookList: View {
                 if isExpanded { expanded.remove(name) } else { expanded.insert(name) }
             }
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 12) {
                 Text(name)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
@@ -83,10 +88,9 @@ struct BookList: View {
                 Text("\(count)")
                     .monospacedDigit()
                     .foregroundStyle(AppColour.grey)
-                RowChevron()
-                    .rotationEffect(isExpanded ? .degrees(90) : .zero)
+                DisclosureChevron(isExpanded: isExpanded)
             }
-            .padding(.vertical, AppLayout.panelRowPadding)
+            .padding(.vertical, 18)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -94,18 +98,31 @@ struct BookList: View {
         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
     }
 
-    private func verseRow(_ entry: Entry) -> some View {
+    private func verseTile(_ entry: Entry) -> some View {
         Button {
             onOpen(entry.pack, entry.index)
         } label: {
-            VerseRowLabel(verse: entry.verse, leading: {
-                PackBadge(pack: entry.pack)
-            }, trailing: {
-                RowChevron()
-            })
-            .padding(.vertical, 10)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(entry.verse.reference)
+                        .font(.headline)
+                        .foregroundStyle(AppColour.ink)
+                    Spacer(minLength: 0)
+                    PackBadge(pack: entry.pack, width: 32)
+                }
+                Text(VerseNumbering.subtitle(for: entry.verse))
+                    .font(.footnote)
+                    .foregroundStyle(AppColour.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .outlined()
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(entry.verse.book) \(entry.verse.reference), \(VerseNumbering.subtitle(for: entry.verse))")
         .accessibilityHint("Opens \(entry.pack.name)")
     }
 }

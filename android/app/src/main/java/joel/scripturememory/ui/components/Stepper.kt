@@ -7,11 +7,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,11 +27,14 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.system.HapticEngine
+import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
+import joel.scripturememory.ui.theme.AppType
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -46,41 +47,34 @@ fun Stepper(
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.colors
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValueChange)
     fun step(delta: Int) {
         val next = (current + delta).coerceIn(range.first, range.last)
         if (next != current) change(next)
     }
-    Row(
-        modifier
-            .height(34.dp)
-            .clip(RoundedCornerShape(percent = 50))
-            .background(colors.fill),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StepperButton(R.drawable.ic_minus, "Decrease $label", value > range.first) { step(-1) }
-        Box(
-            Modifier
-                .width(1.dp)
-                .height(16.dp)
-                .background(colors.separator),
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        RoundStepButton(R.drawable.ic_minus, "Decrease $label", value > range.first) { step(-1) }
+        Text(
+            "$value",
+            Modifier.widthIn(min = 32.dp),
+            style = AppType.body.copy(fontFeatureSettings = "tnum", textAlign = TextAlign.Center),
+            color = AppTheme.colors.label,
+            maxLines = 1,
         )
-        StepperButton(R.drawable.ic_plus, "Increase $label", value < range.last) { step(1) }
+        RoundStepButton(R.drawable.ic_plus, "Increase $label", value < range.last) { step(1) }
     }
 }
 
 @Composable
-private fun StepperButton(icon: Int, label: String, enabled: Boolean, onStep: () -> Unit) {
+fun RoundStepButton(icon: Int, label: String, enabled: Boolean, onStep: () -> Unit) {
     val colors = AppTheme.colors
     val step by rememberUpdatedState(onStep)
     var pressed by remember { mutableStateOf(false) }
     val alpha by animateFloatAsState(if (pressed) 0.45f else 1f, AppMotion.control(), label = "stepperPress")
     Box(
         Modifier
-            .width(47.dp)
-            .fillMaxHeight()
+            .size(AppLayout.minTapTarget)
             .semantics {
                 role = Role.Button
                 contentDescription = label
@@ -129,11 +123,15 @@ private fun StepperButton(icon: Int, label: String, enabled: Boolean, onStep: ()
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            icon,
-            Modifier.alpha(if (enabled) alpha else 0.3f),
-            size = 15.dp,
-            tint = colors.label,
-        )
+        Box(
+            Modifier
+                .size(34.dp)
+                .alpha(if (enabled) alpha else 0.5f)
+                .clip(CircleShape)
+                .background(colors.fill),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, Modifier.alpha(if (enabled) 1f else 0.5f), size = 16.dp, tint = colors.label)
+        }
     }
 }
