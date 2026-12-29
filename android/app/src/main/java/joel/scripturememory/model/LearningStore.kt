@@ -120,7 +120,7 @@ class LearningStore(private val storage: ProgressStorage) {
     fun setProgress(startingAt: Verse, ordered: List<Verse>) {
         val i = ordered.indexOfFirst { it.srsKey == startingAt.srsKey }
         if (i < 0) return
-        learntKeys = ordered.take(i).map { it.srsKey }.toSet()
+        learntKeys = learntKeys - ordered.map { it.srsKey }.toSet() + ordered.take(i).map { it.srsKey }
         persist()
     }
 
