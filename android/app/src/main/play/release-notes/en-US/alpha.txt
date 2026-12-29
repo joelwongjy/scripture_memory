@@ -1,1 +1,1 @@
-Larger, crisper Android app icon (Option A safe-circle scale) and pack icons.
+Fixes to studying: long dashes now count as word breaks, a verse you relearn keeps its adjusted review pace, and dictation adds to what you've already typed.
