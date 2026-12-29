@@ -95,8 +95,8 @@ struct RecallInputField: View {
                 }
             }
             .padding(.vertical, 14)
-            .padding(.horizontal, 18)
-            .systemGlass(in: Capsule())
+            .padding(.horizontal, 16)
+            .fieldBox(isFocused: isFocused.wrappedValue)
             .offset(x: shakeOffset)
 
             HintButton { vm.revealHint() }

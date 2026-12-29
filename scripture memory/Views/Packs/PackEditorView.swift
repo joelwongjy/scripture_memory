@@ -88,16 +88,11 @@ struct PackEditorView: View {
                     .containerRelativeFrame(.horizontal) { width, _ in width * 0.62 }
                     .accessibilityHidden(true)
                     .animation(.smooth(duration: 0.24), value: color)
-                TextField("Name", text: $name, prompt: Text(suggestedName))
-                    .font(.title3.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .focused($nameFocused)
+                LabelledField(label: "Pack name", example: suggestedName, text: $name,
+                              focus: $nameFocused, field: true, keepsExample: true)
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
                     .onSubmit(commitDetails)
-                    .padding(.vertical, 12)
-                    .outlined()
-                    .accessibilityLabel("Pack Name")
                 ColorSwatches(selection: $color)
                     .onChange(of: color) { _, _ in commitDetails() }
             }

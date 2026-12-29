@@ -92,12 +92,12 @@ struct VerseEditorView: View {
                         detailsSection
                         verseSection
                         AppSection(footer: "Optional. Shown on the front of the card.") {
-                            TextField("Title", text: $title, prompt: Text("Title, like Christ the Center"))
-                                .focused($focus, equals: .title)
+                            LabelledField(label: "Title", example: "Christ the Center", text: $title,
+                                          focus: $focus, field: .title)
                                 .textInputAutocapitalization(.words)
                                 .submitLabel(.done)
                                 .onSubmit { focus = nil }
-                                .outlinedField()
+                                .fieldRow()
                         }
                         if editing != nil {
                             AppSection {
@@ -155,20 +155,26 @@ struct VerseEditorView: View {
         AppSection {
             if packID == nil {
                 if let destination, store.userPacks.count > 1 {
-                    Picker("Pack", selection: Binding(get: { destination.id }, set: { selectedID = $0 })) {
-                        ForEach(store.userPacks) { pack in Text(pack.name).tag(pack.id) }
+                    Menu {
+                        Picker("Pack", selection: Binding(get: { destination.id }, set: { selectedID = $0 })) {
+                            ForEach(store.userPacks) { pack in Text(pack.name).tag(pack.id) }
+                        }
+                    } label: {
+                        LabelledChoice(label: "Pack", value: destination.name)
                     }
+                    .buttonStyle(.plain)
+                    .fieldRow()
                 } else {
                     LabeledContent("Pack", value: destination?.name ?? "OYO (new)")
                 }
             }
-            TextField("Reference", text: $referenceText, prompt: Text("Reference, like Rom 8:28"))
-                .focused($focus, equals: .reference)
+            LabelledField(label: "Reference", example: "Rom 8:28", text: $referenceText,
+                          focus: $focus, field: .reference, isWrong: referenceProblem != nil)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .submitLabel(.done)
                 .onSubmit { focus = nil }
-                .outlinedField()
+                .fieldRow()
             if !bookSuggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -187,12 +193,17 @@ struct VerseEditorView: View {
                 }
                 .listRowSeparator(.hidden)
             }
-            Picker("Translation", selection: $translation) {
-                ForEach(translationChoices, id: \.self) { code in
-                    Text(VerseTranslation.displayName(code)).tag(code)
+            Menu {
+                Picker("Translation", selection: $translation) {
+                    ForEach(translationChoices, id: \.self) { code in
+                        Text(VerseTranslation.displayName(code)).tag(code)
+                    }
                 }
+            } label: {
+                LabelledChoice(label: "Translation", value: VerseTranslation.displayName(translation))
             }
-            .outlinedField()
+            .buttonStyle(.plain)
+            .fieldRow()
             referenceFooter.listRowSeparator(.hidden)
         }
     }
@@ -232,11 +243,10 @@ struct VerseEditorView: View {
 
     private var verseSection: some View {
         AppSection {
-            TextField("Verse", text: $text, prompt: Text("Type or paste the verse"), axis: .vertical)
-                .focused($focus, equals: .text)
+            LabelledField(label: "Verse", example: "Type or paste the verse", text: $text,
+                          focus: $focus, field: .text, keepsExample: true, lines: 4...14)
                 .submitLabel(.done)
-                .lineLimit(4...14)
-                .outlinedField()
+                .fieldRow()
             (dynamicType.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12))
                                              : AnyLayout(HStackLayout(spacing: 12))) {
                 Button {

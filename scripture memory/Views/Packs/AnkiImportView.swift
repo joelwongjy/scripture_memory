@@ -11,6 +11,7 @@ struct AnkiImportView: View {
     @State private var decks: [AnkiImporter.DeckChoice] = []
     @State private var includeMatches = true
     @State private var showsSkipped = false
+    @FocusState private var namingDeck: String?
 
     private enum Stage {
         case intro
@@ -139,12 +140,10 @@ struct AnkiImportView: View {
             + (withProgress > 0 ? (choice.wrappedValue.keepSchedule ? " · \(withProgress) scheduled" : " · Start fresh") : "")) {
             Toggle("Import as Pack", isOn: choice.include)
             if choice.wrappedValue.include {
-                LabeledContent("Pack Name") {
-                    TextField("Pack Name", text: choice.name, prompt: Text(UserPack.defaultName))
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.tint)
-                        .textInputAutocapitalization(.words)
-                }
+                LabelledField(label: "Pack name", example: UserPack.defaultName, text: choice.name,
+                              focus: $namingDeck, field: deck.name, keepsExample: true)
+                    .textInputAutocapitalization(.words)
+                    .fieldRow()
                 if withProgress > 0 {
                     Toggle("Use Anki Schedule", isOn: choice.keepSchedule)
                 }
