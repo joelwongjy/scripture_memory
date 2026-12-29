@@ -1,8 +1,12 @@
 name: CI
 
+# Release tags and pull request branches would only repeat a run that main or the
+# pull request already has.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   srs-core-tests:
@@ -39,14 +43,15 @@ jobs:
 
   ios-build:
     name: iOS app build
-    runs-on: xcode-27
+    # Xcode Cloud archives every push to main, so this covers pull requests.
+    if: github.event_name != 'push'
+    # GitHub often has no `xcode-27` runner free and cancels the job after 15
+    # minutes. Xcode Cloud still builds with the release Xcode.
+    runs-on: macos-26
     # Compiles the app and widget for the simulator, unsigned. Catches anything
     # the Linux test job can't see (SwiftUI, WidgetKit, the Xcode project).
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode 27
-        # The app icon is an Icon Composer `.icon`, which Xcode 16 can't compile.
-        run: sudo xcode-select -s /Applications/Xcode_27.1.app
       - name: Xcode version
         run: |
           echo "::notice::$(xcodebuild -version | tr '\n' ' ')"
@@ -69,9 +74,10 @@ jobs:
 
   app-size:
     name: App size (Release, device)
+    # Run it by hand from the Actions tab. Informational only: reports the size
+    # of an unsigned Release build for a real device, as a notice on the run.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
-    # Reports the size of an unsigned Release build for a real device, as a
-    # notice on the run. Informational only.
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 27
