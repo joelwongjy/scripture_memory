@@ -73,9 +73,11 @@ import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.CoverTransition
 import joel.scripturememory.ui.components.LargeTitleList
 import joel.scripturememory.ui.components.LocalCovers
+import joel.scripturememory.ui.components.SegmentedControl
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.pressable
+import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.pouch.PouchScreen
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
@@ -89,7 +91,7 @@ import kotlin.math.max
 
 private val minimumTileWidth = 160.dp
 private const val minimumColumns = 2
-private const val listHeaderItems = 2
+private const val listHeaderItems = 3
 
 private class EditedPack(val packID: String?, val addsVerse: Boolean = false)
 
@@ -163,10 +165,15 @@ fun PackListScreen() {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
+    val arrangement = PackArrangement.saved()
+    var expandedBooks by remember { mutableStateOf(emptySet<String>()) }
+
     fun revealNewPack() {
         val known = knownPackIDs.toSet()
         knownPackIDs = userPacks.userPacks.map { it.id }
-        createdPackID = userPacks.userPacks.lastOrNull { it.id !in known }?.name
+        val created = userPacks.userPacks.lastOrNull { it.id !in known }?.name ?: return
+        PackArrangement.save(PackArrangement.packs)
+        createdPackID = created
     }
 
     val packs = bibleVersion.packs
@@ -179,7 +186,12 @@ fun PackListScreen() {
     val ownTiles = remember(visiblePacks) { split?.let { visiblePacks.drop(it) }.orEmpty() }
     val currentPackName = learning.currentVerse?.packName
 
+    val shelves = remember(visiblePacks, arrangement) {
+        if (arrangement == PackArrangement.books) bookShelves(visiblePacks) else emptyList()
+    }
+
     TrackScreen(AnalyticsScreen.packs)
+    if (arrangement == PackArrangement.books) TrackScreen(AnalyticsScreen.books)
     LaunchedEffect(visiblePacks) { withContext(Dispatchers.Default) { VerseSearch.prewarm(visiblePacks) } }
 
     fun open(pack: Pack) {
@@ -207,6 +219,13 @@ fun PackListScreen() {
                     dismiss()
                 },
             )
+        }
+    }
+
+    fun openFromBook(pack: Pack, index: Int) {
+        Analytics.log(AnalyticsEvent.PackOpened(pack.name, PackSource.books))
+        covers.present("pack-${pack.id}-$index") { dismiss ->
+            PouchScreen(pack, index, animatesPouch = false, onClosed = dismiss)
         }
     }
 
@@ -318,6 +337,23 @@ fun PackListScreen() {
                 }
             },
         ) {
+            item(key = "arrangement") {
+                SegmentedControl(
+                    options = PackArrangement.entries.map { it.title },
+                    selected = arrangement.ordinal,
+                    onSelect = { PackArrangement.save(PackArrangement.entries[it]) },
+                    modifier = Modifier.readableColumn().padding(horizontal = AppLayout.screenMargin),
+                )
+            }
+            if (arrangement == PackArrangement.books) {
+                bookSections(
+                    shelves = shelves,
+                    expanded = expandedBooks,
+                    onToggle = { expandedBooks = if (it in expandedBooks) expandedBooks - it else expandedBooks + it },
+                    onOpen = ::openFromBook,
+                )
+                return@LargeTitleList
+            }
             items(rows.size, key = { rows[it].first().id }) { i -> PackRow(rows[i], columns, isFirst = i == 0) }
             if (ownRows.isNotEmpty()) {
                 item(key = "yourPacks") {

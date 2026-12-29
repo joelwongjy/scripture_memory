@@ -30,6 +30,7 @@ fun ReadableList(
     state: LazyListState = rememberLazyListState(),
     showsLargeTitle: Boolean = false,
     onBack: (() -> Unit)? = null,
+    leading: (@Composable RowScope.() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     maxContentWidth: Dp = AppLayout.readableWidth,
     verticalSpacing: Dp = AppLayout.spacing,
@@ -65,6 +66,7 @@ fun ReadableList(
             showsBackground = if (showsLargeTitle) collapsed else scrolled,
             titleAlpha = titleAlpha,
             onBack = onBack,
+            leading = leading,
             actions = actions,
         )
     }

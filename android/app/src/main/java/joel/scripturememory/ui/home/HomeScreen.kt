@@ -62,6 +62,8 @@ import joel.scripturememory.ui.components.dimOnPress
 import joel.scripturememory.ui.components.groupedPanel
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.softShadow
+import joel.scripturememory.ui.group.ContestScreen
+import joel.scripturememory.ui.group.VerseDrawScreen
 import joel.scripturememory.ui.pouch.PouchScreen
 import joel.scripturememory.ui.settings.AppIconPickerScreen
 import joel.scripturememory.ui.study.DailyReviewScreen
@@ -119,9 +121,6 @@ fun HomeScreen() {
                 ) { navigator.push("packsReview") { PacksReviewScreen() } }
             }
             DailyReviewCard(activePacks) { presentReview(covers, it) }
-            if (AppDefaults.standard.getBool(StudyMode.flashcardsNoticeKey) != true && StudyMode.saved() != StudyMode.flashcards) {
-                FlashcardsNotice()
-            }
         }
     }
     val learningSection: @Composable (Modifier) -> Unit = { modifier ->
@@ -140,9 +139,30 @@ fun HomeScreen() {
         val isSideBySide = PackListLayout.homeIsSideBySide(contentWidth, maxHeight.value)
         LargeTitleColumn(
             "Home",
+            actions = { StreakBadge { navigator.push("streak") { StreakScreen() } } },
             maxContentWidth = if (isSideBySide) Dp.Infinity else AppLayout.readableWidth,
         ) {
-            HomeStreakCard { navigator.push("streak") { StreakScreen() } }
+            if (isSideBySide) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppLayout.spacing),
+                ) {
+                    learningSection(Modifier.weight(1f))
+                    dailyReview(Modifier.weight(1f))
+                }
+            } else {
+                learningSection(Modifier)
+                dailyReview(Modifier)
+            }
+            if (packs.isNotEmpty()) {
+                GroupCard(
+                    onContest = { covers.present("contest") { dismiss -> ContestScreen(dismiss) } },
+                    onDraw = { covers.present("verseDraw") { dismiss -> VerseDrawScreen(packs, dismiss) } },
+                )
+            }
+            if (AppDefaults.standard.getBool(StudyMode.flashcardsNoticeKey) != true && StudyMode.saved() != StudyMode.flashcards) {
+                FlashcardsNotice()
+            }
             if (AppDefaults.standard.getBool(AppIconManager.noticeKey) != true &&
                 !AppIconManager.matchCurrentPack &&
                 AppIconManager.activeIcon == AppIconOption.Default
@@ -150,18 +170,6 @@ fun HomeScreen() {
                 AppIconNotice {
                     navigator.push("appIcon") { AppIconPickerScreen() }
                 }
-            }
-            if (isSideBySide) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppLayout.spacing),
-                ) {
-                    dailyReview(Modifier.weight(1f))
-                    learningSection(Modifier.weight(1f))
-                }
-            } else {
-                dailyReview(Modifier)
-                learningSection(Modifier)
             }
         }
     }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Home tab: streak, today's review, and the verse you're learning.
+/// The Home tab: the verse you're learning, today's review, and testing each other.
 struct HomeView: View {
 
     @AppStorage(BibleVersion.storageKey)       private var bibleVersion: BibleVersion = .niv84
@@ -23,10 +23,13 @@ struct HomeView: View {
     private enum ActiveCover: Identifiable {
         case review(TestSession)
         case pack(Pack, index: Int)
+        case contest, verseDraw
         var id: String {
             switch self {
             case .review(let s):          return "review-\(s.id)"
             case .pack(let p, let index): return "pack-\(p.id)-\(index)"
+            case .contest:                return "contest"
+            case .verseDraw:              return "verseDraw"
             }
         }
     }
@@ -68,10 +71,17 @@ struct HomeView: View {
         .navigationTitle("Home")
         .analyticsScreen(.home)
         .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink { StreakView() } label: { StreakBadge() }
+            }
+        }
         .fullScreenCover(item: $cover) { c in
             switch c {
             case .review(let s): DailyReviewScreen(session: s, onFinished: { cover = nil })
             case .pack(let pack, let index): PouchView(pack: pack, startIndex: index)
+            case .contest: ContestView()
+            case .verseDraw: VerseDrawView(packs: packs)
             }
         }
         .sheet(isPresented: $showPinPicker) {
@@ -87,24 +97,27 @@ struct HomeView: View {
 
     private var dashboard: some View {
         VStack(spacing: AppLayout.spacing) {
-            NavigationLink { StreakView() } label: { HomeStreakCard() }
-                .buttonStyle(CardButtonStyle())
-            if showAppIconNotice {
-                appIconNotice
-            }
             if isSideBySide {
                 HStack(alignment: .top, spacing: AppLayout.spacing) {
-                    dailyReview
-                        .frame(maxWidth: .infinity)
                     learningCards
                         .frame(maxWidth: .infinity)
+                    dailyReview
+                        .frame(maxWidth: .infinity)
                 }
-                .padding(.top, 8)
             } else {
+                learningCards
                 dailyReview
                     .padding(.top, 8)
-                learningCards
+            }
+            if !packs.isEmpty {
+                GroupCard(onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
                     .padding(.top, 8)
+            }
+            if !flashcardsNoticeSeen, studyMode != .flashcards {
+                flashcardsNotice
+            }
+            if showAppIconNotice {
+                appIconNotice
             }
         }
         .padding(.horizontal, AppLayout.screenMargin)
@@ -124,9 +137,6 @@ struct HomeView: View {
             }
             .padding(.horizontal, 20)
             DailyReviewCard(activePacks: activePacks) { cover = .review($0) }
-            if !flashcardsNoticeSeen, studyMode != .flashcards {
-                flashcardsNotice
-            }
         }
     }
 

@@ -1,0 +1,163 @@
+{
+  "description" : "BookGroup.groups over references, and VersePlace.identity for each.",
+  "groups" : [
+    {
+      "indices" : [
+        7
+      ],
+      "name" : "Nehemiah",
+      "testament" : "Old Testament"
+    },
+    {
+      "indices" : [
+        4,
+        5,
+        3
+      ],
+      "name" : "Psalm",
+      "testament" : "Old Testament"
+    },
+    {
+      "indices" : [
+        9
+      ],
+      "name" : "Malachi",
+      "testament" : "Old Testament"
+    },
+    {
+      "indices" : [
+        10
+      ],
+      "name" : "Matthew",
+      "testament" : "New Testament"
+    },
+    {
+      "indices" : [
+        2,
+        14,
+        1
+      ],
+      "name" : "John",
+      "testament" : "New Testament"
+    },
+    {
+      "indices" : [
+        0
+      ],
+      "name" : "Romans",
+      "testament" : "New Testament"
+    },
+    {
+      "indices" : [
+        8
+      ],
+      "name" : "Hebrews",
+      "testament" : "New Testament"
+    },
+    {
+      "indices" : [
+        6
+      ],
+      "name" : "1 John",
+      "testament" : "New Testament"
+    },
+    {
+      "indices" : [
+        13
+      ],
+      "name" : "Jude",
+      "testament" : "New Testament"
+    },
+    {
+      "indices" : [
+        12
+      ],
+      "name" : "No Reference",
+      "testament" : "Other"
+    },
+    {
+      "indices" : [
+        11
+      ],
+      "name" : "Family Motto",
+      "testament" : "Other"
+    }
+  ],
+  "references" : [
+    {
+      "book" : "Romans",
+      "identity" : "ROM 12:1",
+      "reference" : "12:1"
+    },
+    {
+      "book" : "John",
+      "identity" : "JHN 16:24",
+      "reference" : "16:24"
+    },
+    {
+      "book" : "John",
+      "identity" : "JHN 3:16",
+      "reference" : "3:16"
+    },
+    {
+      "book" : "Psalm",
+      "identity" : "PSA 119:105",
+      "reference" : "119:105"
+    },
+    {
+      "book" : "Psalms",
+      "identity" : "PSA 119:9,11",
+      "reference" : "119:9,11"
+    },
+    {
+      "book" : "Psalm",
+      "identity" : "PSA 119:9,11",
+      "reference" : "119:9, 11"
+    },
+    {
+      "book" : "1 John",
+      "identity" : "1JN 5:11-12",
+      "reference" : "5:11-12"
+    },
+    {
+      "book" : "Nehemiah",
+      "identity" : "NEH 1:8a,9",
+      "reference" : "1:8a,9"
+    },
+    {
+      "book" : "Hebrews",
+      "identity" : "HEB 11:36-38a",
+      "reference" : "11:36-38a"
+    },
+    {
+      "book" : "Malachi",
+      "identity" : "MAL 3:10",
+      "reference" : "3:10"
+    },
+    {
+      "book" : "Matthew",
+      "identity" : "MAT 4:19",
+      "reference" : "4:19"
+    },
+    {
+      "book" : "Family Motto",
+      "identity" : "family motto 1",
+      "reference" : "1"
+    },
+    {
+      "book" : "",
+      "identity" : " ",
+      "reference" : ""
+    },
+    {
+      "book" : "Jude",
+      "identity" : "JUD 3",
+      "reference" : "3"
+    },
+    {
+      "book" : "John",
+      "identity" : "JHN 3:16",
+      "reference" : "3:16"
+    }
+  ]
+}

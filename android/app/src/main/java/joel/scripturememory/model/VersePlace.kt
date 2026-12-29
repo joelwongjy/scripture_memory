@@ -1,0 +1,82 @@
+package joel.scripturememory.model
+
+import kotlinx.serialization.Serializable
+import kotlin.random.Random
+
+data class VersePlace(val book: Int, val chapter: Int, val verse: Int) : Comparable<VersePlace> {
+
+    override fun compareTo(other: VersePlace): Int =
+        compareValuesBy(this, other, { it.book }, { it.chapter }, { it.verse })
+
+    companion object {
+        const val firstNewTestamentBook = 39
+
+        private val digits = Regex("""\d+""")
+
+        fun of(book: String, reference: String): VersePlace? {
+            val found = BibleBooks.book(book) ?: return null
+            val numbers = digits.findAll(reference).mapNotNull { it.value.toIntOrNull() }.toList()
+            return VersePlace(BibleBooks.all.indexOf(found), numbers.getOrElse(0) { 0 }, numbers.getOrElse(1) { 0 })
+        }
+
+        fun identity(book: String, reference: String): String {
+            val name = BibleBooks.book(book)?.usfm ?: book.lowercase()
+            return "$name ${reference.filterNot(Char::isWhitespace).lowercase()}"
+        }
+    }
+}
+
+val Verse.identity: String get() = VersePlace.identity(book, reference)
+
+enum class Testament(val title: String) {
+    Old("Old Testament"),
+    New("New Testament"),
+    Other("Other"),
+}
+
+data class BookGroup(val name: String, val testament: Testament, val indices: List<Int>) {
+
+    companion object {
+        fun groups(references: List<Pair<String, String>>): List<BookGroup> {
+            val placed = sortedMapOf<Int, MutableList<Pair<VersePlace, Int>>>()
+            val other = sortedMapOf<String, MutableList<Int>>()
+            references.forEachIndexed { i, (book, reference) ->
+                val place = VersePlace.of(book, reference)
+                if (place != null) {
+                    placed.getOrPut(place.book) { mutableListOf() }.add(place to i)
+                } else {
+                    other.getOrPut(book) { mutableListOf() }.add(i)
+                }
+            }
+            return placed.map { (book, verses) ->
+                BookGroup(
+                    BibleBooks.all[book].name,
+                    if (book < VersePlace.firstNewTestamentBook) Testament.Old else Testament.New,
+                    verses.sortedWith(compareBy({ it.first }, { it.second })).map { it.second },
+                )
+            } + other.map { (name, indices) -> BookGroup(name.ifEmpty { "No Reference" }, Testament.Other, indices) }
+        }
+    }
+}
+
+object VerseDraw {
+    fun pick(
+        count: Int,
+        identities: List<String>,
+        avoiding: Set<String> = emptySet(),
+        random: Random = Random.Default,
+    ): List<Int> {
+        val seen = HashSet<String>()
+        val order = identities.indices.shuffled(random).filter { seen.add(identities[it]) }
+        val (repeats, fresh) = order.partition { identities[it] in avoiding }
+        return (fresh + repeats).take(count.coerceAtLeast(0))
+    }
+}
+
+@Serializable
+data class ContestTest(
+    val upTo: String,
+    val lastKey: String,
+    val keys: List<String>,
+    val showsAnswers: Boolean = false,
+)

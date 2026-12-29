@@ -93,7 +93,7 @@ struct PouchView: View {
         self.onPutBack = onPutBack
         self.animatesPouch = animatesPouch
         _index = State(initialValue: start)
-        _listIndex = State(initialValue: nil)
+        _listIndex = State(initialValue: reduce ? start : nil)
         _openness = State(initialValue: reduce ? 1 : 0)
         _lift = State(initialValue: reduce ? 1 : 0)
         _spread = State(initialValue: reduce ? 1 : 0)

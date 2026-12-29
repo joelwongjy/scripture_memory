@@ -25,5 +25,6 @@ object ScriptureModel {
         StreakStore.shared = StreakStore(ProgressStorage.shared)
         LearningStore.shared = LearningStore(ProgressStorage.shared)
         FavoritesStore.shared = FavoritesStore(ProgressStorage.shared)
+        ContestStore.shared = ContestStore(defaults)
     }
 }

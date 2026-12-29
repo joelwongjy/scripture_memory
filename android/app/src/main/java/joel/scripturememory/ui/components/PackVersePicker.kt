@@ -82,7 +82,7 @@ fun PackVersePicker(
 }
 
 @Composable
-private fun VersePickList(
+internal fun VersePickList(
     pack: Pack,
     selectedKey: String?,
     marker: PackVerseMarker,
