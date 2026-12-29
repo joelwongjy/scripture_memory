@@ -78,6 +78,8 @@ struct TwoFingerDragSelect: UIViewRepresentable {
         var parent: TwoFingerDragSelect
         private weak var attachedTo: UIScrollView?
         private var began = false
+        /// Shared by every `attach` call, so repeated updates can't stack up retries.
+        private var retriesLeft = 10
 
         init(_ parent: TwoFingerDragSelect) { self.parent = parent }
 
@@ -87,9 +89,13 @@ struct TwoFingerDragSelect: UIViewRepresentable {
             var node: UIView? = view
             while let current = node, !(current is UIScrollView) { node = current.superview }
             guard let scroll = node as? UIScrollView else {
-                // Layout isn't settled yet; try again next runloop turn.
-                DispatchQueue.main.async { [weak view] in
-                    if let view { self.attach(from: view) }
+                // Layout may not be settled yet, so try again shortly, but only a few
+                // times. The Quiz tab stays alive under a running session, and an
+                // endless retry here kept the main thread busy and heated the phone.
+                guard retriesLeft > 0 else { return }
+                retriesLeft -= 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self, weak view] in
+                    if let self, let view { self.attach(from: view) }
                 }
                 return
             }
