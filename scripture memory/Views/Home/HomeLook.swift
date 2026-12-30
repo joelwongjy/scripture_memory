@@ -67,9 +67,9 @@ struct VerseCardFan: View {
 
     var body: some View {
         ZStack {
-            card(isFront: false).rotationEffect(.degrees(9)).offset(x: 14, y: 5)
-            card(isFront: false).rotationEffect(.degrees(1)).offset(x: 3, y: -2)
-            card(isFront: true).rotationEffect(.degrees(-8)).offset(x: -10, y: 2)
+            card(isFront: false).rotationEffect(.degrees(9)).offset(x: 12, y: 1)
+            card(isFront: false).rotationEffect(.degrees(1)).offset(x: 1, y: -6)
+            card(isFront: true).rotationEffect(.degrees(-8)).offset(x: -12, y: -2)
         }
         .paperAppearance()
         .accessibilityHidden(true)
@@ -102,8 +102,8 @@ struct TestPaper: View {
 
     var body: some View {
         ZStack {
-            sheet(lines: false).rotationEffect(.degrees(7)).offset(x: 9, y: 2)
-            sheet(lines: true).rotationEffect(.degrees(-4)).offset(x: -5)
+            sheet(lines: false).rotationEffect(.degrees(7)).offset(x: 6)
+            sheet(lines: true).rotationEffect(.degrees(-4)).offset(x: -8, y: -2)
         }
         .paperAppearance()
         .accessibilityHidden(true)

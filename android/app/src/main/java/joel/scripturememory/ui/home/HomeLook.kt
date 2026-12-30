@@ -110,9 +110,9 @@ private val verseLines = listOf(66.dp, 66.dp, 66.dp, 38.dp)
 internal fun VerseCardFan() {
     PaperAppearance {
         Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            VerseCardArt(Modifier.offset(x = 14.dp, y = 5.dp).rotate(9f)) {}
-            VerseCardArt(Modifier.offset(x = 3.dp, y = (-2).dp).rotate(1f)) {}
-            VerseCardArt(Modifier.offset(x = (-10).dp, y = 2.dp).rotate(-8f)) {
+            VerseCardArt(Modifier.offset(x = 12.dp, y = 1.dp).rotate(9f)) {}
+            VerseCardArt(Modifier.offset(x = 1.dp, y = (-6).dp).rotate(1f)) {}
+            VerseCardArt(Modifier.offset(x = (-12).dp, y = (-2).dp).rotate(-8f)) {
                 val ink = PouchInk.body(AppTheme.isDark)
                 val size = with(LocalDensity.current) { 9.dp.toSp() }
                 Text(
@@ -149,8 +149,8 @@ private val lineWidths = listOf(30.dp, 22.dp, 33.dp, 26.dp)
 @Composable
 internal fun TestPaperArt() {
     Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        PaperSheet(Modifier.offset(x = 9.dp, y = 2.dp).rotate(7f)) {}
-        PaperSheet(Modifier.offset(x = (-5).dp).rotate(-4f)) {
+        PaperSheet(Modifier.offset(x = 6.dp).rotate(7f)) {}
+        PaperSheet(Modifier.offset(x = (-8).dp, y = (-2).dp).rotate(-4f)) {
             lineWidths.forEachIndexed { i, line ->
                 Row(
                     Modifier.height(9.dp),

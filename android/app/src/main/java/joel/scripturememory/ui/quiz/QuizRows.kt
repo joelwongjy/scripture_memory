@@ -1,7 +1,10 @@
 package joel.scripturememory.ui.quiz
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -22,10 +25,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,8 +46,7 @@ import joel.scripturememory.R
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
-import joel.scripturememory.system.HapticEngine
-import joel.scripturememory.ui.components.AppMenu
+import joel.scripturememory.ui.components.BarPillButton
 import joel.scripturememory.ui.components.ChoicePill
 import joel.scripturememory.ui.components.CompactPrimaryButton
 import joel.scripturememory.ui.components.DisclosureChevron
@@ -54,7 +54,6 @@ import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.ListNote
-import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.PackRowLabel
 import joel.scripturememory.ui.components.SelectionCircle
 import joel.scripturememory.ui.components.Text
@@ -64,6 +63,7 @@ import joel.scripturememory.ui.study.CapsuleShape
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -178,46 +178,49 @@ internal fun VerseSelectRow(
     verse: Verse,
     isSelected: Boolean,
     showsDivider: Boolean,
+    offersUpTo: Boolean,
     onToggle: () -> Unit,
     onSelectUpTo: () -> Unit,
 ) {
-    var showsMenu by remember { mutableStateOf(false) }
-    Column {
-        Box {
-            VerseRowLabel(
-                verse = verse,
-                previewLines = 1,
-                showsTitle = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = verse.spokenHeading
-                        stateDescription = if (isSelected) "Selected" else "Not selected"
-                        selected = isSelected
-                        customActions = listOf(
-                            CustomAccessibilityAction("Select up to here") {
-                                onSelectUpTo()
-                                true
-                            },
-                        )
-                    }
-                    .pressable(
-                        pressedScale = 1f,
-                        pressedAlpha = 0.55f,
-                        onLongClick = {
-                            HapticEngine.light()
-                            showsMenu = true
+    val label = @Composable { modifier: Modifier ->
+        VerseRowLabel(
+            verse = verse,
+            previewLines = 1,
+            showsTitle = false,
+            modifier = modifier
+                .semantics(mergeDescendants = true) {
+                    contentDescription = verse.spokenHeading
+                    stateDescription = if (isSelected) "Selected" else "Not selected"
+                    selected = isSelected
+                    customActions = listOf(
+                        CustomAccessibilityAction("Select up to here") {
+                            onSelectUpTo()
+                            true
                         },
-                        onClick = onToggle,
                     )
-                    .padding(vertical = 12.dp),
-                leading = { Box(Modifier.width(32.dp)) { SelectionCircle(isSelected, size = 22.dp) } },
+                }
+                .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onToggle)
+                .padding(vertical = 12.dp),
+            leading = { Box(Modifier.width(32.dp)) { SelectionCircle(isSelected, size = 22.dp) } },
+        )
+    }
+    val upTo = @Composable { modifier: Modifier ->
+        AnimatedVisibility(offersUpTo, modifier, enter = fadeIn(AppMotion.repeated()), exit = fadeOut(AppMotion.repeated())) {
+            BarPillButton(
+                "Up to here",
+                Modifier.semantics { contentDescription = "Select up to ${verse.spokenHeading}" },
+                onClick = onSelectUpTo,
             )
-            if (showsMenu) {
-                AppMenu(
-                    actions = listOf(MenuAction("Select up to here", R.drawable.ic_arrow_line_up, onClick = onSelectUpTo)),
-                    onDismiss = { showsMenu = false },
-                )
+        }
+    }
+    Column {
+        if (isAccessibilityTextSize()) {
+            label(Modifier.fillMaxWidth())
+            upTo(Modifier.padding(bottom = 12.dp))
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                label(Modifier.weight(1f))
+                upTo(Modifier.padding(start = 12.dp))
             }
         }
         if (showsDivider) Divider(Modifier.padding(start = 44.dp))

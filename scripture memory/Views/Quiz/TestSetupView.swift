@@ -25,6 +25,7 @@ struct TestSetupView: View {
     @ObservedObject private var favorites = FavoritesStore.shared
 
     @State private var selectedVerseIds:  Set<Int>    = []
+    @State private var lastTickedId:      Int?
     @State private var expandedPackIds:   Set<String> = []
 
     @State private var quizCount:         Int         = 5
@@ -290,28 +291,43 @@ struct TestSetupView: View {
 
     private func verseRow(_ verse: Verse) -> some View {
         let isSelected = selectedVerseIds.contains(verse.id)
-        return Button {
-            if isSelected { selectedVerseIds.remove(verse.id) }
-            else          { selectedVerseIds.insert(verse.id) }
-            HapticEngine.light()
-        } label: {
-            VerseRowLabel(verse: verse, previewLines: 1, showsTitle: false, leading: {
-                SelectionCircle(isSelected: isSelected, size: 22)
-                    .frame(width: 22)
-            }, trailing: {})
-            .padding(.vertical, 2)
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button("Select up to here", systemImage: "arrow.up.to.line") {
-                select(versesUpTo(verse))
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            Button {
+                if isSelected { selectedVerseIds.remove(verse.id) }
+                else          { selectedVerseIds.insert(verse.id) }
+                lastTickedId = isSelected ? nil : verse.id
                 HapticEngine.light()
+            } label: {
+                VerseRowLabel(verse: verse, previewLines: 1, showsTitle: false, leading: {
+                    SelectionCircle(isSelected: isSelected, size: 22)
+                        .frame(width: 22)
+                }, trailing: {})
+                .padding(.vertical, 2)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAction(named: "Select up to here") { select(versesUpTo(verse)) }
+            .accessibilityLabel("\(verse.spokenHeading)")
+            .accessibilityValue(isSelected ? "Selected" : "Not selected")
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            if offersUpTo(verse) {
+                Button("Up to here") {
+                    select(versesUpTo(verse))
+                    HapticEngine.light()
+                }
+                .buttonStyle(PillButtonStyle())
+                .accessibilityLabel("Select up to \(verse.spokenHeading)")
+                .transition(.opacity)
             }
         }
-        .accessibilityAction(named: "Select up to here") { select(versesUpTo(verse)) }
-        .accessibilityLabel("\(verse.spokenHeading)")
-        .accessibilityValue(isSelected ? "Selected" : "Not selected")
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .animation(AppMotion.repeated, value: offersUpTo(verse))
+    }
+
+    private func offersUpTo(_ verse: Verse) -> Bool {
+        lastTickedId == verse.id && selectedVerseIds.contains(verse.id)
+            && versesUpTo(verse).contains { !selectedVerseIds.contains($0.id) }
     }
 
     // MARK: - Span selection
