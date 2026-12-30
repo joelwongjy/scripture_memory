@@ -173,6 +173,9 @@ fun TestSessionScreen(
         state.activeTime.pause()
         state.vm.flushProgress()
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (speech.isListening) speech.stopListening()
+    }
     DisposableEffect(state) {
         state.logStart()
         onDispose {

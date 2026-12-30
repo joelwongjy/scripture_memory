@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +98,7 @@ import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun ContestScreen(onClose: () -> Unit) {
@@ -254,6 +256,7 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     }
 }
 
+private const val screenOnMillis = 3_600_000L
 private val packStripWidth = 60.dp
 private val packTileHeight = 42.dp
 private val packTextInset = 74.dp
@@ -327,6 +330,10 @@ private fun KeepScreenOn() {
     DisposableEffect(view) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
+    }
+    LaunchedEffect(view) {
+        delay(screenOnMillis)
+        view.keepScreenOn = false
     }
 }
 

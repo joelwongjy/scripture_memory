@@ -201,6 +201,7 @@ struct TestSessionView: View {
                 activeTime.pause()
                 vm.flushProgress()
             }
+            if phase == .background, speech.isListening { speech.stopListening() }
         }
         .onChange(of: vm.currentIndex) { _, _ in
             if let verse = vm.currentVerse { onCardShown?(verse) }
