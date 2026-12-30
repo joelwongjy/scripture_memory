@@ -111,8 +111,8 @@ import joel.scripturememory.model.VerseActionSource
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AppMenu
-import joel.scripturememory.ui.components.ChromeIconButton
-import joel.scripturememory.ui.components.ChromeTextButton
+import joel.scripturememory.ui.components.BarIconButton
+import joel.scripturememory.ui.components.BarIconInset
 import joel.scripturememory.ui.components.FavoriteStarButton
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.JumpToCurrentButton
@@ -120,6 +120,7 @@ import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.PillButton
 import joel.scripturememory.ui.components.Text
+import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.UndoToastHost
 import joel.scripturememory.ui.components.UndoToastState
@@ -151,7 +152,7 @@ private const val swipeCloseDistance = 80f
 private const val swipeCloseFlick = 220f
 private const val flickSeconds = 0.5f
 private const val backTravel = 0.3f
-private val completeShape = RoundedCornerShape(percent = 50)
+private val completeShape = RoundedCornerShape(8.dp)
 
 @Composable
 fun PouchScreen(
@@ -443,9 +444,10 @@ private fun PouchTopBar(
     ).joinToString(" · ")
     Layout(
         content = {
-            ChromeIconButton(
+            BarIconButton(
                 R.drawable.ic_x,
                 "Close",
+                Modifier.offset(x = -BarIconInset),
                 onClick = { if (c.fanned) c.close(PackCloseMethod.closeButton) },
             )
             Column(
@@ -513,7 +515,7 @@ private fun PouchTopBar(
                     autoSize = TextAutoSize.StepBased(AppType.caption.fontSize * 0.7f, AppType.caption.fontSize, 0.25.sp),
                 )
             }
-            ChromeTextButton("Practice", onClick = { if (c.fanned) onPractice() })
+            TextButton("Practice", onClick = { if (c.fanned) onPractice() })
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -809,24 +811,23 @@ internal fun ListCard(
 private fun CardAccessory(verse: Verse, onComplete: ((Verse, VerseActionSource) -> Unit)?) {
     val density = LocalDensity.current
     if (LearningStore.shared.isCurrent(verse)) {
-        Row(
+        Box(
             Modifier
+                .padding(end = 8.dp)
                 .pressable(enabled = onComplete != null) { onComplete?.invoke(verse, VerseActionSource.card) }
-                .clip(completeShape)
-                .background(PouchInk.completeFill)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .background(AppTheme.colors.accent, completeShape)
+                .heightIn(min = 30.dp)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(R.drawable.ic_check, size = 12.dp, tint = Color.White)
             Text(
                 "Complete",
-                style = AppType.caption.copy(
+                style = AppType.footnote.copy(
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = with(density) { 12.dp.toSp() },
-                    lineHeight = with(density) { 16.dp.toSp() },
+                    fontSize = with(density) { 13.dp.toSp() },
+                    lineHeight = with(density) { 18.dp.toSp() },
                 ),
-                color = Color.White,
+                color = AppTheme.colors.onAccent,
                 maxLines = 1,
             )
         }

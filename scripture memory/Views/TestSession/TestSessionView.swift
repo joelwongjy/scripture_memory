@@ -155,7 +155,7 @@ struct TestSessionView: View {
             .frame(width: columnWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColour.page)
         .onGeometryChange(for: Bool.self) {
             StudyWindow.dropsTitle(height: $0.size.height, topInset: $0.safeAreaInsets.top)
         } action: { isShortWindow = $0 }
@@ -211,7 +211,7 @@ struct TestSessionView: View {
     private var shortWindowPosition: some View {
         Text(positionLabel)
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(AppColour.grey)
             .monospacedDigit()
             .lineLimit(1)
             .padding(.horizontal, 8)
@@ -225,16 +225,14 @@ struct TestSessionView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button("Close", systemImage: "xmark") {
-                if speech.isListening { speech.stopListening() }
-                if showSessionSummary { finishSession() } else { dismiss() }
-            }
+        CloseBarItem {
+            if speech.isListening { speech.stopListening() }
+            if showSessionSummary { finishSession() } else { dismiss() }
         }
         if isReview {
             // On the leading edge so it stays reachable while the keyboard is up.
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Undo Last Rating", systemImage: "arrow.uturn.backward", action: undoLastGrade)
+            BarItem(.leading) {
+                BarIconButton("Undo Last Rating", "arrow.uturn.backward", action: undoLastGrade)
                     .disabled(vm.gradedOrder.isEmpty)
             }
         }
@@ -246,7 +244,7 @@ struct TestSessionView: View {
                     if vm.verses.count > 1 {
                         Text(positionLabel)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColour.grey)
                             .monospacedDigit()
                     }
                 }
@@ -255,8 +253,8 @@ struct TestSessionView: View {
             }
         }
         if isEditing {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down") {
+            BarItem(.trailing) {
+                BarIconButton("Hide Keyboard", "keyboard.chevron.compact.down") {
                     isInputFocused = false
                     submitFocus = nil
                 }
@@ -431,11 +429,9 @@ struct TestSessionView: View {
             if studyMode == .submit, !isReview, !showSessionSummary, vm.isCardAnswered,
                vm.verses.allSatisfy({ vm.submitResults[$0.id] != nil }) {
                 Button(action: finishSession) {
-                    Text("End Session").font(.headline).frame(maxWidth: .infinity)
+                    Text("End Session")
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(.accentColor)
+                .buttonStyle(InkButtonStyle())
             }
         }
         .padding(.horizontal, AppLayout.screenMargin)
@@ -495,19 +491,11 @@ struct TestSessionView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.green)
-                    .font(.system(size: 18))
                 Text("Next")
-                    .font(.system(size: 16, weight: .semibold))
             }
-            .foregroundStyle(Color.primary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14.6)
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(Capsule())
         }
+        .buttonStyle(InkButtonStyle())
         .disabled(isLastCard)
-        .opacity(isLastCard ? 0.5 : 1)
     }
 
     /// Entire Verse mode: mic + Submit before scoring; after, rating buttons in a
@@ -525,11 +513,10 @@ struct TestSessionView: View {
                         HapticEngine.light()
                         moveProgrammatically { vm.goForward() }
                     } label: {
-                        Text("Next").studyActionLabel(foreground: .white, background: .accentColor)
+                        Text("Next").studyActionLabel(foreground: AppColour.onInk, background: AppColour.ink)
                     }
                     .disabled(isLastCard)
-                    .opacity(isLastCard ? 0.5 : 1)
-                }
+                            }
             }
         } else {
             SubmitAnswerRow(

@@ -3,6 +3,7 @@ package joel.scripturememory.ui.components
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -24,13 +25,15 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -56,10 +61,11 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.view.WindowCompat
-import kotlinx.coroutines.launch
+import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun FullWindowDialog(onBack: () -> Unit, content: @Composable () -> Unit) {
@@ -102,6 +108,7 @@ fun AppSheet(
     fun close() {
         if (closing) return
         closing = true
+        HapticEngine.closed()
         scope.launch {
             offset.animateTo(1f, AppMotion.snappy(240))
             onDismiss()
@@ -193,11 +200,18 @@ fun SheetHeader(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Box(modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp)) {
-        Box(Modifier.align(Alignment.CenterStart)) { leading?.invoke() }
-        Text(title, Modifier.align(Alignment.Center), style = AppType.headline)
-        Box(Modifier.align(Alignment.CenterEnd)) { trailing?.invoke() }
-    }
+    CenteredBar(
+        modifier = modifier,
+        minHeight = 48.dp,
+        leading = { leading?.invoke() },
+        title = { Text(title, style = AppType.headline, maxLines = 1) },
+        trailing = { trailing?.invoke() },
+    )
+}
+
+@Composable
+fun SheetAction(title: String, enabled: Boolean = true, onClick: () -> Unit) {
+    BottomActionBar { PrimaryButton(title, enabled = enabled, onClick = onClick) }
 }
 
 data class AlertAction(
@@ -238,8 +252,9 @@ fun AppAlert(
             )
             Column(
                 Modifier
-                    .padding(horizontal = 28.dp)
-                    .widthIn(max = 340.dp)
+                    .safeDrawingPadding()
+                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .widthIn(max = 360.dp)
                     .fillMaxWidth()
                     .graphicsLayer {
                         alpha = progress.value
@@ -247,33 +262,48 @@ fun AppAlert(
                         scaleX = s
                         scaleY = s
                     }
-                    .clip(RoundedCornerShape(28.dp))
+                    .clip(CardShape)
                     .background(colors.panelRaised)
-                    .padding(top = 22.dp, start = 22.dp, end = 22.dp, bottom = 14.dp),
+                    .padding(24.dp),
             ) {
-                Text(title, style = AppType.title3, color = colors.label)
-                if (message != null) {
-                    Text(message, Modifier.padding(top = 8.dp), style = AppType.callout, color = colors.secondaryLabel)
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    Text(title, Modifier.semantics { heading() }, style = AppType.title2, color = colors.label)
+                    if (message != null) {
+                        Text(message, Modifier.padding(top = 8.dp), style = AppType.callout, color = colors.secondaryLabel)
+                    }
                 }
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    actions.forEach { action ->
-                        TextButton(
-                            title = action.title,
-                            tint = when {
-                                action.isDestructive -> colors.red
-                                action.isCancel -> colors.secondaryLabel
-                                else -> colors.accent
-                            },
-                            style = AppType.headline,
-                            onClick = { close(action.onClick) },
-                        )
+                    actions.sortedBy { it.isCancel }.forEach { action ->
+                        AlertButton(action, isQuiet = action.isCancel && actions.size > 1) { close(action.onClick) }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AlertButton(action: AlertAction, isQuiet: Boolean, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    val fill = when {
+        isQuiet -> colors.fill
+        action.isDestructive -> colors.red
+        else -> colors.accent
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .pressable(onClick = onClick)
+            .clip(BoxShape)
+            .background(fill)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(action.title, style = AppType.headline, color = if (isQuiet) colors.label else colors.onAccent)
     }
 }
 
@@ -320,8 +350,8 @@ fun AppMenu(actions: List<MenuAction>, onDismiss: () -> Unit) {
                     scaleX = s
                     scaleY = s
                 }
-                .softShadow(RoundedCornerShape(20.dp), 16.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .softShadow(BoxShape, 16.dp)
+                .clip(BoxShape)
                 .background(colors.panelRaised)
                 .padding(vertical = 6.dp),
         ) {

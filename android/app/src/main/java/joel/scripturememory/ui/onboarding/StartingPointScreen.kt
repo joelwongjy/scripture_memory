@@ -13,20 +13,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import joel.scripturememory.R
+import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
+import joel.scripturememory.model.Wording
 import joel.scripturememory.system.HapticEngine
+import joel.scripturememory.ui.components.AlertAction
+import joel.scripturememory.ui.components.AppAlert
 import joel.scripturememory.ui.components.BottomActionBar
-import joel.scripturememory.ui.components.ChromeTextButton
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.GroupedSection
-import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.InlineScreen
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.PackVersePicker
 import joel.scripturememory.ui.components.PrimaryButton
-import joel.scripturememory.ui.components.SelectionCheckmark
+import joel.scripturememory.ui.components.SelectionMark
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
@@ -44,21 +50,25 @@ fun StartingPointScreen(
     var pendingKey by rememberSaveable { mutableStateOf(currentKey) }
     val pending = ordered.firstOrNull { it.srsKey == pendingKey }
     val first = ordered.firstOrNull()
+    var confirmsMoveBack by rememberSaveable { mutableStateOf(false) }
+    val forgotten = pending?.let { verse ->
+        ordered.drop(ordered.indexOfFirst { it.srsKey == verse.srsKey }).count(LearningStore.shared::isLearnt)
+    } ?: 0
 
     InlineScreen(
         title = if (isOnboarding) "Your Starting Point" else "Current Verse",
-        leading = if (isOnboarding) null else ({ ChromeTextButton("Cancel", onClick = onCancel) }),
+        leading = if (isOnboarding) null else ({ CloseButton(onCancel) }),
         bottomBar = {
             Box(Modifier.background(colors.chrome).navigationBarsPadding()) {
                 BottomActionBar {
                     PrimaryButton(
-                        "Confirm",
+                        pending?.let { "Start at ${it.book} ${it.reference}" } ?: "Choose a Verse",
                         Modifier.readableColumn(),
                         enabled = pending != null,
                     ) {
                         if (pending != null) {
                             HapticEngine.light()
-                            onPick(pending)
+                            if (forgotten > 0) confirmsMoveBack = true else onPick(pending)
                         }
                     }
                 }
@@ -74,8 +84,11 @@ fun StartingPointScreen(
                     GroupedSection {
                         ListRow(
                             "Start from the beginning",
-                            leading = { Icon(R.drawable.ic_flag_fill, size = 20.dp, tint = colors.label) },
-                            trailing = { if (first != null && pending?.srsKey == first.srsKey) SelectionCheckmark() },
+                            modifier = Modifier.semantics {
+                                selected = first != null && pending?.srsKey == first.srsKey
+                                role = Role.RadioButton
+                            },
+                            trailing = { SelectionMark(first != null && pending?.srsKey == first.srsKey) },
                             onClick = {
                                 if (first != null) {
                                     pendingKey = first.srsKey
@@ -91,10 +104,23 @@ fun StartingPointScreen(
                     PackVersePicker(
                         packs = packs,
                         selectedKey = if (pending?.srsKey == first?.srsKey) null else pending?.srsKey,
-                        header = "Pick where you stopped",
+                        header = "Or pick the verse you’re learning next",
+                        note = "Verses before it are marked as learnt.",
                     ) { pendingKey = it.srsKey }
                 }
             }
         }
+    }
+
+    if (confirmsMoveBack && pending != null) {
+        AppAlert(
+            title = "Move back to ${pending.book} ${pending.reference}?",
+            message = "${Wording.verses(forgotten)} will be marked as not learnt.",
+            actions = listOf(
+                AlertAction("Cancel", isCancel = true),
+                AlertAction("Move Back", isDestructive = true) { onPick(pending) },
+            ),
+            onDismiss = { confirmsMoveBack = false },
+        )
     }
 }

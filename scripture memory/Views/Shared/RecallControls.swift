@@ -19,7 +19,7 @@ struct StudyControlTile: View {
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: StudyControlMetrics.buttonSize, height: StudyControlMetrics.buttonSize)
-                .systemGlass(in: Circle())
+                .background(AppColour.quiet, in: Circle())
         }
         .buttonStyle(.plain)
     }
@@ -45,7 +45,7 @@ struct DictationTile: View {
 
     var body: some View {
         StudyControlTile(systemImage: isListening ? "mic.fill" : "mic",
-                         tint: isListening ? .red : .primary,
+                         tint: isListening ? AppColour.wrong : .primary,
                          action: action)
             .accessibilityLabel(isListening ? "Stop dictation" : "Dictate verse")
     }
@@ -83,7 +83,7 @@ struct RecallInputField: View {
                         .focused(isFocused)
                 } else {
                     TextField(studyMode.inputPlaceholder, text: $vm.inputText)
-                        .font(.system(size: 17))
+                        .font(.body)
                         .focused(isFocused)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
@@ -95,8 +95,8 @@ struct RecallInputField: View {
                 }
             }
             .padding(.vertical, 14)
-            .padding(.horizontal, 18)
-            .systemGlass(in: Capsule())
+            .padding(.horizontal, 16)
+            .fieldBox(isFocused: isFocused.wrappedValue)
             .offset(x: shakeOffset)
 
             HintButton { vm.revealHint() }
@@ -121,7 +121,7 @@ struct RecallInputField: View {
         Button(action: onToggleSpeech) {
             Image(systemName: isListening ? "mic.fill" : "mic")
                 .font(.system(size: 16))
-                .foregroundStyle(isListening ? Color.red : Color.secondary)
+                .foregroundStyle(isListening ? AppColour.wrong : AppColour.grey)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 22, height: 22)
                 .minimumTapTarget(visibleSize: 22)
@@ -145,7 +145,8 @@ private struct InitialsField: UIViewRepresentable {
         field.autocorrectionType = .no
         field.spellCheckingType = .no
         field.autocapitalizationType = .none
-        field.font = .systemFont(ofSize: 17)
+        field.font = AppFont.uiFont(17, .regular, .body)
+        field.adjustsFontForContentSizeCategory = true
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         return field
     }
@@ -171,14 +172,12 @@ private struct InitialsField: UIViewRepresentable {
 extension View {
     /// The full-width label shared by the action buttons under the card (Next,
     /// Try Again, Complete, Submit).
-    func studyActionLabel(foreground: Color = .primary,
-                          background: Color = Color(.secondarySystemGroupedBackground)) -> some View {
-        font(.system(size: 16, weight: .semibold))
+    func studyActionLabel(foreground: Color = AppColour.ink,
+                          background: Color = AppColour.quiet) -> some View {
+        font(.headline)
             .foregroundStyle(foreground)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(background)
-            .clipShape(Capsule())
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(background, in: .rect(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -200,10 +199,7 @@ struct MarkCompleteButton: View {
 
     var body: some View {
         Button(action: action) {
-            // Short label: it shares the row with "Try Again", and the checkmark
-            // plus its position on the cursor verse carry the meaning.
-            Label("Complete", systemImage: "checkmark.circle.fill")
-                .studyActionLabel(foreground: .white, background: .green)
+            Text("Complete").studyActionLabel()
         }
     }
 }
@@ -222,8 +218,8 @@ struct SubmitAnswerRow: View {
             HintButton(action: onHint)
             Button(action: onSubmit) {
                 Text("Submit")
-                    .studyActionLabel(foreground: .white,
-                                      background: canSubmit ? .accentColor : Color(.systemGray3))
+                    .studyActionLabel(foreground: canSubmit ? AppColour.onInk : AppColour.grey,
+                                      background: canSubmit ? AppColour.ink : AppColour.quiet)
             }
             .disabled(!canSubmit)
         }

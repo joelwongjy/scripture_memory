@@ -59,7 +59,7 @@ struct SettingsView: View {
             // doesn't self-dismiss — a sheet anchored to a lazy List section can tear
             // down on its initial layout pass.
             .sheet(isPresented: $showLearningSetup) {
-                LearningSetupView()
+                LearningSetupView().closeHaptic()
             }
             .sheet(item: $exportedFile) { file in
                 ActivityView(items: [file.url])
@@ -90,15 +90,17 @@ struct SettingsView: View {
     }
 
     private var list: some View {
-        List {
-            studySection
-            learningSection
-            dailyReviewSection
-            remindersSection
-            displaySection
-            privacySection
-            dataSection
-            aboutSection
+        AppList {
+            Group {
+                studySection
+                learningSection
+                dailyReviewSection
+                remindersSection
+                displaySection
+                privacySection
+                dataSection
+                aboutSection
+            }
         }
         .navigationTitle("Settings")
         .toolbarTitleDisplayMode(.inlineLarge)
@@ -108,41 +110,37 @@ struct SettingsView: View {
     // MARK: - Sections
 
     private var studySection: some View {
-        Section {
-            Picker("Study Mode", selection: studyModeSelection) {
-                ForEach(StudyMode.allCases, id: \.self) { mode in
-                    Text(mode.displayName).tag(mode)
+        AppSection(title: "Study", footer: studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions) {
+            ForEach(StudyMode.allCases, id: \.self) { mode in
+                Button { studyModeSelection.wrappedValue = mode } label: {
+                    HStack {
+                        Text(mode.displayName)
+                        Spacer()
+                        Radio(isOn: mode == studyMode)
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(mode == studyMode ? .isSelected : [])
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
             if studyMode.usesWordBlanks {
                 Toggle("Hard Mode", isOn: $hardMode)
             }
-        } header: {
-            Text("Study")
-        } footer: {
-            Text(studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions)
         }
     }
 
     private var learningSection: some View {
-        Section("Learning") {
+        TitledSection("Learning") {
             Button {
                 showLearningSetup = true
             } label: {
                 HStack(spacing: 8) {
-                    rowLabel("Current Verse", "bookmark.fill")
-                        // The title is two words; the reference is the one
-                        // that should give way, not wrap the title mid-phrase.
-                        .lineLimit(1)
-                        .layoutPriority(1)
-                    Spacer()
-                    Text(currentLearningLabel)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    RowChevron()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Current verse").fontWeight(.medium)
+                        Text(currentLearningLabel).font(.subheadline).foregroundStyle(AppColour.grey)
+                    }
+                    Spacer(minLength: 8)
+                    Text("Change").textAction(.body)
                 }
                 .contentShape(Rectangle())
             }
@@ -151,7 +149,7 @@ struct SettingsView: View {
     }
 
     private var dailyReviewSection: some View {
-        Section("Daily Review") {
+        TitledSection("Daily Review") {
             capRow(icon: "sparkles", title: newCapUnit.settingTitle,
                    binding: $newCapAmount, range: 0...50)
             // The period the cap above is counted over. Two a week is the
@@ -174,7 +172,7 @@ struct SettingsView: View {
     }
 
     private var remindersSection: some View {
-        Section("Reminders") {
+        TitledSection("Reminders") {
             Toggle(isOn: $reminderEnabled) {
                 rowLabel("Daily Reminder", "bell.badge")
             }
@@ -198,7 +196,7 @@ struct SettingsView: View {
     }
 
     private var displaySection: some View {
-        Section("Display") {
+        TitledSection("Display") {
             Picker(selection: $cardAppearance) {
                 ForEach(CardAppearance.allCases, id: \.self) { mode in
                     Text(mode.displayName).tag(mode)
@@ -214,7 +212,7 @@ struct SettingsView: View {
                     rowLabel("App Icon", "square.grid.2x2")
                     Spacer()
                     Text(appIcon.settingsSummary)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColour.grey)
                         .lineLimit(1)
                 }
             }
@@ -222,7 +220,7 @@ struct SettingsView: View {
     }
 
     private var privacySection: some View {
-        Section("Privacy") {
+        TitledSection("Privacy") {
             Toggle(isOn: $shareUsage) {
                 rowLabel("Share Anonymous Usage", "chart.bar")
             }
@@ -231,7 +229,7 @@ struct SettingsView: View {
     }
 
     private var dataSection: some View {
-        Section("Your Data") {
+        TitledSection("Your Data") {
             Button(action: exportToAnki) {
                 rowLabel(exporting ? "Preparing Deck…" : "Export to Anki", "square.and.arrow.up")
             }
@@ -240,7 +238,7 @@ struct SettingsView: View {
                 showResetSRSAlert = true
             } label: {
                 rowLabel("Reset Review Progress", "arrow.counterclockwise")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(AppColour.wrong)
             }
         }
         .alert("Reset Review Progress?", isPresented: $showResetSRSAlert) {
@@ -254,21 +252,20 @@ struct SettingsView: View {
     }
 
     private var aboutSection: some View {
-        Section {
+        AppSection(title: "About") {
             LabeledContent("Version", value: appVersionString)
             NavigationLink {
                 AcknowledgmentsView()
             } label: {
                 Text("Acknowledgments")
             }
-        } header: {
-            Text("About")
-        } footer: {
             Text("Made with God's ❤️ for The Navigators")
-                .font(.system(.subheadline, design: .serif))
+                .font(.footnote)
+                .foregroundStyle(AppColour.grey)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 4)
                 .padding(.bottom, 28)
+                .listRowSeparator(.hidden)
         }
     }
 
@@ -324,12 +321,7 @@ struct SettingsView: View {
         HStack(spacing: 0) {
             rowLabel(title, icon)
             Spacer(minLength: 8)
-            Text("\(binding.wrappedValue)")
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .padding(.trailing, 6)
-            Stepper(title, value: binding, in: range)
-                .labelsHidden()
+            CountStepper(title: title, value: binding, range: range)
         }
     }
 

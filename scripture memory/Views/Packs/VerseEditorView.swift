@@ -87,21 +87,23 @@ struct VerseEditorView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Form {
-                    detailsSection
-                    verseSection
-                    Section {
-                        TextField("Title", text: $title, prompt: Text("Title, like Christ the Center"))
-                            .focused($focus, equals: .title)
-                            .textInputAutocapitalization(.words)
-                            .submitLabel(.done)
-                            .onSubmit { focus = nil }
-                    } footer: {
-                        Text("Optional. Shown on the front of the card.")
-                    }
-                    if editing != nil {
-                        Section {
-                            Button("Delete Verse", role: .destructive) { confirmDelete = true }
+                AppList {
+                    Group {
+                        detailsSection
+                        verseSection
+                        AppSection(footer: "Optional. Shown on the front of the card.") {
+                            LabelledField(label: "Title", example: "Christ the Center", text: $title,
+                                          focus: $focus, field: .title)
+                                .textInputAutocapitalization(.words)
+                                .submitLabel(.done)
+                                .onSubmit { focus = nil }
+                                .fieldRow()
+                        }
+                        if editing != nil {
+                            AppSection {
+                                Button("Delete Verse", role: .destructive) { confirmDelete = true }
+                                    .foregroundStyle(AppColour.wrong)
+                            }
                         }
                     }
                 }
@@ -109,9 +111,10 @@ struct VerseEditorView: View {
                 .id(added)
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .identity))
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColour.page)
             .dismissesKeyboardOnTap()
             .undoToast($addedToast)
+            .bottomAction(editing == nil ? "Add Verse" : "Save", isEnabled: canSave, action: save)
             .navigationTitle(editing != nil ? "Edit Verse" : added == 0 ? "Add Verse" : "Add Another Verse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -151,41 +154,59 @@ struct VerseEditorView: View {
     }
 
     private var detailsSection: some View {
-        Section {
+        AppSection {
             if packID == nil {
                 if let destination, store.userPacks.count > 1 {
-                    Picker("Pack", selection: Binding(get: { destination.id }, set: { selectedID = $0 })) {
-                        ForEach(store.userPacks) { pack in Text(pack.name).tag(pack.id) }
+                    Menu {
+                        Picker("Pack", selection: Binding(get: { destination.id }, set: { selectedID = $0 })) {
+                            ForEach(store.userPacks) { pack in Text(pack.name).tag(pack.id) }
+                        }
+                    } label: {
+                        LabelledChoice(label: "Pack", value: destination.name)
                     }
+                    .buttonStyle(.plain)
+                    .fieldRow()
                 } else {
                     LabeledContent("Pack", value: destination?.name ?? "OYO (new)")
                 }
             }
-            TextField("Reference", text: $referenceText, prompt: Text("Reference, like Rom 8:28"))
-                .focused($focus, equals: .reference)
+            LabelledField(label: "Reference", example: "Rom 8:28", text: $referenceText,
+                          focus: $focus, field: .reference, isWrong: referenceProblem != nil)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .submitLabel(.done)
                 .onSubmit { focus = nil }
+                .fieldRow()
             if !bookSuggestions.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(bookSuggestions, id: \.usfm) { book in
                             Button(book.name) { referenceText = BibleReference.replacingBook(in: referenceText, with: book) }
-                                .buttonStyle(.bordered)
-                                .buttonBorderShape(.capsule)
-                                .controlSize(.small)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(AppColour.ink)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .overlay { Capsule().strokeBorder(AppColour.line, lineWidth: 1) }
+                                .contentShape(Capsule())
+                                .buttonStyle(.plain)
                         }
                     }
+                    .padding(1)
                 }
+                .listRowSeparator(.hidden)
             }
-            Picker("Translation", selection: $translation) {
-                ForEach(translationChoices, id: \.self) { code in
-                    Text(VerseTranslation.displayName(code)).tag(code)
+            Menu {
+                Picker("Translation", selection: $translation) {
+                    ForEach(translationChoices, id: \.self) { code in
+                        Text(VerseTranslation.displayName(code)).tag(code)
+                    }
                 }
+            } label: {
+                LabelledChoice(label: "Translation", value: VerseTranslation.displayName(translation))
             }
-        } footer: {
-            referenceFooter
+            .buttonStyle(.plain)
+            .fieldRow()
+            referenceFooter.listRowSeparator(.hidden)
         }
     }
 
@@ -198,17 +219,17 @@ struct VerseEditorView: View {
                 Text("Use \(VerseTranslation.displayName(builtIn.translation)) from \(builtIn.pack)")
                     .multilineTextAlignment(.leading)
             }
-            .font(.footnote.weight(.semibold))
+            .textAction(.footnote)
         } else if reference != nil {
             if duplicate {
                 Label("Already in this pack", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(AppColour.hard)
             }
         } else if let problem = referenceProblem {
             Label(problem.message, systemImage: "exclamationmark.circle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(AppColour.wrong)
         } else if !referenceText.isEmpty {
-            Text("Try “Rom 8:28”")
+            ListNote("Try “Rom 8:28”")
         }
     }
 
@@ -223,11 +244,11 @@ struct VerseEditorView: View {
     }
 
     private var verseSection: some View {
-        Section {
-            TextField("Verse", text: $text, prompt: Text("Type or paste the verse"), axis: .vertical)
-                .focused($focus, equals: .text)
+        AppSection {
+            LabelledField(label: "Verse", example: "Type or paste the verse", text: $text,
+                          focus: $focus, field: .text, keepsExample: true, lines: 4...14)
                 .submitLabel(.done)
-                .lineLimit(4...14)
+                .fieldRow()
             (dynamicType.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12))
                                              : AnyLayout(HStackLayout(spacing: 12))) {
                 Button {
@@ -235,13 +256,17 @@ struct VerseEditorView: View {
                 } label: {
                     Label("Open in Bible", systemImage: "book")
                         .lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                        .foregroundStyle(bibleAppURL == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.tint))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppColour.ink)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(AppColour.quiet, in: .rect(cornerRadius: AppLayout.boxRadius, style: .continuous))
+                        .contentShape(.rect)
+                        .opacity(bibleAppURL == nil ? 0.4 : 1)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
                 .disabled(bibleAppURL == nil)
                 .accessibilityLabel(reference.map { "Find \($0.display) in the Bible app" } ?? "Find in the Bible app")
-                PasteButton(supportedContentTypes: [.text, .rtf, .html]) { providers in
+                PasteControl { providers in
                     guard let item = providers.first else { return }
                     // A Bible app may provide rich text without a plain string.
                     if item.canLoadObject(ofClass: NSString.self) {
@@ -256,7 +281,6 @@ struct VerseEditorView: View {
                         }
                     }
                 }
-                .labelStyle(.titleAndIcon)
                 // Recheck the available types when returning from Open in Bible.
                 // The system reads the contents only when the user taps Paste.
                 .id(clipboardRevision)
@@ -264,38 +288,32 @@ struct VerseEditorView: View {
                     if phase == .active { clipboardRevision += 1 }
                 }
             }
-            .buttonBorderShape(.capsule)
-            .controlSize(.regular)
-        } header: {
-            Text("Verse")
-        } footer: {
+            .listRowSeparator(.hidden)
+            Group {
             if pasteFailed {
-                Text("Copy the verse text and its reference, then tap Paste again.")
+                ListNote("Copy the verse text and its reference, then tap Paste again.")
             } else if autofilled?.text == text {
-                Text("From the app’s \(VerseTranslation.displayName(translation)) text")
+                ListNote("From the app’s \(VerseTranslation.displayName(translation)) text")
             } else if pastedText == text, !trimmedText.isEmpty {
-                Text(reference == nil ? "Add the reference above to finish the card." : "Check the reference and translation before saving.")
+                ListNote(reference == nil ? "Add the reference above to finish the card." : "Check the reference and translation before saving.")
             } else if trimmedText.isEmpty {
-                Text("Copy a verse with its reference and translation. Tap Paste to fill in all three.")
+                ListNote("Copy a verse with its reference and translation. Tap Paste to fill in all three.")
             }
+            }
+            .listRowSeparator(.hidden)
         }
     }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button(editing == nil && added > 0 && !hasChanges ? "Done" : "Cancel") {
+        BarItem(.leading) {
+            BarIconButton("Close", "xmark") {
                 if hasChanges { confirmDiscard = true } else { dismiss() }
             }
             .confirmationDialog(editing == nil ? "Discard this verse?" : "Discard your changes?", isPresented: $confirmDiscard) {
                 Button(editing == nil ? "Discard Verse" : "Discard Changes", role: .destructive) { dismiss() }
                 Button("Keep Editing", role: .cancel) {}
             }
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            Button(editing == nil ? "Add" : "Save", action: save)
-                .tint(.blue)
-                .disabled(!canSave)
         }
     }
 

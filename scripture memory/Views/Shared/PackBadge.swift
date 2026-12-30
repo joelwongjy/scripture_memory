@@ -7,6 +7,7 @@ struct PackBadge: View {
     var body: some View {
         PackCover(pack: pack, cornerRadius: width * 0.09, showsShadow: false)
             .frame(width: width, height: width / AppLayout.cardAspect)
+            .overlay { RoundedRectangle(cornerRadius: width * 0.09, style: .continuous).strokeBorder(AppColour.line, lineWidth: 0.5) }
             .accessibilityHidden(true)
     }
 }
@@ -20,6 +21,8 @@ extension Pack {
         }
         return name
     }
+
+    var fullName: String { name.replacingOccurrences(of: " · ", with: ": ") }
 
     var seriesCode: String? {
         shortName == name ? nil : VerseNumbering.packCode(for: name)

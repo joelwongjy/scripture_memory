@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
@@ -74,12 +73,12 @@ fun SessionCompletePanel(
         }
         if (compact) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StudyActionButton(again, Modifier.weight(1f), foreground = colors.accent, background = Color.Transparent, onClick = onRetry)
+                StudyActionButton(again, Modifier.weight(1f), onClick = onRetry)
                 Done(Modifier.weight(1f))
             }
         } else {
             Done(Modifier.fillMaxWidth())
-            StudyActionButton(again, Modifier.fillMaxWidth(), foreground = colors.accent, background = Color.Transparent, onClick = onRetry)
+            StudyActionButton(again, Modifier.fillMaxWidth(), onClick = onRetry)
         }
     }
 }

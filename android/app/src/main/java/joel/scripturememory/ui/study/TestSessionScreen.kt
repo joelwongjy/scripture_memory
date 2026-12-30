@@ -88,6 +88,7 @@ import joel.scripturememory.model.displayState
 import joel.scripturememory.model.notePeek
 import joel.scripturememory.model.suggestedGradeFor
 import joel.scripturememory.system.rememberSpeechRecognizer
+import joel.scripturememory.ui.components.BarIconInset
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.PrimaryButton
@@ -237,7 +238,7 @@ private fun SessionTopBar(state: TestSessionState, modifier: Modifier) {
         modifier = modifier,
         leading = {
             if (state.isReview) {
-                ChromeGroup {
+                ChromeGroup(Modifier.offset(x = -BarIconInset)) {
                     ChromeGroupButton(R.drawable.ic_x, "Close", onClick = state::close)
                     ChromeGroupButton(
                         R.drawable.ic_arrow_u_up_left,
@@ -247,14 +248,14 @@ private fun SessionTopBar(state: TestSessionState, modifier: Modifier) {
                     )
                 }
             } else {
-                ChromeGroup {
+                ChromeGroup(Modifier.offset(x = -BarIconInset)) {
                     ChromeGroupButton(R.drawable.ic_x, "Close", onClick = state::close)
                 }
             }
         },
         actions = {
             if (state.isEditing) {
-                ChromeGroup { HideKeyboardButton(state) }
+                ChromeGroup(Modifier.offset(x = BarIconInset)) { HideKeyboardButton(state) }
             }
         },
     )

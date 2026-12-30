@@ -10,7 +10,7 @@ struct VerseSearchSections: View {
 
     var body: some View {
         ForEach(VerseSearchGroup.grouping(results)) { group in
-            Section(group.pack.name) {
+            TitledSection(group.pack.fullName) {
                 ForEach(group.results) { result in
                     Button { onSelect(result) } label: {
                         VerseSearchRow(result: result, query: query)
@@ -42,28 +42,21 @@ struct VerseSearchResultsList: View {
                     .padding(.top, 48)
             } else {
                 ForEach(VerseSearchGroup.grouping(results)) { group in
-                    Text(group.pack.name)
-                        .font(.footnote)
-                        .textCase(.uppercase)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, AppLayout.panelPadding)
+                    ListHeading(group.pack.fullName)
                         .padding(.top, 22)
                         .padding(.bottom, 7)
                     VStack(spacing: 0) {
                         ForEach(group.results) { result in
                             Button { onSelect(result) } label: {
                                 VerseSearchRow(result: result, query: query)
-                                    .padding(.horizontal, AppLayout.panelPadding)
                                     .padding(.vertical, 11)
                             }
                             .buttonStyle(.plain)
                             if result.id != group.results.last?.id {
-                                Divider().padding(.leading, AppLayout.panelPadding)
+                                Rectangle().fill(AppColour.rule).frame(height: 1)
                             }
                         }
                     }
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .roundedRect()
                 }
             }
         }
@@ -77,11 +70,8 @@ struct VerseSearchNoResults: View {
     let query: String
 
     var body: some View {
-        ContentUnavailableView {
-            Label("No Results", systemImage: "magnifyingglass")
-        } description: {
-            Text("No verses match \u{201C}\(query)\u{201D}.")
-        }
+        EmptyMessage(title: "No results", symbol: "magnifyingglass",
+                     message: "No verses match \u{201C}\(query)\u{201D}.")
     }
 }
 
@@ -92,11 +82,11 @@ private struct VerseSearchRow: View {
     @ObservedObject private var favorites = FavoritesStore.shared
 
     var body: some View {
-        VerseRowLabel(verse: result.verse, showsPreview: true, highlight: query) {
+        VerseRowLabel(verse: result.verse, previewLines: 2, highlight: query) {
             if favorites.isFavorite(result.verse) {
                 Image(systemName: "star.fill")
                     .font(.footnote)
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(AppColour.star)
                     .accessibilityLabel("Favourite")
             }
             RowChevron()

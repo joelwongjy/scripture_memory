@@ -63,30 +63,35 @@ struct HomeView: View {
 
     var body: some View {
         MountAfterFirstFrame {
-            ScrollView { dashboard }
+            ScrollView { dashboard.foregroundStyle(AppColour.ink) }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         .defaultScrollAnchor(.top)
-        .background(Color(.systemGroupedBackground))
+        .background(AppColour.page)
         .navigationTitle("Home")
         .analyticsScreen(.home)
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            BarItem(.trailing) {
                 NavigationLink { StreakView() } label: { StreakBadge() }
+                    .buttonStyle(PillButtonStyle())
             }
         }
         .fullScreenCover(item: $cover) { c in
-            switch c {
-            case .review(let s): DailyReviewScreen(session: s, onFinished: { cover = nil })
-            case .pack(let pack, let index): PouchView(pack: pack, startIndex: index)
-            case .contest: ContestView()
-            case .verseDraw: VerseDrawView(packs: packs)
+            Group {
+                switch c {
+                case .review(let s): DailyReviewScreen(session: s, onFinished: { cover = nil })
+                case .pack(let pack, let index): PouchView(pack: pack, startIndex: index)
+                case .contest: ContestView()
+                case .verseDraw: VerseDrawView(packs: packs)
+                }
             }
+            .closeHaptic()
         }
         .sheet(isPresented: $showPinPicker) {
             PinVersePicker(packs: packs, pinnedKey: learning.pinnedKey,
                            onPick: { learning.pin($0) }, onUnpin: { learning.unpin() })
+                .closeHaptic()
         }
     }
 
@@ -96,11 +101,9 @@ struct HomeView: View {
     }
 
     private var dashboard: some View {
-        VStack(spacing: AppLayout.spacing) {
+        VStack(spacing: 24) {
             if !flashcardsNoticeSeen, studyMode != .flashcards {
                 flashcardsNotice
-            } else if showAppIconNotice {
-                appIconNotice
             }
             if isSideBySide {
                 HStack(alignment: .top, spacing: AppLayout.spacing) {
@@ -112,12 +115,11 @@ struct HomeView: View {
             } else {
                 learningCards
                 dailyReview
-                    .padding(.top, 8)
             }
             if !packs.isEmpty {
-                GroupCard(onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
-                    .padding(.top, 8)
+                GroupCard(packs: drawPacks, onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
             }
+            if showAppIconNotice { appIconNotice }
         }
         .padding(.horizontal, AppLayout.screenMargin)
         .padding(.top, 8)
@@ -126,17 +128,7 @@ struct HomeView: View {
     }
 
     private var dailyReview: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Daily Review")
-                    .font(.title3.weight(.bold))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                packsReviewLink
-            }
-            .padding(.horizontal, 20)
-            DailyReviewCard(activePacks: activePacks) { cover = .review($0) }
-        }
+        DailyReviewCard(activePacks: activePacks, packsLabel: packsLinkLabel) { cover = .review($0) }
     }
 
     private var flashcardsNotice: some View {
@@ -149,12 +141,7 @@ struct HomeView: View {
                     .font(.headline)
                 Spacer(minLength: 0)
                 Button { flashcardsNoticeSeen = true } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title3)
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                    RoundSymbol(name: "xmark")
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss Flashcards tip")
@@ -162,7 +149,7 @@ struct HomeView: View {
             }
             Text(StudyMode.flashcards.instructions)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppColour.grey)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 flashcardsNoticeSeen = true
@@ -170,7 +157,7 @@ struct HomeView: View {
                 Analytics.log(.settingChanged(setting: "studyMode", value: studyMode.rawValue))
             } label: {
                 Text("Use Flashcards")
-                    .font(.subheadline.weight(.semibold))
+                    .textAction()
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -178,7 +165,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
-        .groupedPanel()
+        .outlined()
     }
 
     private var showAppIconNotice: Bool {
@@ -200,12 +187,7 @@ struct HomeView: View {
                     .font(.headline)
                 Spacer(minLength: 0)
                 Button { appIconNoticeSeen = true } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title3)
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                    RoundSymbol(name: "xmark")
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss App Icon tip")
@@ -238,27 +220,22 @@ struct HomeView: View {
 
             Text("Pick any pack cover, or match the pack you’re learning.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppColour.grey)
                 .fixedSize(horizontal: false, vertical: true)
 
             NavigationLink {
                 AppIconPickerView()
             } label: {
-                HStack(spacing: 4) {
-                    Text("Choose App Icon")
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                Text("Choose App Icon")
+                    .textAction()
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
-        .groupedPanel()
+        .outlined()
     }
 
     // MARK: - Learning
@@ -289,25 +266,10 @@ struct HomeView: View {
         cover = .pack(spot.pack, index: spot.indexInPack)
     }
 
-    // MARK: - Packs Link
-
-    /// Low-emphasis link to "Packs in Review", on the section header like a
-    /// "See All". Every pack is reviewed by default, so it's rarely changed.
-    private var packsReviewLink: some View {
-        NavigationLink {
-            PacksReviewView()
-        } label: {
-            HStack(spacing: 4) {
-                Text(packsLinkLabel)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-            }
-            .font(.system(size: 15))
-            .foregroundStyle(Color.accentColor)
-            .contentShape(Rectangle().inset(by: -12))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Packs in review, \(packsLinkLabel)")
+    private var drawPacks: [Pack] {
+        let last = DrawMemory.load().packs
+        let remembered = last.compactMap { name in packs.first { $0.name == name } }
+        return remembered + packs.filter { !last.contains($0.name) }
     }
 
     private var packsLinkLabel: String {

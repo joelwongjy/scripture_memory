@@ -24,6 +24,10 @@ sealed class AnalyticsEvent {
     data class SearchResultOpened(val rank: Int, val matchedOnReference: Boolean) : AnalyticsEvent()
     data object SearchFoundNothing : AnalyticsEvent()
 
+    data class ContestCreated(val verses: Int, val pack: String, val wholePack: Boolean) : AnalyticsEvent()
+    data object ContestAnswersViewed : AnalyticsEvent()
+    data class VerseDrawEnded(val packs: Int, val picks: Int, val narrowed: Boolean) : AnalyticsEvent()
+
     data class SettingChanged(val setting: String, val value: String) : AnalyticsEvent()
 
     fun redactingPacks(isOwn: (String) -> Boolean): AnalyticsEvent = when {
@@ -52,6 +56,9 @@ sealed class AnalyticsEvent {
             is SearchPerformed -> "Search.performed"
             is SearchResultOpened -> "Search.resultOpened"
             SearchFoundNothing -> "Search.foundNothing"
+            is ContestCreated -> "Contest.created"
+            ContestAnswersViewed -> "Contest.answersViewed"
+            is VerseDrawEnded -> "VerseDraw.ended"
             is SettingChanged -> "Settings.changed"
         }
 
@@ -71,7 +78,7 @@ sealed class AnalyticsEvent {
                 )
             is LearntChanged -> mapOf("learnt" to learnt.toString(), "from" to from.rawValue)
             is StarChanged -> mapOf("starred" to starred.toString(), "from" to from.rawValue)
-            PacksReordered, SearchFoundNothing -> emptyMap()
+            PacksReordered, SearchFoundNothing, ContestAnswersViewed -> emptyMap()
             is PackVisibilityChanged -> mapOf("hidden" to hidden.toString())
             is OwnPackCreated -> mapOf("from" to from.rawValue)
             is OwnVerseAdded -> mapOf("source" to source.rawValue)
@@ -90,6 +97,16 @@ sealed class AnalyticsEvent {
             is SearchResultOpened -> mapOf(
                 "rank" to AnalyticsRange.count(rank),
                 "matchedOn" to if (matchedOnReference) "reference" else "text",
+            )
+            is ContestCreated -> mapOf(
+                "verses" to AnalyticsRange.count(verses),
+                "pack" to pack,
+                "wholePack" to wholePack.toString(),
+            )
+            is VerseDrawEnded -> mapOf(
+                "packs" to packs.toString(),
+                "picks" to AnalyticsRange.count(picks),
+                "narrowed" to narrowed.toString(),
             )
             is SettingChanged -> mapOf("setting" to setting, "value" to value)
         }

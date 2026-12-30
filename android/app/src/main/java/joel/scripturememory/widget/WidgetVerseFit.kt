@@ -25,7 +25,7 @@ internal class FittedVerseBlock(
     private val minScale: Float get() = min(maxScale, minPointSize / baseVerse)
 
     private fun titlePaint(k: Float) = type.paint(type.title, px.sp(baseTitle * k), ink.primary)
-    private fun referencePaint(k: Float) = type.inter(500, px.sp(baseRef * k), ink.secondary)
+    private fun referencePaint(k: Float) = type.text(500, px.sp(baseRef * k), ink.secondary)
     private fun versePaint(k: Float) = type.paint(type.verse, px.sp(baseVerse * k), ink.primary)
 
     private fun totalHeight(k: Float, width: Float): Float {

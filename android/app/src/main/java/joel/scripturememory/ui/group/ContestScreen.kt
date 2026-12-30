@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -30,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -39,8 +42,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
+import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.ContestStore
@@ -50,38 +55,38 @@ import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
 import joel.scripturememory.model.identity
+import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.BottomActionBar
-import joel.scripturememory.ui.components.ChromeIconButton
-import joel.scripturememory.ui.components.ChromeTextButton
 import joel.scripturememory.ui.components.DismissOnBack
+import joel.scripturememory.ui.components.Icon
+import joel.scripturememory.ui.components.ListNote
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.LocalNavigator
 import joel.scripturememory.ui.components.Navigator
 import joel.scripturememory.ui.components.PackRowLabel
 import joel.scripturememory.ui.components.PackVerseMarker
-import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.SegmentedControl
-import joel.scripturememory.ui.components.SelectionCircle
+import joel.scripturememory.ui.components.SelectionMark
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
+import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.VersePickList
-import joel.scripturememory.ui.components.groupedRow
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.packs.PackBadge
 import joel.scripturememory.ui.pouch.PaperAppearance
 import joel.scripturememory.ui.pouch.PouchVerseCard
 import joel.scripturememory.ui.pouch.listCardShadow
+import joel.scripturememory.ui.quiz.CountActions
 import joel.scripturememory.ui.quiz.QuizCountEntry
-import joel.scripturememory.ui.quiz.QuizCountKeyboardBar
-import joel.scripturememory.ui.quiz.QuizCountPicker
 import joel.scripturememory.ui.quiz.SectionHeader
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
@@ -137,10 +142,10 @@ private fun ContestPage(
                 state = state,
                 showsLargeTitle = showsLargeTitle,
                 verticalSpacing = 0.dp,
-                leading = { ChromeIconButton(R.drawable.ic_x, "Close", iconSize = 16.dp, onClick = onClose) },
+                leading = { CloseButton(onClose) },
                 titleContent = if (onNewTest == null) null else ({ PagePicker() }),
                 actions = onNewTest?.let {
-                    { ChromeTextButton("New", Modifier.semantics { contentDescription = "New Test" }, onClick = it) }
+                    { TextButton("New", Modifier.semantics { contentDescription = "New Test" }, onClick = it) }
                 },
                 content = content,
             )
@@ -153,15 +158,24 @@ private fun ContestPage(
     }
 }
 
+private const val maxPickerScale = 1.2f
+
 @Composable
 private fun PagePicker() {
     val store = ContestStore.shared
-    SegmentedControl(
-        options = listOf("Paper", "Answers"),
-        selected = if (store.test?.showsAnswers == true) 1 else 0,
-        onSelect = { store.test = store.test?.copy(showsAnswers = it == 1) },
-        modifier = Modifier.width(168.dp),
-    )
+    val density = LocalDensity.current
+    val scale = density.fontScale.coerceAtMost(maxPickerScale)
+    CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+        SegmentedControl(
+            options = listOf("Verse List", "Answers"),
+            selected = if (store.test?.showsAnswers == true) 1 else 0,
+            onSelect = {
+                if (it == 1 && store.test?.showsAnswers == false) Analytics.log(AnalyticsEvent.ContestAnswersViewed)
+                store.test = store.test?.copy(showsAnswers = it == 1)
+            },
+            modifier = Modifier.width(176.dp * maxOf(1f, scale)),
+        )
+    }
 }
 
 @Composable
@@ -189,21 +203,25 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
         onNewTest = null,
         showsLargeTitle = true,
         bar = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (available > 1) QuizCountPicker(count, available, { count = it }, entry)
-                PrimaryButton("Create Test", enabled = available > 0) {
-                    if (lastVerse != null) store.create(lastVerse, packs, count.coerceAtMost(available))
-                    HapticEngine.success()
+            CountActions(count, available, { count = it }, entry, "Create Test") {
+                if (lastVerse != null) {
+                    val verses = count.coerceAtMost(available)
+                    store.create(lastVerse, packs, verses)
+                    Analytics.log(
+                        AnalyticsEvent.ContestCreated(
+                            verses, lastVerse.packName, packs.any { it.verses.lastOrNull()?.srsKey == lastVerse.srsKey },
+                        ),
+                    )
                 }
-                if (available > 1) QuizCountKeyboardBar(available, entry)
+                HapticEngine.success()
             }
         },
     ) {
-        item(key = "header") { SectionHeader("Test up to") }
+        item(key = "header") { SectionHeader("Test up to", note = "Every pack before the one you pick is included.") }
         items(packs.size, key = { packs[it].id }) { i ->
             val pack = packs[i]
             val isIncluded = i <= last
-            Column(Modifier.groupedRow(i, packs.size)) {
+            Column(Modifier) {
                 if (i > 0) RowDivider()
                 PackRowLabel(
                     pack,
@@ -217,9 +235,17 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
                             lastKey = pack.verses.lastOrNull()?.srsKey
                             HapticEngine.light()
                         }
-                        .padding(horizontal = AppLayout.panelPadding, vertical = 10.dp),
+                        .padding(vertical = 10.dp),
                     showsBadge = true,
-                ) { SelectionCircle(isIncluded) }
+                ) {
+                    if (isIncluded && i != last) {
+                        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                            Icon(R.drawable.ic_check, size = 18.dp, tint = AppTheme.colors.secondaryLabel)
+                        }
+                    } else {
+                        SelectionMark(i == last)
+                    }
+                }
                 if (i == last && lastVerse != null) {
                     RowDivider()
                     ListRow(
@@ -237,18 +263,7 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
                 }
             }
         }
-        item(key = "footer") { Footer("Choose the last pack they’ve memorized, then the last verse if they’re partway through it.") }
     }
-}
-
-@Composable
-private fun Footer(text: String) {
-    Text(
-        text,
-        Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 8.dp),
-        style = AppType.footnote,
-        color = AppTheme.colors.secondaryLabel,
-    )
 }
 
 @Composable
@@ -274,20 +289,20 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
     KeepScreenOn()
     val verses = rememberVerses(test, packs)
     ContestPage(
-        title = "Test Paper",
+        title = "Verse List",
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
     ) {
         item(key = "header") { SectionHeader("Up to ${test.upTo}") }
         items(verses.size) { i ->
-            Column(Modifier.groupedRow(i, verses.size)) {
+            Column(Modifier) {
                 if (i > 0) RowDivider()
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .semantics(mergeDescendants = true) {}
-                        .padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
+                        .padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
@@ -305,7 +320,7 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
                 }
             }
         }
-        item(key = "footer") { Footer("Copy these onto the test paper. They stay here until you start a new test.") }
+        item(key = "footer") { ListNote("Write these on the test paper. The list is saved for marking later.", Modifier.padding(top = 8.dp)) }
     }
 }
 

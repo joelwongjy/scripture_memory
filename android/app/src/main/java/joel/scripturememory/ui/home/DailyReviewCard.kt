@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,10 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import joel.scripturememory.R
@@ -44,14 +45,13 @@ import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.NumericText
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.groupedPanel
+import joel.scripturememory.ui.components.floatingCard
 import joel.scripturememory.ui.components.symbolBounce
-import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
-import kotlinx.coroutines.delay
 import kotlin.math.min
+import kotlinx.coroutines.delay
 
 private const val refreshMillis = 60_000L
 
@@ -61,6 +61,7 @@ private data class DueCounts(
     val newToday: Int,
     val newCandidates: Int,
     val overLimit: Int,
+    val packs: List<Pack>,
 ) {
     val total: Int get() = learning + review + newToday
 }
@@ -68,7 +69,13 @@ private data class DueCounts(
 private enum class ReviewPanelState { NoActivePacks, Due, CaughtUp }
 
 @Composable
-fun DailyReviewCard(activePacks: List<Pack>, modifier: Modifier = Modifier, onStart: (TestSession) -> Unit) {
+fun DailyReviewCard(
+    activePacks: List<Pack>,
+    packsLabel: String,
+    onPacks: () -> Unit,
+    modifier: Modifier = Modifier,
+    onStart: (TestSession) -> Unit,
+) {
     val store = SRSStore.shared
     val newCap = NewCardCap.current()
     val dailyReviewCap = AppDefaults.standard.getInt(NewCardCap.dailyReviewCapKey) ?: NewCardCap.dailyReviewCapDefault
@@ -90,32 +97,42 @@ fun DailyReviewCard(activePacks: List<Pack>, modifier: Modifier = Modifier, onSt
         else -> ReviewPanelState.CaughtUp
     }
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AnimatedContent(
-            targetState = state,
-            modifier = Modifier
-                .fillMaxWidth()
-                .groupedPanel()
-                .padding(horizontal = AppLayout.panelPadding, vertical = AppLayout.panelRowPadding),
-            transitionSpec = {
-                fadeIn(AppMotion.smooth(240, 130)) togetherWith fadeOut(AppMotion.smooth(130)) using
-                    SizeTransform(clip = true) { _, _ -> AppMotion.content() }
-            },
-            contentAlignment = Alignment.TopCenter,
-            label = "dailyReviewState",
-        ) { shown ->
-            when (shown) {
-                ReviewPanelState.NoActivePacks -> NoActivePacks()
-                ReviewPanelState.Due -> Due(counts) {
-                    val session = TestSession.dailyReview(activePacks, newCap, dailyReviewCap)
-                    if (session != null) {
-                        TestSessionViewModel.clearPersistedProgress(SessionKind.srs)
-                        onStart(session)
-                    }
+    val packsLink = @Composable {
+        RoundSymbolButton(R.drawable.ic_sliders, "Packs in review, $packsLabel", onClick = onPacks)
+    }
+    AnimatedContent(
+        targetState = state,
+        modifier = modifier.fillMaxWidth().floatingCard().padding(16.dp),
+        transitionSpec = {
+            fadeIn(AppMotion.smooth(240, 130)) togetherWith fadeOut(AppMotion.smooth(130)) using
+                SizeTransform(clip = true) { _, _ -> AppMotion.content() }
+        },
+        contentAlignment = Alignment.TopCenter,
+        label = "dailyReviewState",
+    ) { shown ->
+        when (shown) {
+            ReviewPanelState.NoActivePacks -> StateRow(
+                "No active packs",
+                "Turn on a pack to start your daily review.",
+                packsLink,
+            ) { Icon(R.drawable.ic_cards_slash, size = 28.dp, tint = AppTheme.colors.secondaryLabel) }
+            ReviewPanelState.Due -> Due(counts, packsLink) {
+                val session = TestSession.dailyReview(activePacks, newCap, dailyReviewCap)
+                if (session != null) {
+                    TestSessionViewModel.clearPersistedProgress(SessionKind.srs)
+                    onStart(session)
                 }
-                ReviewPanelState.CaughtUp -> CaughtUp(
-                    title = if (store.reviewedToday(now) > 0) "Done for today" else "All caught up",
-                    message = caughtUpMessage(counts, activePacks, store, newCap, dailyReviewCap, now),
+            }
+            ReviewPanelState.CaughtUp -> StateRow(
+                if (store.reviewedToday(now) > 0) "Done for today" else "All caught up",
+                caughtUpMessage(counts, activePacks, store, newCap, dailyReviewCap, now),
+                packsLink,
+            ) {
+                Icon(
+                    R.drawable.ic_seal_check_fill,
+                    Modifier.symbolBounce(onAppear = true),
+                    size = 32.dp,
+                    tint = AppTheme.colors.green,
                 )
             }
         }
@@ -123,86 +140,70 @@ fun DailyReviewCard(activePacks: List<Pack>, modifier: Modifier = Modifier, onSt
 }
 
 @Composable
-private fun NoActivePacks() {
-    val colors = AppTheme.colors
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(R.drawable.ic_cards_slash, size = 28.dp, tint = colors.secondaryLabel)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("No active packs", style = AppType.headline, color = colors.label)
-            Text(
-                "Turn on a pack to start your daily review.",
-                style = AppType.footnote,
-                color = colors.secondaryLabel,
-            )
-        }
-    }
-}
-
-@Composable
-private fun Due(counts: DueCounts, onStart: () -> Unit) {
-    val action = if (StudyMode.saved() == StudyMode.flashcards) "Review with Flashcards" else "Start review"
-    val label = "$action, ${counts.total} ${if (counts.total == 1) "card" else "cards"}"
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(AppLayout.spacing),
-    ) {
-        Row(Modifier.fillMaxWidth()) {
-            Count("New", counts.newToday, ReviewColor.new, ReviewCountsTip.newHint, Modifier.weight(1f))
-            Count("Learn", counts.learning, ReviewColor.learn, ReviewCountsTip.learnHint, Modifier.weight(1f))
-            Count("Due", counts.review, ReviewColor.due, ReviewCountsTip.dueHint, Modifier.weight(1f))
-        }
-        PrimaryButton(
-            action,
-            Modifier.semantics { contentDescription = label },
-            onClick = onStart,
-        )
-    }
-}
-
-@Composable
-private fun Count(label: String, value: Int, color: Color, hint: String, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    Column(
-        modifier.semantics(mergeDescendants = true) { contentDescription = "$value $label. $hint" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        NumericText(
-            value,
-            style = AppType.title1.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold),
-            color = if (value > 0) color else colors.tertiaryLabel,
-        )
-        Text(
-            label,
-            style = AppType.footnote.copy(fontWeight = FontWeight.Medium),
-            color = colors.secondaryLabel,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun CaughtUp(title: String, message: String) {
+private fun StateRow(title: String, message: String, packsLink: @Composable () -> Unit, icon: @Composable () -> Unit) {
     val colors = AppTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            R.drawable.ic_seal_check_fill,
-            Modifier.symbolBounce(onAppear = true),
-            size = 32.dp,
-            tint = colors.green,
-        )
+        icon()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = AppType.headline, color = colors.label)
-            Text(message, style = AppType.footnote, color = colors.secondaryLabel)
+            Title(title)
+            Text(message, style = AppType.subheadline, color = colors.secondaryLabel)
         }
+        packsLink()
+    }
+}
+
+@Composable
+private fun Title(text: String) {
+    Text(
+        text,
+        Modifier.semantics { heading() },
+        style = AppType.title3.copy(fontWeight = FontWeight.Bold),
+        color = AppTheme.colors.label,
+    )
+}
+
+@Composable
+private fun Due(counts: DueCounts, packsLink: @Composable () -> Unit, onStart: () -> Unit) {
+    val action = if (StudyMode.saved() == StudyMode.flashcards) "Review with Flashcards" else "Start review"
+    val label = "$action, ${counts.total} ${if (counts.total == 1) "card" else "cards"}"
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            PackFan(counts.packs)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Title("Daily review")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Count("new", counts.newToday, ReviewColor.new, ReviewCountsTip.newHint)
+                    Count("learn", counts.learning, ReviewColor.learn, ReviewCountsTip.learnHint)
+                    Count("due", counts.review, ReviewColor.due, ReviewCountsTip.dueHint)
+                }
+            }
+            packsLink()
+        }
+        PrimaryButton(action, Modifier.semantics { contentDescription = label }, onClick = onStart)
+    }
+}
+
+@Composable
+private fun Count(label: String, value: Int, color: Color, hint: String) {
+    val colors = AppTheme.colors
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = "$value $label. $hint" },
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        NumericText(
+            value,
+            style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+            color = if (value > 0) color else colors.secondaryLabel,
+        )
+        Text(label, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 1)
     }
 }
 
@@ -218,12 +219,15 @@ private fun dueCounts(
     val learning = served.count { store.state(it)?.phase == SRSPhase.learning }
     val newCandidates = activePacks.sumOf { policy.fresh(it.verses, store).size }
     val unlimited = SRSQueueBuilder.reviewCards(activePacks, store, Int.MAX_VALUE, policy, now)
+    val cards = SRSQueueBuilder.buildAllPacksSession(activePacks, store, newCap, dailyReviewCap, policy, now)
+        .groupingBy { it.packName }.eachCount()
     return DueCounts(
         learning = learning,
         review = served.size - learning,
         newToday = min(SRSQueueBuilder.globalNewRemaining(store, newCap, now), newCandidates),
         newCandidates = newCandidates,
         overLimit = unlimited.size - served.size,
+        packs = activePacks.filter { it.name in cards }.sortedByDescending { cards.getValue(it.name) },
     )
 }
 

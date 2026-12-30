@@ -77,7 +77,7 @@ struct PackCover: View {
             Image(systemName: "bookmark.fill").font(.system(size: 9, weight: .bold))
             Text("Current").font(.system(size: 10, weight: .bold))
         }
-        .foregroundStyle(Color.accentColor)
+        .foregroundStyle(Color(white: 0.13))
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(Capsule().fill(.white))

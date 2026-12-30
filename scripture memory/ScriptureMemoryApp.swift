@@ -30,6 +30,7 @@ struct ScriptureMemoryApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .font(.body)
                 .task {
                     try? Tips.configure()
                     // Re-arm the week of daily reminders from saved settings, in
@@ -66,6 +67,12 @@ struct ScriptureMemoryApp: App {
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        AppFont.register()
+        return true
+    }
+
     func application(_ application: UIApplication,
                      supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         guard let bounds = window?.windowScene?.screen.bounds,

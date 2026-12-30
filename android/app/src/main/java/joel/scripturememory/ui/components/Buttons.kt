@@ -16,11 +16,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import joel.scripturememory.ui.packs.ShadowRadiusScale
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -28,13 +36,14 @@ import joel.scripturememory.ui.theme.sizeInDp
 
 private val Capsule = RoundedCornerShape(percent = 50)
 
+val BarButtonSize = 40.dp
+
 @Composable
 fun PrimaryButton(
     title: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    tint: Color = AppTheme.colors.accent,
-    height: Dp = 50.dp,
+    height: Dp = 52.dp,
     leadingIcon: Int? = null,
     onClick: () -> Unit,
 ) {
@@ -43,21 +52,21 @@ fun PrimaryButton(
         modifier
             .fillMaxWidth()
             .heightIn(min = height)
-            .alpha(if (enabled) 1f else 0.4f)
+            .alpha(if (enabled) 1f else 0.3f)
             .pressable(enabled = enabled, onClick = onClick)
-            .clip(Capsule)
-            .background(tint)
-            .padding(horizontal = 20.dp),
+            .clip(BoxShape)
+            .background(colors.accent)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingIcon != null) Icon(leadingIcon, size = 20.dp, tint = colors.onAccent)
-        Text(title, style = AppType.headline, color = colors.onAccent, maxLines = 1)
+        Text(title, style = AppType.headline, color = colors.onAccent, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-fun BorderedButton(
+fun QuietButton(
     title: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -70,14 +79,14 @@ fun BorderedButton(
             .heightIn(min = AppLayout.minTapTarget)
             .alpha(if (enabled) 1f else 0.4f)
             .pressable(enabled = enabled, pressedScale = 0.97f, onClick = onClick)
-            .clip(Capsule)
-            .background(tint.copy(alpha = 0.12f))
+            .clip(BoxShape)
+            .background(AppTheme.colors.fill)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingIcon != null) Icon(leadingIcon, size = AppType.body.sizeInDp().dp, tint = tint)
-        Text(title, style = AppType.body, color = tint, maxLines = 1)
+        Text(title, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = tint, maxLines = 1)
     }
 }
 
@@ -100,8 +109,7 @@ fun ChromeIconButton(
             .semantics { contentDescription = label }
             .pressable(enabled = enabled, pressedScale = 0.92f, onClick = onClick)
             .clip(CircleShape)
-            .background(colors.panel)
-            .hairlineBorder(CircleShape),
+            .background(colors.fill),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, size = iconSize, tint = tint)
@@ -109,26 +117,47 @@ fun ChromeIconButton(
 }
 
 @Composable
-fun ChromeTextButton(
-    title: String,
+fun BarIconButton(
+    icon: Int,
+    label: String,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    tint: Color = AppTheme.colors.label,
     onClick: () -> Unit,
 ) {
-    val colors = AppTheme.colors
     Box(
         modifier
-            .height(44.dp)
-            .alpha(if (enabled) 1f else 0.4f)
-            .pressable(enabled = enabled, pressedScale = 0.95f, onClick = onClick)
-            .clip(Capsule)
-            .background(colors.panel)
-            .hairlineBorder(Capsule)
-            .padding(horizontal = 18.dp),
+            .size(AppLayout.minTapTarget)
+            .semantics { contentDescription = label }
+            .dimOnPress(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(title, style = AppType.headline, color = tint, maxLines = 1)
+        Icon(icon, size = 22.dp, tint = AppTheme.colors.label)
+    }
+}
+
+@Composable
+fun BarCircleButton(
+    icon: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) = ChromeIconButton(icon, label, modifier, size = BarButtonSize, onClick = onClick)
+
+@Composable
+fun BarPillButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .heightIn(min = BarButtonSize)
+            .pressable(pressedScale = 0.95f, onClick = onClick)
+            .clip(Capsule)
+            .background(AppTheme.colors.fill)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = AppTheme.colors.label, maxLines = 1)
     }
 }
 
@@ -137,33 +166,38 @@ fun TextButton(
     title: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    tint: Color = AppTheme.colors.accent,
-    style: androidx.compose.ui.text.TextStyle = AppType.callout,
-    maxLines: Int = 1,
+    style: TextStyle = AppType.callout,
     onClick: () -> Unit,
 ) {
     Box(
         modifier
+            .heightIn(min = 48.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .dimOnPress(enabled = enabled, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+            .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(title, style = style, color = tint, maxLines = maxLines)
+        Text(title, style = textActionStyle(style), color = AppTheme.colors.label)
     }
 }
 
+fun textActionStyle(base: TextStyle = AppType.subheadline): TextStyle =
+    base.copy(fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
+
 @Composable
 fun BottomActionBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    androidx.compose.foundation.layout.Column(
-        modifier.fillMaxWidth().background(AppTheme.colors.chrome),
-    ) {
-        Divider()
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = 8.dp),
-        ) { content() }
-    }
+    val isDark = AppTheme.isDark
+    Box(
+        modifier
+            .fillMaxWidth()
+            .dropShadow(RectangleShape) {
+                radius = 8.dp.toPx() * ShadowRadiusScale
+                color = Color.Black
+                alpha = if (isDark) 0.3f else 0.08f
+                offset = Offset(0f, -2.dp.toPx())
+            }
+            .background(AppTheme.colors.chrome)
+            .padding(horizontal = 16.dp)
+            .padding(top = 12.dp, bottom = 8.dp),
+    ) { content() }
 }

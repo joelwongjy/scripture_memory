@@ -23,7 +23,7 @@ struct PackRecallView<ListCard: View>: View {
             let width = max(1, min(fitting, (area.height - 76) * PouchMetrics.cardAspect))
             let centred = lifted || reduceMotion
             ZStack {
-                Color(.systemGroupedBackground)
+                AppColour.page
                     .ignoresSafeArea()
                     .opacity(lifted ? 1 : 0)
                     .onTapGesture { close() }
@@ -58,16 +58,9 @@ struct PackRecallView<ListCard: View>: View {
             .contentShape(Rectangle())
             .simultaneousGesture(swipe(in: area))
             .overlay(alignment: .topLeading) {
-                Button { close() } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.medium))
-                        .frame(width: 30, height: 30)
-                }
-                .buttonBorderShape(.circle)
-                .systemGlassButton()
-                .accessibilityLabel("Close reference")
-                .padding(.horizontal, AppLayout.screenMargin)
-                .padding(.top, 8)
+                BarIconButton("Close reference", "xmark") { close() }
+                    .padding(.leading, AppLayout.screenMargin)
+                    .padding(.top, 8)
                 .opacity(lifted ? 1 : 0)
             }
             .accessibilityAction(.escape) { close() }
@@ -77,6 +70,7 @@ struct PackRecallView<ListCard: View>: View {
 
     private func toggleAnswer() {
         guard lifted, drag == .zero else { return }
+        HapticEngine.soft()
         revealed.toggle()
         if revealed { onReveal() }
     }
@@ -106,6 +100,7 @@ struct PackRecallView<ListCard: View>: View {
 
     private func close(with motion: Animation = AppMotion.repeated) {
         guard lifted else { return }
+        HapticEngine.closed()
         // Let the card reach its exact list position before swapping back to the live row.
         withAnimation(motion, completionCriteria: .removed) {
             lifted = false

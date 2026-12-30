@@ -7,10 +7,21 @@ enum HapticEngine {
     private static let softGenerator   = UIImpactFeedbackGenerator(style: .soft)
     private static let notifyGenerator = UINotificationFeedbackGenerator()
 
-    static func light()   { lightGenerator.impactOccurred() }
-    static func soft()    { softGenerator.impactOccurred() }
-    static func success() { notifyGenerator.notificationOccurred(.success) }
-    static func error()   { notifyGenerator.notificationOccurred(.error) }
+    private static let selectionGenerator = UISelectionFeedbackGenerator()
+    private static var lastPlayed: TimeInterval = 0
+
+    static func light()     { note(); lightGenerator.impactOccurred() }
+    static func soft()      { note(); softGenerator.impactOccurred() }
+    static func selection() { note(); selectionGenerator.selectionChanged() }
+    static func success()   { note(); notifyGenerator.notificationOccurred(.success) }
+    static func error()     { note(); notifyGenerator.notificationOccurred(.error) }
+
+    static func closed() {
+        guard ProcessInfo.processInfo.systemUptime - lastPlayed > 0.4 else { return }
+        light()
+    }
+
+    private static func note() { lastPlayed = ProcessInfo.processInfo.systemUptime }
 
     struct Beat {
         var time: TimeInterval
@@ -41,6 +52,7 @@ enum HapticEngine {
 
     static func play(_ beats: [Beat]) {
         stop()
+        lastPlayed = ProcessInfo.processInfo.systemUptime + (beats.last?.time ?? 0)
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
             playWithGenerators(beats)
             return

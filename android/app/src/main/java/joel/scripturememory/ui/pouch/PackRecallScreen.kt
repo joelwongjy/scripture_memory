@@ -41,7 +41,8 @@ import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.PackListLayout
 import joel.scripturememory.model.Verse
-import joel.scripturememory.ui.components.ChromeIconButton
+import joel.scripturememory.system.HapticEngine
+import joel.scripturememory.ui.components.BarIconButton
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
@@ -64,6 +65,7 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
 
     fun toggleAnswer() {
         if (closing) return
+        HapticEngine.soft()
         revealed = !revealed
         if (revealed) onReveal()
     }
@@ -71,6 +73,7 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
     fun close(speed: Float? = null) {
         if (closing) return
         closing = true
+        HapticEngine.closed()
         settling?.cancel()
         scope.launch {
             val motion = if (speed == null) AppMotion.repeated<Float>() else AppMotion.release(speed > 0f)
@@ -190,9 +193,9 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
                 }
                 if (activity != null) ActivityBadge(activity, Modifier.align(Alignment.TopEnd))
             }
-            ChromeIconButton(
+            BarIconButton(
                 R.drawable.ic_x, "Close reference",
-                Modifier.align(Alignment.TopStart).padding(start = AppLayout.screenMargin, top = 8.dp)
+                Modifier.align(Alignment.TopStart).padding(start = 5.dp, top = 8.dp)
                     .graphicsLayer { alpha = lift.value },
                 onClick = { close() },
             )

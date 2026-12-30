@@ -19,25 +19,22 @@ struct VerseSearchView: View {
 
     var body: some View {
         let results = VerseSearch.results(for: searchText, in: visiblePacks)
-        List {
-            VerseSearchSections(query: searchText, results: results) {
-                VerseSearch.logOpened($0, in: results)
-                opened = OpenedVerse(pack: $0.pack, index: $0.verseIndex)
+        AppList {
+            Group {
+                VerseSearchSections(query: searchText, results: results) {
+                    VerseSearch.logOpened($0, in: results)
+                    opened = OpenedVerse(pack: $0.pack, index: $0.verseIndex)
+                }
             }
         }
         .overlay {
             if searchText.isEmpty {
-                ContentUnavailableView {
-                    Label("Search Verses", systemImage: "magnifyingglass")
-                } description: {
-                    Text("Find a verse by its words, reference or title.")
-                }
+                EmptyMessage(title: "Search verses", symbol: "magnifyingglass",
+                             message: "Find a verse by its words, reference or title.")
             } else if results.isEmpty {
                 VerseSearchNoResults(query: searchText)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Color(.systemGroupedBackground))
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Search")
         .toolbarTitleDisplayMode(.inlineLarge)
@@ -52,7 +49,7 @@ struct VerseSearchView: View {
         .task { VerseSearch.prewarm(visiblePacks) }
         .fullScreenCover(item: $opened) { item in
             PouchView(pack: item.pack, startIndex: item.index, animatesPouch: false)
-                .presentationBackground(Color(.systemGroupedBackground))
+                .presentationBackground(AppColour.page)
         }
     }
 }

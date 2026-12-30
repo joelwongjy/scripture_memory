@@ -14,6 +14,7 @@ struct PackListView: View {
     @ObservedObject private var favorites = FavoritesStore.shared
     @ObservedObject private var userPacks = UserPackStore.shared
     @AppStorage(PackArrangement.storageKey) private var arrangement: PackArrangement = .packs
+    @State private var page: PackArrangement? = PackArrangement.saved()
     @State private var knownPackIDs: [String] = UserPackStore.shared.userPacks.map(\.id)
 
     @State private var opened:        OpenedPack?       = nil
@@ -59,26 +60,11 @@ struct PackListView: View {
     // MARK: - Body
 
     var body: some View {
-        // One scroll view for the whole screen, with the grid and the search
-        // results swapping *inside* it. Two alternating scroll views left
-        // `.searchable` bound to whichever mounted first, so the screen opened
-        // already scrolled past its own large title.
         MountAfterFirstFrame {
-            ScrollViewReader { scroller in
-            ScrollView {
-                if searchText.isEmpty {
-                    // Inline rather than `.popoverTip` + `.tipBackgroundInteraction(.enabled)`:
-                    // older popovers swallow the first tap on `+`, and on iOS 26
-                    // `.tipBackgroundInteraction(.enabled)` breaks the tab's `NavigationStack`
-                    // on re-selection (blanking the screen even after the tip is dismissed).
-                    TipView(addPackTip)
-                        .padding(.horizontal, AppLayout.screenMargin)
-                    arrangementPicker
-                    switch arrangement {
-                    case .packs: packGrid
-                    case .books: BookList(packs: visiblePacks, onOpen: openFromBook)
-                    }
-                } else {
+            if searchText.isEmpty {
+                pages
+            } else {
+                ScrollView {
                     let results = VerseSearch.results(for: searchText, in: visiblePacks)
                     VerseSearchResultsList(
                         query:   searchText,
@@ -90,37 +76,29 @@ struct PackListView: View {
                     )
                 }
             }
-            .onChange(of: createdPackID) { _, id in
-                guard let id else { return }
-                withAnimation(.smooth(duration: 0.24)) { scroller.scrollTo(id, anchor: .center) }
-                createdPackID = nil
-            }
-            }
         }
-        // Start at the top, explicitly.
-        //
-        // A `.navigationBarDrawer(displayMode: .always)` search field is laid out
-        // as part of the scroll content, and SwiftUI's initial content offset
-        // sometimes lands *below* it — the screen opens with the search bar under
-        // the status bar and the large title already scrolled away. Naming the
-        // anchor removes the guess; it's inert when the offset was right anyway.
-        .defaultScrollAnchor(.top)
+        .onChange(of: page) { _, page in
+            guard let page else { return }
+            arrangement = page
+            if page == .books { Analytics.log(.screenViewed(.books)) }
+        }
+        .onAppear { if page == .books { Analytics.log(.screenViewed(.books)) } }
         .scrollDismissesKeyboard(.immediately)
         .animation(nil, value: searchText.isEmpty)
-        .background(Color(.systemGroupedBackground))
+        .background(AppColour.page)
         .navigationTitle("Packs")
         .analyticsScreen(.packs)
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Edit") { showOrganizer = true }
-                    .accessibilityLabel("Edit packs")
-            }
-            if #available(iOS 26, *) {
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                addMenu
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+            BarItem(.leading) { titleTabs }
+            BarItem(.trailing) {
+                HStack(spacing: 8) {
+                    Button("Edit") { showOrganizer = true }
+                        .buttonStyle(PillButtonStyle())
+                        .accessibilityLabel("Edit packs")
+                    addMenu
+                }
             }
         }
         .alert("Delete \(deleting?.name ?? "this pack")?", isPresented: Binding(
@@ -132,16 +110,16 @@ struct PackListView: View {
             Text(pack.deletionMessage)
         }
         .sheet(item: $editing, onDismiss: revealNewPack) { item in
-            PackEditorView(packID: item.packID, addsVerseOnOpen: item.addsVerse)
+            PackEditorView(packID: item.packID, addsVerseOnOpen: item.addsVerse).closeHaptic()
         }
         .sheet(isPresented: $addingVerse, onDismiss: revealNewPack) {
-            VerseEditorView()
+            VerseEditorView().closeHaptic()
         }
         .sheet(isPresented: $importing, onDismiss: revealNewPack) {
-            AnkiImportView()
+            AnkiImportView().closeHaptic()
         }
         .sheet(isPresented: $showOrganizer) {
-            PackOrganizerView(allPacks: bibleVersion.packs)
+            PackOrganizerView(allPacks: bibleVersion.packs).closeHaptic()
         }
         .modifier(VerseSearchField(text: $searchText))
         // See `HomeView` — index built off the interaction path.
@@ -151,9 +129,54 @@ struct PackListView: View {
                       shelf: item.origin.map { origin in { tileFrames.byPack[item.pack.id] ?? origin } },
                       animatesPouch: !item.fromSearch,
                       onPutBack: { withoutPresentationAnimation { opened = nil } })
-                .presentationBackground(item.origin == nil ? AnyShapeStyle(Color(.systemGroupedBackground))
+                .presentationBackground(item.origin == nil ? AnyShapeStyle(AppColour.page)
                                                             : AnyShapeStyle(Color.clear))
         }
+    }
+
+    private var pages: some View {
+        GeometryReader { geo in
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    pageScroll(.packs, in: geo) {
+                        TipView(addPackTip)
+                            .tipViewStyle(PanelTipStyle())
+                            .tipBackground(Color.clear)
+                            .tipCornerRadius(AppLayout.boxRadius)
+                            .padding(.horizontal, AppLayout.screenMargin)
+                        packGrid
+                    }
+                    pageScroll(.books, in: geo) {
+                        BookList(packs: visiblePacks, onOpen: openFromBook)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .defaultScrollAnchor(PackArrangement.saved() == .books ? .trailing : .leading)
+            .scrollPosition(id: $page)
+            .scrollIndicators(.hidden)
+            .ignoresSafeArea(.container, edges: .vertical)
+        }
+    }
+
+    private func pageScroll(_ id: PackArrangement, in geo: GeometryProxy,
+                            @ViewBuilder content: @escaping () -> some View) -> some View {
+        ScrollViewReader { scroller in
+            ScrollView { content() }
+                .contentMargins(.top, geo.safeAreaInsets.top, for: .automatic)
+                .contentMargins(.bottom, geo.safeAreaInsets.bottom, for: .automatic)
+                .defaultScrollAnchor(.top)
+                .onChange(of: createdPackID) { _, created in
+                    guard id == .packs, let created else { return }
+                    withAnimation(.smooth(duration: 0.24)) { scroller.scrollTo(created, anchor: .center) }
+                    createdPackID = nil
+                }
+        }
+        .frame(width: geo.size.width,
+               height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
+        .accessibilityHidden(page != id)
+        .id(id)
     }
 
     private var addMenu: some View {
@@ -176,6 +199,8 @@ struct PackListView: View {
         } label: {
             Image(systemName: "plus")
         }
+        .menuStyle(.button)
+        .buttonStyle(RoundButtonStyle(size: AppLayout.barButtonSize))
         .accessibilityLabel("Add Pack or Verse")
         .simultaneousGesture(LongPressGesture(minimumDuration: 0).onEnded { _ in
             addPackTip.invalidate(reason: .actionPerformed)
@@ -203,7 +228,7 @@ struct PackListView: View {
                     }
                 } header: {
                     Text("Your Packs")
-                        .font(.title3.weight(.semibold))
+                        .font(.title2.weight(.bold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, AppLayout.spacing)
                         .accessibilityAddTraits(.isHeader)
@@ -214,14 +239,9 @@ struct PackListView: View {
         .padding(.vertical, 12)
     }
 
-    private var arrangementPicker: some View {
-        Picker("Arrange by", selection: $arrangement) {
-            ForEach(PackArrangement.allCases, id: \.self) { Text($0.rawValue) }
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, AppLayout.screenMargin)
-        .padding(.top, 4)
-        .readableColumn()
+    private var titleTabs: some View {
+        TitleTabs(options: PackArrangement.allCases.map { ($0.rawValue, $0) },
+                  selection: Binding(get: { page ?? .packs }, set: { page = $0 }))
     }
 
     private func openFromBook(_ pack: Pack, _ index: Int) {
@@ -233,7 +253,7 @@ struct PackListView: View {
         let known = Set(knownPackIDs)
         knownPackIDs = userPacks.userPacks.map(\.id)
         guard let new = userPacks.userPacks.last(where: { !known.contains($0.id) }) else { return }
-        arrangement = .packs
+        page = .packs
         createdPackID = new.name
     }
 
@@ -281,6 +301,7 @@ struct PackListView: View {
         .opacity(opened?.origin != nil && opened?.pack.id == pack.id ? 0 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(pack.verses.count == 1 ? "\(pack.name), 1 card" : "\(pack.name), \(pack.verses.count) cards")
+        .accessibilityValue(pack.verses.contains { $0.srsKey == learning.currentVerse?.srsKey } ? "Current pack" : "")
         .accessibilityAddTraits(.isButton)
     }
 }

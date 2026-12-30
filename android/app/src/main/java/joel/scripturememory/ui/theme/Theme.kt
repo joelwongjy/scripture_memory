@@ -27,12 +27,13 @@ object AppTheme {
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) DarkColors else LightColors
+    val strong = increasedContrast()
+    val colors = (if (isSystemInDarkTheme()) DarkColors else LightColors).let { if (strong) it.strengthened() else it }
     AppMotion.refresh(LocalContext.current)
     CompositionLocalProvider(
         LocalAppColors provides colors,
         LocalContentColor provides colors.label,
-        LocalIncreasedContrast provides increasedContrast(),
+        LocalIncreasedContrast provides strong,
         LocalTextSelectionColors provides TextSelectionColors(colors.accent, colors.accent.copy(alpha = 0.25f)),
         content = content,
     )

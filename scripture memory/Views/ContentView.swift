@@ -35,16 +35,19 @@ struct ContentView: View {
     var body: some View {
         tabs
         .fullScreenCover(item: $cover, onDismiss: openStartingVerse) { c in
-            switch c {
-            case .onboarding(let showsWelcome):
-                LearningSetupView(isOnboarding: true,
-                                  showsWelcome: showsWelcome,
-                                  onComplete: finishOnboarding)
-            case .read(let pack, let index):
-                PouchView(pack: pack, startIndex: index)
-            case .review(let session):
-                DailyReviewScreen(session: session, onFinished: { cover = nil })
+            Group {
+                switch c {
+                case .onboarding(let showsWelcome):
+                    LearningSetupView(isOnboarding: true,
+                                      showsWelcome: showsWelcome,
+                                      onComplete: finishOnboarding)
+                case .read(let pack, let index):
+                    PouchView(pack: pack, startIndex: index)
+                case .review(let session):
+                    DailyReviewScreen(session: session, onFinished: { cover = nil })
+                }
             }
+            .closeHaptic()
         }
         .onAppear {
             syncWidget()
@@ -93,7 +96,7 @@ struct ContentView: View {
         }
         .onOpenURL { handleDeepLink($0) }
         .sheet(item: $ankiFile) { file in
-            AnkiImportView(initialURL: file.url)
+            AnkiImportView(initialURL: file.url).closeHaptic()
         }
     }
 
@@ -118,6 +121,21 @@ struct ContentView: View {
         var id: URL { url }
     }
 
+    private var packsLabel: some View {
+        let packs = packPrefs.visible(from: bibleVersion.packs)
+        return Label {
+            Text("Packs")
+        } icon: {
+            if let name = learning.currentVerse?.packName,
+               let index = packs.firstIndex(where: { $0.name == name }),
+               let cover = TabCover.image(for: packs[index], next: packs.dropFirst(index + 1).first) {
+                Image(uiImage: cover)
+            } else {
+                Image(systemName: "rectangle.stack.fill")
+            }
+        }
+    }
+
     /// The app's tabs. From iOS 18 search is a tab of its own, which iOS 26
     /// draws as the search button beside the tab bar.
     @ViewBuilder
@@ -125,7 +143,7 @@ struct ContentView: View {
         if #available(iOS 18, *) {
             TabView {
                 Tab("Home", systemImage: "house.fill") { NavigationStack { HomeView() } }
-                Tab("Packs", systemImage: "rectangle.stack.fill") { NavigationStack { PackListView() } }
+                Tab { NavigationStack { PackListView() } } label: { packsLabel }
                 Tab("Quiz", systemImage: "checkmark.circle.fill") { NavigationStack { TestSetupView() } }
                 Tab("Settings", systemImage: "gearshape") { NavigationStack { SettingsView() } }
                 Tab(role: .search) {
@@ -139,7 +157,7 @@ struct ContentView: View {
                 NavigationStack { HomeView() }
                     .tabItem { Label("Home", systemImage: "house.fill") }
                 NavigationStack { PackListView() }
-                    .tabItem { Label("Packs", systemImage: "rectangle.stack.fill") }
+                    .tabItem { packsLabel }
                 NavigationStack { TestSetupView() }
                     .tabItem { Label("Quiz", systemImage: "checkmark.circle.fill") }
                 NavigationStack { SettingsView() }

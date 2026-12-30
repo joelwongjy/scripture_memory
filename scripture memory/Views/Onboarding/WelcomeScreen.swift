@@ -8,14 +8,17 @@ struct WelcomeScreen: View {
     /// On a wide window the hero stays the width of an onboarding sheet.
     private static let columnWidth: CGFloat = 520
 
+    private let heroPacks = [1, 3, 0].compactMap { i in
+        let packs = BibleVersion.saved().packs
+        return packs.indices.contains(i) ? packs[i] : nil
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Image(systemName: "book.closed.fill")
-                    .font(.system(size: 60))
-                    .foregroundStyle(Color.accentColor)
-                    .padding(.top, 56)
-                    .padding(.bottom, 22)
+                PackFan(packs: heroPacks, width: 170)
+                    .padding(.top, 64)
+                    .padding(.bottom, 40)
 
                 Text("Welcome to\nScripture Memory")
                     .font(.largeTitle.weight(.bold))
@@ -26,17 +29,14 @@ struct WelcomeScreen: View {
 
                 VStack(alignment: .leading, spacing: 30) {
                     FeatureRow(icon: "text.book.closed.fill",
-                               title: "Memorize Scripture",
-                               subtitle: "Learn verses one at a time, in order, at your own pace.",
-                               tint: .blue)
-                    FeatureRow(icon: "flame.fill",
-                               title: "Build a daily streak",
-                               subtitle: "A verse a day keeps your momentum going.",
-                               tint: .orange)
+                               title: "Learn verse by verse",
+                               subtitle: "One card at a time, in order, at your own pace.")
                     FeatureRow(icon: "arrow.triangle.2.circlepath",
-                               title: "Reviews that stick",
-                               subtitle: "Spaced repetition brings verses back right before you'd forget.",
-                               tint: .green)
+                               title: "Review regularly",
+                               subtitle: "Verses come back right before you’d forget them.")
+                    FeatureRow(icon: "person.2.fill",
+                               title: "Test each other",
+                               subtitle: "Draw any verse from a pack, or set a Scripture Memory Contest.")
                 }
                 .padding(.horizontal, 30)
                 .padding(.bottom, 24)
@@ -58,19 +58,18 @@ private struct FeatureRow: View {
     let icon: String
     let title: String
     let subtitle: String
-    var tint: Color = .accentColor
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
             Image(systemName: icon)
-                .font(.system(size: 30))
-                .foregroundStyle(tint)
+                .font(.title2)
+                .foregroundStyle(AppColour.ink)
                 .frame(width: 42, alignment: .center)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
                 Text(subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)

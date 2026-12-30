@@ -7,11 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.rememberCoroutineScope
-import java.time.temporal.ChronoUnit
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,26 +17,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.AppClock
@@ -54,21 +51,14 @@ import joel.scripturememory.ui.components.NumericText
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
-import joel.scripturememory.ui.components.dimOnPress
-import joel.scripturememory.ui.components.groupedPanel
+import joel.scripturememory.ui.components.floatingCard
 import joel.scripturememory.ui.components.symbolBounce
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
+import kotlinx.coroutines.launch
 
-private val flameYellow = Color(0xFFFFCC00)
-private val flameOrange = Color(0xFFFF9500)
-private val flameRed = Color(0xFFFF3B30)
 private val calendarCell = 34.dp
 
 private fun today(): LocalDate = Date.now().localDate(AppClock.current.zone)
@@ -79,7 +69,6 @@ fun StreakScreen() {
     val navigator = LocalNavigator.current
     ReadableList("Streak", onBack = navigator::pop) {
         item(key = "hero") { Hero() }
-        item(key = "stats") { Stats() }
         item(key = "calendar") { Calendar() }
     }
 }
@@ -89,129 +78,30 @@ private fun Hero() {
     val colors = AppTheme.colors
     val streak = StreakStore.shared
     val count = streak.current
-    val lit = streak.isTodayDone
     Column(
-        Modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) { contentDescription = "$count day streak" }
-            .groupedPanel()
-            .padding(horizontal = AppLayout.cardPadding, vertical = AppLayout.panelPadding),
+        Modifier.fillMaxWidth().padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Flame(lit, count)
-            Column {
-                NumericText(
-                    count,
-                    style = AppType.largeTitle.copy(fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight.ExtraBold),
-                    color = if (lit) colors.orange else colors.label,
-                )
-                Text("day streak", style = AppType.headline, color = colors.secondaryLabel)
-            }
-        }
-        StreakWeekRow()
-    }
-}
-
-@Composable
-private fun Flame(lit: Boolean, count: Int) {
-    val colors = AppTheme.colors
-    val gradient = remember { listOf(flameYellow, flameOrange, flameRed) }
-    Icon(
-        R.drawable.ic_fire_fill,
-        Modifier
-            .symbolBounce(count)
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .then(
-                if (lit) {
-                    Modifier.drawWithContent {
-                        drawContent()
-                        drawRect(
-                            Brush.linearGradient(gradient, Offset.Zero, Offset(0f, size.height)),
-                            blendMode = BlendMode.SrcIn,
-                        )
-                    }
-                } else {
-                    Modifier
-                },
-            ),
-        size = 62.dp,
-        tint = colors.tertiaryLabel,
-    )
-}
-
-@Composable
-fun StreakWeekRow(modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val week = StreakStore.shared.thisWeek()
-    Row(
-        modifier.clearAndSetSemantics {
-            contentDescription = "This week: ${week.count { it.done }} of 7 days active"
-        },
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        week.forEach { day ->
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    day.initial,
-                    style = AppType.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (day.isToday) colors.orange else colors.secondaryLabel,
-                    maxLines = 1,
-                )
-                Box(
-                    Modifier
-                        .alpha(if (day.isFuture) 0.4f else 1f)
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(if (day.done) colors.orange else dayTrack)
-                        .then(
-                            if (!day.done && day.isToday) Modifier.border(2.dp, colors.orange, CircleShape)
-                            else Modifier,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (day.done) Icon(R.drawable.ic_check, size = 14.dp, tint = colors.onAccent)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Stats() {
-    val colors = AppTheme.colors
-    val streak = StreakStore.shared
-    Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.spacing)) {
-        StatTile(streak.longest, "Best streak", R.drawable.ic_fire_fill, colors.orange, Modifier.weight(1f))
-        StatTile(streak.totalDays, "Days active", R.drawable.ic_calendar, colors.accent, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun StatTile(value: Int, label: String, icon: Int, tint: Color, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    Row(
-        modifier
-            .semantics(mergeDescendants = true) {}
-            .groupedPanel()
-            .padding(AppLayout.panelPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(icon, size = 26.dp, tint = tint)
-        Column {
-            Text(
-                "$value",
-                style = AppType.title3.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                color = colors.label,
-                maxLines = 1,
+        Column(
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "$count day streak" },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                R.drawable.ic_fire_fill,
+                Modifier.symbolBounce(count),
+                size = 40.dp,
+                tint = if (streak.isTodayDone) colors.orange else colors.line,
             )
-            Text(label, style = AppType.footnote, color = colors.secondaryLabel, maxLines = 1)
+            NumericText(
+                count,
+                style = AppType.largeTitle.copy(fontSize = 60.sp, lineHeight = 66.sp),
+                color = colors.label,
+            )
+            Text("day streak", style = AppType.headline, color = colors.secondaryLabel)
         }
+        StatRow(listOf("best streak" to "${streak.longest}", "days active" to "${streak.totalDays}"))
     }
 }
 
@@ -234,11 +124,11 @@ private fun Calendar() {
     Column(
         Modifier
             .fillMaxWidth()
-            .groupedPanel()
-            .padding(vertical = AppLayout.panelPadding),
+            .floatingCard()
+            .padding(vertical = AppLayout.cardPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.padding(horizontal = AppLayout.panelPadding), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = AppLayout.cardPadding), verticalAlignment = Alignment.CenterVertically) {
             AnimatedContent(
                 targetState = month,
                 modifier = Modifier.weight(1f),
@@ -250,31 +140,17 @@ private fun Calendar() {
             ) { shown ->
                 Text(monthTitle(shown), style = AppType.headline, color = AppTheme.colors.label, maxLines = 1)
             }
-            MonthButton(R.drawable.ic_caret_left, "Previous month", enabled = pager.currentPage < pageCount - 1) {
+            RoundSymbolButton(R.drawable.ic_caret_left, "Previous month", enabled = pager.currentPage < pageCount - 1) {
                 turn(1)
             }
-            MonthButton(R.drawable.ic_caret_right, "Next month", enabled = pager.currentPage > 0) {
+            RoundSymbolButton(R.drawable.ic_caret_right, "Next month", enabled = pager.currentPage > 0) {
                 turn(-1)
             }
         }
         HorizontalPager(pager, Modifier.fillMaxWidth(), reverseLayout = true, verticalAlignment = Alignment.Top) { page ->
             val shown = thisMonth.minusMonths(page.toLong())
-            MonthGrid(shown, Modifier.padding(horizontal = AppLayout.panelPadding)) { SRSStore.dayKey(it) in days }
+            MonthGrid(shown, Modifier.padding(horizontal = AppLayout.cardPadding)) { SRSStore.dayKey(it) in days }
         }
-    }
-}
-
-@Composable
-private fun MonthButton(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = AppTheme.colors
-    Box(
-        Modifier
-            .size(44.dp)
-            .semantics { contentDescription = label }
-            .dimOnPress(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, size = 16.dp, tint = if (enabled) colors.accent else colors.tertiaryLabel)
     }
 }
 
@@ -310,7 +186,10 @@ private fun MonthGrid(month: YearMonth, modifier: Modifier = Modifier, isDone: (
     Column(
         modifier
             .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = "$practised of ${all.size} days active this month" },
+            .clearAndSetSemantics {
+                contentDescription = "$practised of ${all.size} days active this month" +
+                    if (practised == 0) "" else ", on the " + all.filter(isDone).joinToString(", ") { "${it.dayOfMonth}" }
+            },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row {
@@ -344,8 +223,8 @@ private fun DayCell(day: LocalDate?, column: Int, isDone: (LocalDate) -> Boolean
         val joinsLeft = done && column > 0 && isDone(day.minusDays(1))
         val joinsRight = done && column < 6 && isDone(day.plusDays(1))
         val today = today()
-        val band = colors.orange.copy(alpha = 0.35f)
-        Row(Modifier.fillMaxWidth().height(calendarCell * 0.8f)) {
+        val band = colors.fill
+        Row(Modifier.fillMaxWidth().height(calendarCell)) {
             BandHalf(if (joinsLeft) band else Color.Transparent, Modifier.weight(1f))
             BandHalf(if (joinsRight) band else Color.Transparent, Modifier.weight(1f))
         }
@@ -353,8 +232,8 @@ private fun DayCell(day: LocalDate?, column: Int, isDone: (LocalDate) -> Boolean
             Modifier
                 .size(calendarCell)
                 .clip(CircleShape)
-                .background(if (done) colors.orange else Color.Transparent)
-                .then(if (day == today && !done) Modifier.border(2.dp, colors.orange, CircleShape) else Modifier),
+                .background(if (done) colors.label else Color.Transparent)
+                .then(if (day == today && !done) Modifier.border(1.5.dp, colors.label, CircleShape) else Modifier),
         )
         Text(
             "${day.dayOfMonth}",

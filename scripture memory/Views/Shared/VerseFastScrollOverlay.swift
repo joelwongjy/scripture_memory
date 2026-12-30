@@ -101,8 +101,8 @@ struct VerseFastScrollOverlay: View {
                 .font(.system(size: 15, weight: .semibold, design: .serif))
                 .foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
             Text(referenceProvider(shownIndex))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppColour.grey).lineLimit(1).truncationMode(.tail)
         }
         // Fixed (measured, capped) width so the pill escapes the narrow overlay
         // column without growing unbounded to the left.

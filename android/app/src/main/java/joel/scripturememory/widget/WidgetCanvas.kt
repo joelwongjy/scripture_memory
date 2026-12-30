@@ -6,12 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.os.Build
 import android.graphics.text.LineBreaker
+import android.os.Build
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
@@ -29,20 +28,20 @@ internal class WidgetInk(dark: Boolean) {
     val paper = if (dark) 0xFF212121.toInt() else 0xFFFAF6F0.toInt()
     val primary = colors.label.toArgb()
     val secondary = colors.secondaryLabel.toArgb()
-    val tertiary = colors.tertiaryLabel.toArgb()
+    val tertiary = colors.secondaryLabel.toArgb()
     val rule = colors.separator.toArgb()
     val faint = colors.label.copy(alpha = 0.07f).toArgb()
     val orange = colors.orange.toArgb()
     val accent = colors.accent.toArgb()
     val green = colors.green.toArgb()
-    val onTint = Color.White.toArgb()
+    val onTint = colors.onAccent.toArgb()
 }
 
 internal class WidgetType(context: Context) {
     val title: Typeface = ResourcesCompat.getFont(context, R.font.quattrocento_sans_bold)!!
     val verse: Typeface = ResourcesCompat.getFont(context, R.font.belleza)!!
     val serif: Typeface = ResourcesCompat.getFont(context, R.font.tinos)!!
-    private val inter: Typeface = ResourcesCompat.getFont(context, R.font.inter)!!
+    private val text: Typeface = ResourcesCompat.getFont(context, R.font.figtree)!!
 
     fun paint(face: Typeface, size: Float, color: Int): TextPaint =
         TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
@@ -51,8 +50,8 @@ internal class WidgetType(context: Context) {
             this.color = color
         }
 
-    fun inter(weight: Int, size: Float, color: Int): TextPaint =
-        paint(inter, size, color).apply { fontVariationSettings = "'wght' $weight, 'opsz' 14" }
+    fun text(weight: Int, size: Float, color: Int): TextPaint =
+        paint(text, size, color).apply { fontVariationSettings = "'wght' $weight" }
 }
 
 internal class WidgetPx(val density: Float, val fontScale: Float) {
@@ -170,7 +169,7 @@ internal class WidgetRenderer(
     )
 
     private fun Canvas.emptyState(ink: WidgetInk, area: RectF) {
-        val heading = type.inter(600, px.sp(11f), ink.secondary)
+        val heading = type.text(600, px.sp(11f), ink.secondary)
         drawLine("Scripture Memory", heading, area.left, area.top, area.width())
         val body = type.paint(type.serif, px.sp(13f), ink.secondary)
         val layout = textLayout("Open the app to set the verse you're learning.", body, area.width().toInt())
@@ -185,7 +184,7 @@ internal class WidgetRenderer(
         sizes: VerseSizes,
         minimumGap: Float = 6f,
     ) {
-        val packPaint = type.inter(500, px.sp(sizes.pack), ink.tertiary)
+        val packPaint = type.text(500, px.sp(sizes.pack), ink.tertiary)
         val packHeight = lineHeight(packPaint)
         val blockHeight = area.height() - packHeight - px.dp(minimumGap)
         FittedVerseBlock(
@@ -243,10 +242,10 @@ internal class WidgetRenderer(
         ink: WidgetInk,
         area: RectF,
     ): RectF {
-        val streakPaint = type.inter(800, px.sp(18f), ink.primary)
+        val streakPaint = type.text(800, px.sp(18f), ink.primary)
         val week = snapshot?.week.orEmpty()
-        val weekHeight = if (week.isEmpty()) 0f else lineHeight(type.inter(600, px.sp(9f), ink.secondary)) + px.dp(25f)
-        val ctaPaint = type.inter(600, px.sp(14f), ink.onTint)
+        val weekHeight = if (week.isEmpty()) 0f else lineHeight(type.text(600, px.sp(9f), ink.secondary)) + px.dp(25f)
+        val ctaPaint = type.text(600, px.sp(14f), ink.onTint)
         val ctaHeight = lineHeight(ctaPaint) + px.dp(20f)
         val retentionHeight = lineHeight(streakPaint) + px.dp(11f) + weekHeight + px.dp(14f) + ctaHeight
         val rulePadding = px.dp(10f)
@@ -288,9 +287,9 @@ internal class WidgetRenderer(
         val streak = "${snapshot?.streak ?: 0}"
         drawText(streak, x, baseline, value)
         x += value.measureText(streak) + px.dp(6f)
-        drawText("day streak", x, baseline, type.inter(400, px.sp(13f), ink.secondary))
+        drawText("day streak", x, baseline, type.text(400, px.sp(13f), ink.secondary))
         val learned = "${snapshot?.learned ?: 0} learned"
-        val learnedPaint = type.inter(500, px.sp(12f), ink.secondary)
+        val learnedPaint = type.text(500, px.sp(12f), ink.secondary)
         drawText(learned, area.right - learnedPaint.measureText(learned), baseline, learnedPaint)
     }
 
@@ -300,13 +299,13 @@ internal class WidgetRenderer(
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         week.forEachIndexed { index, day ->
             val center = area.left + column * (index + 0.5f)
-            val letter = type.inter(600, px.sp(9f), if (day.today) ink.orange else ink.secondary).apply {
+            val letter = type.text(600, px.sp(9f), if (day.today) ink.primary else ink.secondary).apply {
                 textAlign = Paint.Align.CENTER
             }
             drawText(day.letter, center, top - letter.fontMetrics.ascent, letter)
             val circleY = top + lineHeight(letter) + px.dp(4f) + radius
             paint.style = Paint.Style.FILL
-            paint.color = if (day.done) ink.orange else ink.faint
+            paint.color = if (day.done) ink.primary else ink.faint
             drawCircle(center, circleY, radius, paint)
             if (day.done) {
                 val flame = px.dp(11f)
@@ -314,7 +313,7 @@ internal class WidgetRenderer(
             } else if (day.today) {
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = px.dp(1.5f)
-                paint.color = ink.orange
+                paint.color = ink.primary
                 drawCircle(center, circleY, radius, paint)
             }
         }
@@ -329,7 +328,7 @@ internal class WidgetRenderer(
         paint: TextPaint,
     ): RectF {
         val rect = RectF(area.left, top, area.right, top + ctaHeight)
-        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (due > 0) ink.accent else ink.green }
+        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink.accent }
         drawRoundRect(rect, ctaHeight / 2, ctaHeight / 2, background)
         val iconSize = px.dp(14f)
         val x = rect.left + px.dp(14f)
@@ -359,10 +358,10 @@ internal class WidgetRenderer(
     }
 
     private fun progressHeight(px: WidgetPx, hasVerse: Boolean): Float {
-        val heading = lineHeight(type.inter(600, px.sp(11f), 0))
+        val heading = lineHeight(type.text(600, px.sp(11f), 0))
         val title = if (hasVerse) lineHeight(type.paint(type.title, px.sp(20f), 0)) else 0f
-        val reference = lineHeight(type.inter(500, px.sp(13f), 0))
-        val stats = lineHeight(type.inter(700, px.sp(22f), 0)) + px.dp(2f) + lineHeight(type.inter(500, px.sp(11f), 0))
+        val reference = lineHeight(type.text(500, px.sp(13f), 0))
+        val stats = lineHeight(type.text(700, px.sp(22f), 0)) + px.dp(2f) + lineHeight(type.text(500, px.sp(11f), 0))
         return heading + px.dp(6f) + title + px.dp(3f) + reference + px.dp(18f) + stats
     }
 
@@ -374,14 +373,14 @@ internal class WidgetRenderer(
         area: RectF,
     ) {
         var y = area.top
-        val heading = type.inter(600, px.sp(11f), ink.secondary).apply { letterSpacing = 0.055f }
+        val heading = type.text(600, px.sp(11f), ink.secondary).apply { letterSpacing = 0.055f }
         drawLine("UP NEXT", heading, area.left, y, area.width())
         y += lineHeight(heading) + px.dp(6f)
         if (verse != null) {
             val title = oneLine(verse.title, type.paint(type.title, px.sp(20f), ink.primary), area.width(), 0.7f)
             drawLine(verse.title, title, area.left, y, area.width())
             y += lineHeight(title) + px.dp(3f)
-            val reference = type.inter(500, px.sp(13f), ink.secondary)
+            val reference = type.text(500, px.sp(13f), ink.secondary)
             drawLine(verse.fullReference, reference, area.left, y, area.width())
             y += lineHeight(reference)
         } else {
@@ -390,8 +389,8 @@ internal class WidgetRenderer(
             y += lineHeight(message)
         }
 
-        val value = type.inter(700, px.sp(22f), ink.primary)
-        val label = type.inter(500, px.sp(11f), ink.secondary)
+        val value = type.text(700, px.sp(22f), ink.primary)
+        val label = type.text(500, px.sp(11f), ink.secondary)
         val statsHeight = lineHeight(value) + px.dp(2f) + lineHeight(label)
         val statsTop = area.bottom - statsHeight
         if (verse != null) y = verseExcerpt(px, verse, ink, area, y, statsTop)

@@ -5,17 +5,17 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -31,22 +31,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -55,11 +53,11 @@ import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleBooks
-import joel.scripturememory.model.ReferenceProblem
 import joel.scripturememory.model.BibleReference
 import joel.scripturememory.model.OwnPackSource
 import joel.scripturememory.model.OwnVerseSource
 import joel.scripturememory.model.PastedVerse
+import joel.scripturememory.model.ReferenceProblem
 import joel.scripturememory.model.SRSKey
 import joel.scripturememory.model.UserPack
 import joel.scripturememory.model.UserPackStore
@@ -74,15 +72,18 @@ import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
 import joel.scripturememory.ui.components.AppSheet
 import joel.scripturememory.ui.components.GroupedSection
+import joel.scripturememory.ui.components.LabelledChoice
+import joel.scripturememory.ui.components.LabelledField
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.PickerSheet
 import joel.scripturememory.ui.components.PillRow
+import joel.scripturememory.ui.components.QuietButton
 import joel.scripturememory.ui.components.RowDivider
-import joel.scripturememory.ui.components.BorderedButton
+import joel.scripturememory.ui.components.CloseButton
+import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.StatusLine
 import joel.scripturememory.ui.components.TextButton
-import joel.scripturememory.ui.components.TextFieldRow
 import joel.scripturememory.ui.components.UndoToastHost
 import joel.scripturememory.ui.components.UndoToastState
 import joel.scripturememory.ui.theme.AppLayout
@@ -291,19 +292,7 @@ fun VerseEditorSheet(
                 else -> "Add Another Verse"
             },
             leading = {
-                TextButton(
-                    if (editing == null && added > 0 && !hasChanges) "Done" else "Cancel",
-                    style = AppType.body,
-                    onClick = { if (hasChanges) confirmDiscard = true else sheet.dismiss() },
-                )
-            },
-            trailing = {
-                TextButton(
-                    if (editing == null) "Add" else "Save",
-                    enabled = canSave,
-                    style = AppType.body.copy(fontWeight = FontWeight.SemiBold),
-                    onClick = { save(sheet.dismiss) },
-                )
+                CloseButton { if (hasChanges) confirmDiscard = true else sheet.dismiss() }
             },
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -323,16 +312,19 @@ fun VerseEditorSheet(
                     verticalArrangement = Arrangement.spacedBy(AppLayout.spacing * 1.5f),
                 ) {
                     Column {
-                        GroupedSection {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (packID == null) {
                                 if (destination != null && store.userPacks.size > 1) {
-                                    ListRow("Pack", value = destination.name, showsChevron = true, onClick = { choosingPack = true })
+                                    LabelledChoice("Pack", destination.name) { choosingPack = true }
                                 } else {
                                     ListRow("Pack", value = destination?.name ?: "OYO (new)")
+                                    RowDivider()
                                 }
-                                RowDivider()
                             }
-                            TextFieldRow(
+                            LabelledField(
+                                label = "Reference",
+                                example = "Rom 8:28",
+                                isWrong = referenceProblem != null,
                                 value = referenceText,
                                 onValueChange = {
                                     pasteFailed = false
@@ -341,9 +333,7 @@ fun VerseEditorSheet(
                                 },
                                 modifier = Modifier
                                     .focusRequester(referenceFocus)
-                                    .onFocusChanged { referenceFocused = it.isFocused }
-                                    .semantics { contentDescription = "Reference" },
-                                placeholder = "Reference, like Rom 8:28",
+                                    .onFocusChanged { referenceFocused = it.isFocused },
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Words,
                                     autoCorrectEnabled = false,
@@ -356,26 +346,19 @@ fun VerseEditorSheet(
                                     referenceText = field(BibleReference.replacingBook(referenceText.text, bookSuggestions[i]))
                                 })
                             }
-                            RowDivider()
-                            ListRow(
-                                "Translation",
-                                value = VerseTranslation.displayName(translation),
-                                showsChevron = true,
-                                onClick = { choosingTranslation = true },
-                            )
+                            LabelledChoice("Translation", VerseTranslation.displayName(translation)) { choosingTranslation = true }
                         }
                         when {
                             alternative != null && !duplicate -> TextButton(
                                 "Use ${VerseTranslation.displayName(alternative.translation)} from ${alternative.pack}",
-                                Modifier.padding(start = AppLayout.panelPadding, end = AppLayout.panelPadding, top = 8.dp),
-                                style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
-                                maxLines = 3,
+                                Modifier.padding(top = 8.dp),
+                                style = AppType.footnote,
                                 onClick = { translation = alternative.translation },
                             )
                             reference != null && duplicate -> StatusLine(
                                 "Already in this pack",
                                 icon = R.drawable.ic_warning_fill,
-                                tint = colors.orange,
+                                tint = colors.hard,
                             )
                             referenceProblem != null -> StatusLine(
                                 referenceProblem.message,
@@ -387,7 +370,6 @@ fun VerseEditorSheet(
                     }
 
                     GroupedSection(
-                        title = "Verse",
                         footer = when {
                             pasteFailed -> "Copy the verse text and its reference, then tap Paste again."
                             autofilled?.text == text.text -> "From the app’s ${VerseTranslation.displayName(translation)} text"
@@ -397,7 +379,10 @@ fun VerseEditorSheet(
                             else -> "Check the reference and translation before saving."
                         },
                     ) {
-                        TextFieldRow(
+                        LabelledField(
+                            label = "Verse",
+                            example = "Type or paste the verse",
+                            keepsExample = true,
                             value = text,
                             onValueChange = {
                                 pasteFailed = false
@@ -414,8 +399,6 @@ fun VerseEditorSheet(
                                     }
                                 }
                             },
-                            modifier = Modifier.semantics { contentDescription = "Verse" },
-                            placeholder = "Type or paste the verse",
                             singleLine = false,
                             minLines = 4,
                             keyboardOptions = KeyboardOptions(
@@ -424,10 +407,9 @@ fun VerseEditorSheet(
                             ),
                             keyboardActions = KeyboardActions(onDone = { keyboard.close() }),
                         )
-                        RowDivider()
                         val bibleLabel = reference?.let { "Find ${it.display} in the Bible app" } ?: "Find in the Bible app"
                         val openInBible = @Composable { modifier: Modifier ->
-                            BorderedButton(
+                            QuietButton(
                                 "Open in Bible",
                                 modifier.clearAndSetSemantics {
                                     contentDescription = bibleLabel
@@ -444,9 +426,9 @@ fun VerseEditorSheet(
                             )
                         }
                         val pasteButton = @Composable { modifier: Modifier ->
-                            BorderedButton("Paste", modifier, leadingIcon = R.drawable.ic_clipboard, onClick = ::paste)
+                            QuietButton("Paste", modifier, leadingIcon = R.drawable.ic_clipboard, onClick = ::paste)
                         }
-                        val buttonsPadding = Modifier.fillMaxWidth().padding(horizontal = AppLayout.panelPadding, vertical = 10.dp)
+                        val buttonsPadding = Modifier.fillMaxWidth().padding(top = 12.dp)
                         if (isAccessibilityTextSize()) {
                             Column(buttonsPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 openInBible(Modifier.fillMaxWidth())
@@ -461,11 +443,11 @@ fun VerseEditorSheet(
                     }
 
                     GroupedSection(footer = "Optional. Shown on the front of the card.") {
-                        TextFieldRow(
+                        LabelledField(
+                            label = "Title",
+                            example = "Christ the Center",
                             value = title,
                             onValueChange = { title = it },
-                            modifier = Modifier.semantics { contentDescription = "Title" },
-                            placeholder = "Title, like Christ the Center",
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Words,
                                 imeAction = ImeAction.Done,
@@ -483,6 +465,7 @@ fun VerseEditorSheet(
             }
             UndoToastHost(addedToast) { addedToast = it }
         }
+        SheetAction(if (editing == null) "Add Verse" else "Save", enabled = canSave) { save(sheet.dismiss) }
 
         if (confirmDiscard) {
             AppAlert(

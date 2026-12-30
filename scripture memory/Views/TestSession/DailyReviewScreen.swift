@@ -11,16 +11,23 @@ struct DailyReviewScreen: View {
     @State private var session: TestSession
     @State private var firstRound: [SRSGrade] = []
     @State private var finished = false
+    private let reviewedPacks: [Pack]
 
     init(session: TestSession, onFinished: @escaping () -> Void) {
         _session = State(initialValue: session)
         self.onFinished = onFinished
+        let keys = Set(session.verses.map(\.srsKey))
+        reviewedPacks = BibleVersion.saved().packs
+            .map { pack in (pack: pack, count: pack.verses.filter { keys.contains($0.srsKey) }.count) }
+            .filter { $0.count > 0 }
+            .sorted { $0.count > $1.count }
+            .prefix(3).map(\.pack)
     }
 
     var body: some View {
         ZStack {
             if finished {
-                ReviewCompleteView(grades: firstRound, onContinue: onFinished)
+                ReviewCompleteView(packs: reviewedPacks, grades: firstRound, onContinue: onFinished)
                     .transition(.opacity)
             } else {
                 TestSessionView(session: session, onSessionEnded: onFinished, onRoundEnded: roundEnded)
@@ -45,6 +52,7 @@ struct DailyReviewScreen: View {
 
 /// The end of a review: what you did, your streak, and what's waiting tomorrow.
 struct ReviewCompleteView: View {
+    let packs: [Pack]
     let grades: [SRSGrade]
     let onContinue: () -> Void
 
@@ -61,69 +69,47 @@ struct ReviewCompleteView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Spacer()
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 88))
-                .foregroundStyle(.green)
-                .symbolEffect(.bounce, options: .nonRepeating, value: appeared)
-                .scaleEffect(appeared || AppMotion.reduceMotion ? 1 : 0.6)
-                .padding(.bottom, 20)
-            Text("Review complete")
-                .font(.title.weight(.bold))
-            Text(tomorrowLine)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.top, 6)
-                .padding(.horizontal, 32)
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                    PackFan(packs: packs, width: 150)
+                        .scaleEffect(appeared || AppMotion.reduceMotion ? 1 : 0.8)
+                        .padding(.bottom, 36)
+                    Text("Review complete")
+                        .font(.title.weight(.bold))
+                    Text(tomorrowLine)
+                        .font(.body)
+                        .foregroundStyle(AppColour.grey)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 6)
+                        .padding(.horizontal, 32)
 
-            HStack(spacing: 12) {
-                stat("Cards", value: "\(grades.count)", color: .blue)
-                stat("Remembered", value: "\(percent)%", color: .green)
-                stat("Streak", value: "\(streak.current)", color: .orange, symbol: "flame.fill")
-            }
-            .padding(.top, 32)
-            .padding(.horizontal, AppLayout.screenMargin)
-            .opacity(appeared ? 1 : 0)
-            .offset(y: appeared || AppMotion.reduceMotion ? 0 : 12)
+                    StatRow(stats: [
+                        (grades.count == 1 ? "card" : "cards", "\(grades.count)"),
+                        ("remembered", "\(percent)%"),
+                        ("day streak", "\(streak.current)"),
+                    ])
+                    .padding(.top, 32)
+                    .padding(.horizontal, AppLayout.screenMargin)
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared || AppMotion.reduceMotion ? 0 : 12)
 
-            Spacer()
-            Button(action: onContinue) {
-                Text("Continue").font(.headline).frame(maxWidth: .infinity)
+                }
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .buttonBorderShape(.capsule)
-            .tint(.green)
-            .padding(.horizontal, AppLayout.screenMargin)
-            .padding(.bottom, 24)
+            PrimaryActionButton(title: "Continue", action: onContinue)
+                .padding(.horizontal, AppLayout.screenMargin)
+                .padding(.vertical, 24)
         }
         .readableColumn(520)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .background(AppColour.page.ignoresSafeArea())
         .task {
             withAnimation(AppMotion.movement.delay(0.05)) { appeared = true }
         }
-    }
-
-    private func stat(_ label: String, value: String, color: Color, symbol: String? = nil) -> some View {
-        VStack(spacing: 6) {
-            Text(label.uppercased())
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(color)
-            HStack(spacing: 4) {
-                if let symbol {
-                    Image(systemName: symbol).font(.system(size: 20, weight: .bold)).foregroundStyle(color)
-                }
-                Text(value)
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .contentTransition(.numericText())
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, AppLayout.panelRowPadding)
-        .groupedPanel()
-        .accessibilityElement(children: .combine)
     }
 
     /// What tomorrow's review will hold, counted the way Home will count it.

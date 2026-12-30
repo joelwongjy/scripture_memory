@@ -1,70 +1,69 @@
 package joel.scripturememory.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import joel.scripturememory.R
 import joel.scripturememory.model.ContestStore
+import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Wording
-import joel.scripturememory.ui.components.Icon
-import joel.scripturememory.ui.components.RowChevron
-import joel.scripturememory.ui.components.RowDivider
+import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.groupedPanel
+import joel.scripturememory.ui.components.floatingCard
 import joel.scripturememory.ui.components.pressable
-import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
 @Composable
-internal fun GroupCard(onContest: () -> Unit, onDraw: () -> Unit) {
-    val test = ContestStore.shared.test
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            "Test Each Other",
-            Modifier.padding(horizontal = 20.dp).semantics { heading() },
-            style = AppType.title3.copy(fontWeight = FontWeight.Bold),
-            color = AppTheme.colors.label,
-        )
-        Column(Modifier.fillMaxWidth().groupedPanel()) {
-            GroupRow("Verse Draw", "Open a pack and pick any verse", R.drawable.ic_cards, onDraw)
-            RowDivider()
-            GroupRow(
-                "Scripture Memory Contest",
-                test?.let { "${Wording.verses(it.keys.size)}, up to ${it.upTo}" } ?: "Set a written test",
-                R.drawable.ic_list_numbers,
-                onContest,
-            )
+internal fun GroupCard(packs: List<Pack>, onContest: () -> Unit, onDraw: () -> Unit) {
+    val detail = ContestStore.shared.test
+        ?.let { "${Wording.verses(it.keys.size)}, up to ${it.upTo.replace(' ', '\u00A0')}" }
+        ?: "Write 15 from memory"
+    val draw = @Composable { modifier: Modifier ->
+        Tile("Verse Draw", "Pick any verse from a pack", onDraw, modifier) { PackFan(packs) }
+    }
+    val contest = @Composable { modifier: Modifier ->
+        Tile("Scripture Memory Contest", detail, onContest, modifier) { TestPaperArt() }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ListHeading("Test each other")
+        if (isAccessibilityTextSize()) {
+            draw(Modifier.fillMaxWidth())
+            contest(Modifier.fillMaxWidth())
+        } else {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                draw(Modifier.weight(1f).fillMaxHeight())
+                contest(Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
 }
 
 @Composable
-private fun GroupRow(title: String, detail: String, icon: Int, onClick: () -> Unit) {
+private fun Tile(title: String, detail: String, onClick: () -> Unit, modifier: Modifier, art: @Composable () -> Unit) {
     val colors = AppTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
+    Column(
+        modifier
             .semantics(mergeDescendants = true) {}
-            .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onClick)
-            .padding(horizontal = AppLayout.panelPadding, vertical = AppLayout.panelRowPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .pressable(onClick = onClick)
+            .floatingCard()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Icon(icon, size = 26.dp, tint = colors.accent)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = AppType.body.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
-            Text(detail, style = AppType.subheadline, color = colors.secondaryLabel)
-        }
-        RowChevron()
+        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).heightIn(min = 92.dp), contentAlignment = Alignment.Center) { art() }
+        Text(title, style = AppType.headline, color = colors.label)
+        Text(detail, style = AppType.subheadline, color = colors.secondaryLabel)
     }
 }

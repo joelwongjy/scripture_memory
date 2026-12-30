@@ -20,16 +20,14 @@ struct ContestView: View {
                     setup
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColour.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
+                CloseBarItem { dismiss() }
                 if store.test != nil {
                     ToolbarItem(placement: .principal) { pagePicker }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("New") { confirmsNewTest = true }
+                    BarItem(.trailing) {
+                        BarTextButton("New") { confirmsNewTest = true }
                             .accessibilityLabel("New Test")
                     }
                 }
@@ -46,8 +44,11 @@ struct ContestView: View {
 
     private var pagePicker: some View {
         Picker("Page", selection: Binding(get: { store.test?.showsAnswers ?? false },
-                                          set: { store.test?.showsAnswers = $0 })) {
-            Text("Paper").tag(false)
+                                          set: { shows in
+            if shows, store.test?.showsAnswers == false { Analytics.log(.contestAnswersViewed) }
+            store.test?.showsAnswers = shows
+        })) {
+            Text("Verse List").tag(false)
             Text("Answers").tag(true)
         }
         .pickerStyle(.segmented)
@@ -75,38 +76,30 @@ struct ContestView: View {
 
     private var setup: some View {
         ScrollViewReader { scroller in
-            List {
-                Section {
-                    ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
-                        packRow(pack, isIncluded: i <= lastPackIndex, isLast: i == lastPackIndex)
-                        if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
+            AppList {
+                Group {
+                    AppSection(title: "Test up to", note: "Every pack before the one you pick is included.") {
+                        ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
+                            packRow(pack, isIncluded: i <= lastPackIndex, isLast: i == lastPackIndex)
+                            if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
+                        }
                     }
-                } header: {
-                    Text("Test up to")
-                } footer: {
-                    Text("Choose the last pack they’ve memorized, then the last verse if they’re partway through it.")
                 }
             }
-            .listStyle(.insetGrouped)
             .onAppear {
                 if let last { scroller.scrollTo(last.packName, anchor: .center) }
             }
         }
         .navigationTitle("Scripture Memory Contest")
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            BottomActionBar {
-                VStack(spacing: 12) {
-                    if available > 1 {
-                        QuizCountPicker(count: $count, maximum: available)
-                    }
-                    PrimaryActionButton(title: "Create Test", isEnabled: available > 0) {
-                        guard let last else { return }
-                        withAnimation(AppMotion.content) {
-                            store.create(upTo: last, in: packs, count: min(count, available))
-                        }
-                        HapticEngine.success()
-                    }
+            CountActionBar(count: $count, maximum: available, title: "Create Test", isEnabled: available > 0) {
+                guard let last else { return }
+                withAnimation(AppMotion.content) {
+                    store.create(upTo: last, in: packs, count: min(count, available))
                 }
+                Analytics.log(.contestCreated(verses: min(count, available), pack: last.packName,
+                                              wholePack: packs.contains { $0.verses.last?.srsKey == last.srsKey }))
+                HapticEngine.success()
             }
         }
     }
@@ -117,7 +110,10 @@ struct ContestView: View {
             HapticEngine.light()
         } label: {
             PackRowLabel(pack: pack, showsBadge: true) {
-                SelectionCircle(isSelected: isIncluded)
+                if isLast { Radio(isOn: true) } else if isIncluded {
+                    Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(AppColour.grey)
+                        .frame(width: 24)
+                } else { Radio(isOn: false) }
             }
         }
         .buttonStyle(.plain)
@@ -150,28 +146,26 @@ struct ContestView: View {
     }
 
     private var paper: some View {
-        List {
-            Section {
-                ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text("\(i + 1)")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 28, alignment: .trailing)
-                        Text(reference(verse))
-                            .fontWeight(.semibold)
+        AppList {
+            Group {
+                AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Write these on the test paper. The list is saved for marking later.") {
+                    ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text("\(i + 1)")
+                                .monospacedDigit()
+                                .foregroundStyle(AppColour.grey)
+                                .frame(minWidth: 28, alignment: .trailing)
+                            Text(reference(verse))
+                                .fontWeight(.semibold)
+                        }
+                        .font(.title3)
+                        .accessibilityElement(children: .combine)
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 40 }
                     }
-                    .font(.title3)
-                    .accessibilityElement(children: .combine)
                 }
-            } header: {
-                Text("Up to \(store.test?.upTo ?? "")")
-            } footer: {
-                Text("Copy these onto the test paper. They stay here until you start a new test.")
             }
         }
-        .listStyle(.insetGrouped)
-        .navigationTitle("Test Paper")
+        .navigationTitle("Verse List")
         .keepsScreenAwake()
     }
 

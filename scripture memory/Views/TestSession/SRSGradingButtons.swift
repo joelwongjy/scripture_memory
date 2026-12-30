@@ -32,7 +32,7 @@ struct SRSGradingButtons: View {
         let isSuggested = (grade == suggested)
         let isSelected  = (grade == selected)
         let label = predictedIntervalLabel(state: state, grade: grade, now: now)
-        let shape = Capsule()
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return Button {
             HapticEngine.light()
             onPick(grade)
@@ -40,18 +40,18 @@ struct SRSGradingButtons: View {
             VStack(spacing: 2) {
                 Text(grade.displayName)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(textColor(grade: grade, selected: isSelected, suggested: isSuggested))
+                    .foregroundStyle(isSelected ? AppColour.onInk : AppColour.ink)
                 Text(label)
                     .font(.footnote.weight(.medium))
                     .monospacedDigit()
-                    .foregroundStyle(textColor(grade: grade, selected: isSelected, suggested: isSuggested).opacity(0.85))
+                    .foregroundStyle(isSelected ? AppColour.onInk : AppColour.ink)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             // Filled only when this grade is the current selection.
-            .background(shape.fill(isSelected ? color(for: grade) : Color(.secondarySystemGroupedBackground)))
+            .background(shape.fill(isSelected ? color(for: grade) : AppColour.quiet))
             // Outline marks the suggestion when it isn't (also) the filled selection.
-            .overlay(shape.stroke(isSuggested && !isSelected ? color(for: grade) : .clear, lineWidth: 2))
+            .overlay(shape.strokeBorder(isSuggested && !isSelected ? color(for: grade) : .clear, lineWidth: 2))
             // "Suggested" tag straddling the top edge of the recommended button.
             .overlay(alignment: .top) {
                 if isSuggested { suggestedTag(color: color(for: grade)) }
@@ -59,6 +59,7 @@ struct SRSGradingButtons: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(grade.displayName)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(isSuggested ? "\(label), suggested" : label)
     }
 
@@ -67,27 +68,21 @@ struct SRSGradingButtons: View {
     private func suggestedTag(color: Color) -> some View {
         Text("Suggested")
             .font(.caption2.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(AppColour.onInk)
             .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .background(Capsule().fill(color))
-            .overlay(Capsule().stroke(Color(.systemBackground), lineWidth: 1.5))
+            .overlay(Capsule().stroke(AppColour.page, lineWidth: 1.5))
             .offset(y: -12)
     }
 
     private func color(for grade: SRSGrade) -> Color {
         switch grade {
-        case .again: return .red
-        case .hard:  return .orange
-        case .good:  return .green
-        case .easy:  return .blue
+        case .again: return AppColour.wrong
+        case .hard:  return AppColour.hard
+        case .good:  return AppColour.good
+        case .easy:  return ReviewColor.new
         }
-    }
-
-    private func textColor(grade: SRSGrade, selected: Bool, suggested: Bool) -> Color {
-        if selected  { return .white }            // filled selection
-        if suggested { return color(for: grade) } // outlined recommendation
-        return .primary
     }
 }

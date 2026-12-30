@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -55,16 +54,14 @@ import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
+import joel.scripturememory.ui.components.BarPillButton
 import joel.scripturememory.ui.components.BottomActionBar
-import joel.scripturememory.ui.components.ChromeTextButton
-import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.LocalCovers
-import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ReadableList
+import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.TrackScreen
-import joel.scripturememory.ui.components.groupedRow
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.study.TestSessionScreen
 import joel.scripturememory.ui.theme.AppMotion
@@ -72,7 +69,6 @@ import joel.scripturememory.ui.theme.AppTheme
 
 private const val savedSessionKey = "lastTestSessionVerseIds"
 private const val quizCountKey = "quizSetupCount"
-private val compactBarHeight = 480.dp
 
 private sealed interface PackListItem {
     val key: String
@@ -234,7 +230,6 @@ fun TestSetupScreen() {
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
     ) {
-        val compactBar = maxHeight < compactBarHeight
         CompositionLocalProvider(LocalBottomBarPadding provides inset + barSpace) {
             ReadableList(
                 title = "Quiz",
@@ -242,7 +237,7 @@ fun TestSetupScreen() {
                 verticalSpacing = 0.dp,
                 actions = {
                     if (selectedVerseIds.isNotEmpty()) {
-                        ChromeTextButton("Deselect All", tint = AppTheme.colors.accent) {
+                        BarPillButton("Deselect All") {
                             selectedVerseIds = emptySet()
                             HapticEngine.light()
                         }
@@ -267,7 +262,7 @@ fun TestSetupScreen() {
                                     TestSessionViewModel.savedCompletedCount(SessionKind.custom, session.verses)
                                 }
                             }
-                            Box(Modifier.groupedRow(0, 1)) {
+                            Box(Modifier) {
                                 ResumeRow(
                                     done = done,
                                     total = session.verses.size,
@@ -286,20 +281,18 @@ fun TestSetupScreen() {
                         val upToCurrent = versesUpToCurrent()
                         val starred = favorites.verses(visiblePacks)
                         val shortcuts = buildList {
-                            currentPack()?.let { add(Triple("Current pack", it.name, currentPackUpToCurrent())) }
-                            if (upToCurrent.isNotEmpty()) {
-                                val detail = learning.currentVerse?.let { "${it.book} ${it.reference}" }
-                                    ?: Wording.verses(upToCurrent.size)
-                                add(Triple("Up to current verse", detail, upToCurrent))
+                            currentPack()?.let {
+                                val soFar = currentPackUpToCurrent()
+                                add(Triple("${it.shortName} so far", Wording.verses(soFar.size), soFar))
                             }
+                            if (upToCurrent.isNotEmpty()) add(Triple("Everything so far", Wording.verses(upToCurrent.size), upToCurrent))
                             if (starred.isNotEmpty()) add(Triple("Favourites", "${starred.size}", starred))
                         }
                         shortcuts.forEachIndexed { index, (title, detail, verses) ->
-                            Column(Modifier.groupedRow(index, shortcuts.size)) {
-                                if (index > 0) Divider(Modifier.padding(start = 16.dp, end = 16.dp))
+                            Column(Modifier) {
+                                if (index > 0) RowDivider()
                                 ListRow(
                                     title = title,
-                                    titleColor = AppTheme.colors.accent,
                                     value = detail,
                                     onClick = {
                                         select(verses)
@@ -321,7 +314,7 @@ fun TestSetupScreen() {
                     }
                     items(rows.size, key = { rows[it].key }) { index ->
                         val last = index == rows.size - 1
-                        Box(Modifier.animateItem().groupedRow(index, rows.size)) {
+                        Box(Modifier.animateItem()) {
                             when (val row = rows[index]) {
                                 is PackListItem.Header -> {
                                     val pack = row.pack
@@ -353,7 +346,6 @@ fun TestSetupScreen() {
                                     val isSelected = verse.id in selectedVerseIds
                                     VerseSelectRow(
                                         verse = verse,
-                                        tint = row.pack.tint,
                                         isSelected = isSelected,
                                         showsDivider = !last,
                                         onToggle = {
@@ -387,33 +379,14 @@ fun TestSetupScreen() {
                     .onSizeChanged { barHeight = it.height }
                     .background(AppTheme.colors.background),
             ) {
-                Column(Modifier.readableColumn(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val picker = @Composable {
-                        QuizCountPicker(
-                            count = quizCount,
-                            maximum = selectedCount,
-                            onCountChange = { quizCount = it },
-                            entry = entry,
-                        )
-                    }
-                    val start = {
-                        if (savedSession != null) showOverwriteAlert = true else launchNewSession()
-                    }
-                    if (selectedCount == 1) {
-                        PrimaryButton("Quiz 1 Verse", onClick = start)
-                    } else if (compactBar) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            Box(Modifier.weight(1f)) { picker() }
-                            PrimaryButton("Start", Modifier.weight(1f), onClick = start)
-                        }
-                    } else {
-                        picker()
-                        PrimaryButton("Start", onClick = start)
-                    }
-                    if (selectedCount > 1) QuizCountKeyboardBar(selectedCount, entry)
+                Box(Modifier.readableColumn()) {
+                    CountActions(
+                        count = quizCount,
+                        maximum = selectedCount,
+                        onCountChange = { quizCount = it },
+                        entry = entry,
+                        title = if (selectedCount == 1) "Quiz 1 Verse" else "Start",
+                    ) { if (savedSession != null) showOverwriteAlert = true else launchNewSession() }
                 }
             }
         }

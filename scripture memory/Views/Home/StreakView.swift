@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The streak in full: the flame and count with this week, best and total,
+/// The streak in full: the flame and count with your best and total,
 /// and a month calendar where
 /// consecutive days join into one band.
 struct StreakView: View {
@@ -11,7 +11,6 @@ struct StreakView: View {
         ScrollView {
             VStack(spacing: AppLayout.spacing) {
                 hero
-                stats
                 calendar
             }
             .padding(.horizontal, AppLayout.screenMargin)
@@ -19,8 +18,9 @@ struct StreakView: View {
             .padding(.bottom, 24)
             .readableColumn()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColour.page)
         .navigationTitle("Streak")
+        .bareBackButton()
         .analyticsScreen(.streak)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -30,58 +30,26 @@ struct StreakView: View {
     private var hero: some View {
         let count = streak.current
         let lit = streak.isTodayDone
-        return VStack(spacing: 14) {
-            HStack(spacing: 12) {
+        return VStack(spacing: 28) {
+            VStack(spacing: 4) {
                 Image(systemName: "flame.fill")
-                    .font(.system(size: 52))
-                    .foregroundStyle(lit ? AnyShapeStyle(Self.flameGradient) : AnyShapeStyle(Color(.systemGray3)))
+                    .font(AppFont.font(36, .largeTitle))
+                    .foregroundStyle(lit ? AppColour.flame : AppColour.line)
                     .symbolEffect(.bounce, options: .nonRepeating, value: count)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("\(count)")
-                        .font(.system(size: 48, weight: .heavy, design: .rounded))
-                        .foregroundStyle(lit ? Color.orange : Color.primary)
-                        .contentTransition(.numericText())
-                    Text("day streak")
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            StreakWeekRow()
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, AppLayout.panelPadding)
-        .padding(.horizontal, AppLayout.cardPadding)
-        .groupedPanel()
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Stats
-
-    private var stats: some View {
-        HStack(spacing: AppLayout.spacing) {
-            statTile(value: streak.longest, label: "Best streak", systemImage: "flame.fill", tint: .orange)
-            statTile(value: streak.totalDays, label: "Days active", systemImage: "calendar", tint: .blue)
-        }
-    }
-
-    private func statTile(value: Int, label: String, systemImage: String, tint: Color) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.title3)
-                .foregroundStyle(tint)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(value)")
-                    .font(.title3.weight(.bold))
+                Text("\(count)")
+                    .font(AppFont.font(60, .largeTitle, .bold))
                     .monospacedDigit()
-                Text(label)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.ink)
+                    .contentTransition(.numericText())
+                Text("day streak")
+                    .font(.headline)
+                    .foregroundStyle(AppColour.grey)
             }
+            .accessibilityElement(children: .combine)
+            StatRow(stats: [("best streak", "\(streak.longest)"), ("days active", "\(streak.totalDays)")])
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(AppLayout.panelPadding)
-        .groupedPanel()
-        .accessibilityElement(children: .combine)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
     }
 
     // MARK: - Calendar
@@ -95,12 +63,10 @@ struct StreakView: View {
                     .font(.headline)
                     .contentTransition(.numericText())
                 Spacer()
-                Button { turn(to: shown - 1, oldest: oldest) } label: { Image(systemName: "chevron.left") }
-                    .frame(width: 44, height: 44)
+                Button { turn(to: shown - 1, oldest: oldest) } label: { RoundSymbol(name: "chevron.left") }
                     .disabled(shown <= oldest)
                     .accessibilityLabel("Previous month")
-                Button { turn(to: shown + 1, oldest: oldest) } label: { Image(systemName: "chevron.right") }
-                    .frame(width: 44, height: 44)
+                Button { turn(to: shown + 1, oldest: oldest) } label: { RoundSymbol(name: "chevron.right") }
                     .disabled(shown >= 0)
                     .accessibilityLabel("Next month")
             }
@@ -118,8 +84,9 @@ struct StreakView: View {
             .scrollIndicators(.hidden)
             .defaultScrollAnchor(.trailing)
         }
-        .padding(AppLayout.panelPadding)
-        .groupedPanel()
+        .padding(AppLayout.cardPadding)
+        .floatingCard()
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var thisMonth: Date {
@@ -141,12 +108,10 @@ struct StreakView: View {
         withAnimation(AppMotion.repeated) { page = min(max(offset, oldest), 0) }
     }
 
-    static let flameGradient = LinearGradient(colors: [.yellow, .orange, .red],
-                                              startPoint: .top, endPoint: .bottom)
 }
 
-/// One month, a week per row. Practised days are orange; back-to-back practised
-/// days in the same row are joined by a band, the way Duolingo draws a streak.
+/// One month, a week per row. Practised days are filled; back-to-back practised
+/// days in the same row are joined by a band.
 private struct MonthGrid: View {
     let month: Date
     let isDone: (Date) -> Bool
@@ -157,10 +122,10 @@ private struct MonthGrid: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 0) {
-                ForEach(weekdaySymbols, id: \.self) { s in
+                ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, s in
                     Text(s)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColour.grey)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -187,19 +152,19 @@ private struct MonthGrid: View {
             ZStack {
                 // The band: half-width bars toward each practised neighbour.
                 HStack(spacing: 0) {
-                    Rectangle().fill(joinsLeft ? Color.orange.opacity(0.35) : .clear)
-                    Rectangle().fill(joinsRight ? Color.orange.opacity(0.35) : .clear)
+                    Rectangle().fill(joinsLeft ? AppColour.quiet : .clear)
+                    Rectangle().fill(joinsRight ? AppColour.quiet : .clear)
                 }
-                .frame(height: cell * 0.8)
+                .frame(height: cell)
                 Circle()
-                    .fill(done ? Color.orange : .clear)
+                    .fill(done ? AppColour.ink : .clear)
                     .frame(width: cell, height: cell)
                 if isToday && !done {
-                    Circle().strokeBorder(Color.orange, lineWidth: 2).frame(width: cell, height: cell)
+                    Circle().strokeBorder(AppColour.ink, lineWidth: 1.5).frame(width: cell, height: cell)
                 }
                 Text("\(cal.component(.day, from: day))")
                     .font(.subheadline.weight(done ? .bold : .regular))
-                    .foregroundStyle(done ? Color.white : (day > Date() ? Color.secondary.opacity(0.5) : Color.primary))
+                    .foregroundStyle(done ? AppColour.onInk : (day > Date() ? AppColour.grey.opacity(0.75) : Color.primary))
             }
             .frame(height: cell)
         } else {
@@ -223,50 +188,18 @@ private struct MonthGrid: View {
         let leading = (cal.component(.weekday, from: first) - cal.firstWeekday + 7) % 7
         var days: [Date?] = Array(repeating: nil, count: leading)
         for d in range { days.append(cal.date(byAdding: .day, value: d - 1, to: first)) }
-        while days.count < 42 { days.append(nil) }
+        while days.count % 7 != 0 { days.append(nil) }
         return stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<$0 + 7]) }
     }
 
     private var accessibilitySummary: String {
         let all = weeks.flatMap { $0 }.compactMap { $0 }
-        let practised = all.filter(isDone).count
-        return "\(practised) of \(all.count) days active this month"
+        let practised = all.filter(isDone)
+        return "\(month.formatted(.dateTime.month(.wide).year())): \(practised.count) of \(all.count) days active"
+            + (practised.isEmpty ? "" : ", on the " + practised.map { "\(cal.component(.day, from: $0))" }.formatted(.list(type: .and)))
     }
 }
 
 #Preview {
     NavigationStack { StreakView() }
-}
-
-/// This week as seven days: practised days are filled with a check, today is
-/// ringed.
-struct StreakWeekRow: View {
-    @ObservedObject private var streak = StreakStore.shared
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ForEach(Array(streak.thisWeek().enumerated()), id: \.offset) { _, day in
-                VStack(spacing: 6) {
-                    Text(day.initial)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(day.isToday ? Color.orange : Color.secondary)
-                    ZStack {
-                        Circle()
-                            .fill(day.done ? Color.orange : Color(.systemGray5))
-                            .frame(width: 30, height: 30)
-                        if day.done {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(.white)
-                        } else if day.isToday {
-                            Circle().strokeBorder(Color.orange, lineWidth: 2).frame(width: 30, height: 30)
-                        }
-                    }
-                    .opacity(day.isFuture ? 0.4 : 1)
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("This week: \(streak.thisWeek().filter(\.done).count) of 7 days active")
-    }
 }

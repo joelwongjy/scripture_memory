@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
@@ -37,6 +36,7 @@ import joel.scripturememory.ui.components.PackRowLabel
 import joel.scripturememory.ui.components.ReorderGrip
 import joel.scripturememory.ui.components.ReorderHandle
 import joel.scripturememory.ui.components.ReorderableRows
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
@@ -64,19 +64,12 @@ fun PackOrganizerSheet(allPacks: List<Pack>, onDismiss: () -> Unit) {
     AppSheet(onDismiss = onDismiss, fullHeight = true) { sheet ->
         SheetHeader(
             "Edit Packs",
-            leading = {
+            leading = { CloseButton(sheet.dismiss) },
+            trailing = {
                 TextButton(
                     "Reset",
                     enabled = store.hasCustomization,
-                    style = AppType.body,
                     onClick = { showResetConfirm = true },
-                )
-            },
-            trailing = {
-                TextButton(
-                    "Done",
-                    style = AppType.body.copy(fontWeight = FontWeight.SemiBold),
-                    onClick = sheet.dismiss,
                 )
             },
         )
@@ -91,7 +84,7 @@ fun PackOrganizerSheet(allPacks: List<Pack>, onDismiss: () -> Unit) {
         ) {
             Text(
                 "Drag to reorder. Hidden packs don't appear in Packs, Daily Review, Quiz or Search.",
-                Modifier.padding(horizontal = AppLayout.panelPadding, vertical = 8.dp),
+                Modifier.padding(vertical = 8.dp),
                 style = AppType.footnote,
                 color = colors.secondaryLabel,
             )
@@ -146,15 +139,14 @@ private fun OrganizerRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .alpha(if (isHidden) 0.45f else 1f)
-            .padding(start = AppLayout.panelPadding, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PackRowLabel(pack, Modifier.weight(1f).alpha(if (isHidden) 0.5f else 1f))
+        PackRowLabel(pack, Modifier.weight(1f).alpha(if (isHidden) 0.6f else 1f))
         Box(
             Modifier
-                .size(width = 44.dp, height = 30.dp)
+                .size(48.dp)
                 .semantics { contentDescription = if (isHidden) "Show ${pack.name}" else "Hide ${pack.name}" }
                 .dimOnPress(onClick = onToggle),
             contentAlignment = Alignment.Center,

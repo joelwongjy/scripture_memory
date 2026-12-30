@@ -5,12 +5,17 @@ enum PackArrangement: String, CaseIterable {
     case books = "Books"
 
     static let storageKey = "packs.arrangement.v1"
+
+    static func saved() -> PackArrangement {
+        UserDefaults.standard.string(forKey: storageKey).flatMap(PackArrangement.init) ?? .packs
+    }
 }
 
 struct BookList: View {
     let packs: [Pack]
     let onOpen: (Pack, Int) -> Void
 
+    @ScaledMetric(relativeTo: .footnote) private var tileWidth: CGFloat = 148
     @State private var expanded: Set<String> = []
 
     private struct Entry: Identifiable {
@@ -29,30 +34,26 @@ struct BookList: View {
         LazyVStack(alignment: .leading, spacing: 8) {
             ForEach(shelves, id: \.testament) { shelf in
                 Text(shelf.testament.rawValue)
-                    .font(.title3.weight(.semibold))
+                    .font(.title2.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, AppLayout.panelPadding)
-                    .padding(.top, 12)
+                    .padding(.top, 16)
                 VStack(spacing: 0) {
                     ForEach(shelf.books, id: \.name) { book in
                         if book.name != shelf.books.first?.name { divider }
                         bookRow(book.name, count: book.entries.count)
                         if expanded.contains(book.name) {
-                            ForEach(book.entries) { entry in
-                                divider
-                                verseRow(entry)
+                            LazyVGrid(columns: columns, spacing: 8) {
+                                ForEach(book.entries) { verseTile($0) }
                             }
+                            .padding(.bottom, 20)
                         }
                     }
                 }
-                .groupedPanel()
-                .roundedRect()
             }
         }
         .padding(.horizontal, AppLayout.screenMargin)
         .padding(.bottom, 24)
         .readableColumn()
-        .analyticsScreen(.books)
     }
 
     private var shelves: [Shelf] {
@@ -67,8 +68,12 @@ struct BookList: View {
         }
     }
 
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: tileWidth, maximum: .infinity), spacing: 8)]
+    }
+
     private var divider: some View {
-        Divider().padding(.leading, AppLayout.panelPadding)
+        Rectangle().fill(AppColour.rule).frame(height: 1)
     }
 
     private func bookRow(_ name: String, count: Int) -> some View {
@@ -78,19 +83,17 @@ struct BookList: View {
                 if isExpanded { expanded.remove(name) } else { expanded.insert(name) }
             }
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 12) {
                 Text(name)
-                    .font(.body.weight(isExpanded ? .semibold : .regular))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                 Spacer(minLength: 8)
                 Text("\(count)")
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                RowChevron()
-                    .rotationEffect(isExpanded ? .degrees(90) : .zero)
+                    .foregroundStyle(AppColour.grey)
+                DisclosureChevron(isExpanded: isExpanded)
             }
-            .padding(.horizontal, AppLayout.panelPadding)
-            .padding(.vertical, AppLayout.panelRowPadding)
+            .padding(.vertical, 18)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -98,19 +101,31 @@ struct BookList: View {
         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
     }
 
-    private func verseRow(_ entry: Entry) -> some View {
+    private func verseTile(_ entry: Entry) -> some View {
         Button {
             onOpen(entry.pack, entry.index)
         } label: {
-            VerseRowLabel(verse: entry.verse, leading: {
-                PackBadge(pack: entry.pack)
-            }, trailing: {
-                RowChevron()
-            })
-            .padding(.horizontal, AppLayout.panelPadding)
-            .padding(.vertical, 10)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(entry.verse.reference)
+                        .font(.headline)
+                        .foregroundStyle(AppColour.ink)
+                    Spacer(minLength: 0)
+                    PackBadge(pack: entry.pack, width: 32)
+                }
+                VerseNumbering.subtitle(for: entry.verse)
+                    .font(.footnote)
+                    .foregroundStyle(AppColour.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .outlined()
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(entry.verse.book) \(entry.verse.reference), \(entry.verse.title)")
         .accessibilityHint("Opens \(entry.pack.name)")
     }
 }

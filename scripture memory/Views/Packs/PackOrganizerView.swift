@@ -11,8 +11,8 @@ struct PackOrganizerView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
+            AppList {
+                AppSection(note: "Drag to reorder. Hidden packs don't appear in Packs, Daily Review, Quiz or Search.") {
                     ForEach(store.arranged(from: allPacks)) { pack in
                         row(pack)
                     }
@@ -21,14 +21,6 @@ struct PackOrganizerView: View {
                                    from: source, to: destination)
                         Analytics.log(.packsReordered)
                     }
-                } header: {
-                    // At the top, not a footer — users won't scroll past every pack
-                    // to read an instruction at the bottom. Footnote/secondary so it
-                    // reads as a caption, not a heading.
-                    Text("Drag to reorder. Hidden packs don't appear in Packs, Daily Review, Quiz or Search.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .textCase(nil)
                 }
             }
             .navigationTitle("Edit Packs")
@@ -39,12 +31,10 @@ struct PackOrganizerView: View {
             // uses `.borderless`, so it still toggles in edit mode.
             .environment(\.editMode, .constant(.active))
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Reset") { showResetConfirm = true }
+                CloseBarItem { dismiss() }
+                BarItem(.trailing) {
+                    BarTextButton("Reset") { showResetConfirm = true }
                         .disabled(!store.hasCustomization)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
                 }
             }
             .alert("Reset Pack Order?", isPresented: $showResetConfirm) {
@@ -70,7 +60,7 @@ struct PackOrganizerView: View {
         let isHidden = store.isHidden(pack.name)
         return HStack(spacing: 8) {
             PackRowLabel(pack: pack)
-                .opacity(isHidden ? 0.5 : 1)
+                .opacity(isHidden ? 0.6 : 1)
 
             Button {
                 store.setHidden(pack.name, !isHidden)
@@ -79,15 +69,12 @@ struct PackOrganizerView: View {
             } label: {
                 Image(systemName: isHidden ? "eye.slash" : "eye")
                     .font(.system(size: 17))
-                    .foregroundStyle(isHidden ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
-                    // Still a 44pt target, but only 30 of it counts toward the
-                    // row's height — the drag handle sets that anyway.
-                    .frame(width: 44, height: 30)
+                    .foregroundStyle(isHidden ? AppColour.grey : AppColour.ink)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(isHidden ? "Show \(pack.name)" : "Hide \(pack.name)")
         }
-        .opacity(isHidden ? 0.45 : 1)
     }
 }

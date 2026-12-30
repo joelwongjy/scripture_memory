@@ -16,10 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -33,18 +30,16 @@ import joel.scripturememory.model.UserPack
 import joel.scripturememory.model.VerseTranslation
 import joel.scripturememory.model.trimmingWhitespacesAndNewlines
 import joel.scripturememory.ui.components.AppSheet
-import joel.scripturememory.ui.components.GroupedSection
-import joel.scripturememory.ui.components.ListRow
+import joel.scripturememory.ui.components.LabelledChoice
+import joel.scripturememory.ui.components.LabelledField
 import joel.scripturememory.ui.components.PickerSheet
 import joel.scripturememory.ui.components.PillRow
-import joel.scripturememory.ui.components.RowDivider
+import joel.scripturememory.ui.components.CloseButton
+import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.StatusLine
-import joel.scripturememory.ui.components.TextButton
-import joel.scripturememory.ui.components.TextFieldRow
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
-import joel.scripturememory.ui.theme.AppType
 
 private const val newPackID = "new"
 
@@ -101,18 +96,7 @@ fun ShareVerseSheet(
     AppSheet(onDismiss = onDismiss, fullHeight = true) { sheet ->
         SheetHeader(
             "Add Verse",
-            leading = { TextButton("Cancel", style = AppType.body, onClick = sheet.dismiss) },
-            trailing = {
-                TextButton(
-                    "Add",
-                    enabled = reference != null && trimmedText.isNotEmpty(),
-                    style = AppType.body.copy(fontWeight = FontWeight.SemiBold),
-                    onClick = {
-                        add()
-                        sheet.dismiss()
-                    },
-                )
-            },
+            leading = { CloseButton(sheet.dismiss) },
         )
         Column(
             Modifier
@@ -124,14 +108,15 @@ fun ShareVerseSheet(
             verticalArrangement = Arrangement.spacedBy(AppLayout.spacing * 1.5f),
         ) {
             Column {
-                GroupedSection {
-                    TextFieldRow(
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LabelledField(
+                        label = "Reference",
+                        example = "Rom 8:28",
+                        isWrong = referenceProblem != null,
                         value = referenceText,
                         onValueChange = { referenceText = it },
                         modifier = Modifier
-                            .focusRequester(referenceFocus)
-                            .semantics { contentDescription = "Reference" },
-                        placeholder = "Reference, like Rom 8:28",
+                            .focusRequester(referenceFocus),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             autoCorrectEnabled = false,
@@ -143,21 +128,14 @@ fun ShareVerseSheet(
                             referenceText = field(BibleReference.replacingBook(referenceText.text, near[i]))
                         })
                     }
-                    RowDivider()
-                    TextFieldRow(
+                    LabelledField(
+                        label = "Title (optional)",
+                        example = "Christ the Center",
                         value = title,
                         onValueChange = { title = it },
-                        modifier = Modifier.semantics { contentDescription = "Title" },
-                        placeholder = "Title (optional)",
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     )
-                    RowDivider()
-                    ListRow(
-                        "Translation",
-                        value = VerseTranslation.displayName(translation),
-                        showsChevron = true,
-                        onClick = { choosingTranslation = true },
-                    )
+                    LabelledChoice("Translation", VerseTranslation.displayName(translation)) { choosingTranslation = true }
                 }
                 if (referenceProblem != null) {
                     StatusLine(referenceProblem.message, icon = R.drawable.ic_warning_circle_fill, tint = AppTheme.colors.red)
@@ -166,25 +144,21 @@ fun ShareVerseSheet(
                 }
             }
 
-            GroupedSection(title = "Verse") {
-                TextFieldRow(
-                    value = text,
-                    onValueChange = { text = it },
-                    modifier = Modifier.semantics { contentDescription = "Verse" },
-                    singleLine = false,
-                    minLines = 3,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                )
-            }
-
-            GroupedSection {
-                ListRow(
-                    "Pack",
-                    value = packName(packID),
-                    showsChevron = true,
-                    onClick = { choosingPack = true },
-                )
-            }
+            LabelledField(
+                label = "Verse",
+                example = "Type or paste the verse",
+                keepsExample = true,
+                value = text,
+                onValueChange = { text = it },
+                singleLine = false,
+                minLines = 3,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            )
+            LabelledChoice("Pack", packName(packID)) { choosingPack = true }
+        }
+        SheetAction("Add Verse", enabled = reference != null && trimmedText.isNotEmpty()) {
+            add()
+            sheet.dismiss()
         }
     }
 

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -40,16 +39,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import joel.scripturememory.R
 import joel.scripturememory.system.HapticEngine
-import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
-private val rowPanelShape = RoundedCornerShape(AppLayout.cornerRadius)
 private val liftedRowShape = RoundedCornerShape(12.dp)
 private val autoScrollZone = 72.dp
 private const val autoScrollMaxPerFrame = 18f
@@ -145,7 +142,7 @@ fun ReorderableRows(
     val colors = AppTheme.colors
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(keys)
-    Column(modifier.fillMaxWidth().background(colors.panel, rowPanelShape)) {
+    Column(modifier.fillMaxWidth()) {
         val from = keys.indexOf(reorder.dragging)
         keys.forEachIndexed { index, rowKey ->
             key(rowKey) {
@@ -165,14 +162,8 @@ fun ReorderableRows(
                         }
                         .then(if (lifted > 0f) Modifier.clip(liftedRowShape) else Modifier)
                         .background(
-                            colors.panel,
-                            when {
-                                isDragged -> liftedRowShape
-                                keys.size == 1 -> rowPanelShape
-                                index == 0 -> RoundedCornerShape(topStart = AppLayout.cornerRadius, topEnd = AppLayout.cornerRadius)
-                                index == keys.lastIndex -> RoundedCornerShape(bottomStart = AppLayout.cornerRadius, bottomEnd = AppLayout.cornerRadius)
-                                else -> RectangleShape
-                            },
+                            if (isDragged) colors.panelRaised else colors.background,
+                            if (isDragged) liftedRowShape else RectangleShape,
                         )
                         .onSizeChanged { reorder.rowHeight = it.height.toFloat() },
                 ) {
@@ -192,7 +183,7 @@ fun ReorderableRows(
                         },
                     )
                     row(index, handle)
-                    if (index < keys.lastIndex) Divider(Modifier.padding(start = AppLayout.panelPadding))
+                    if (index < keys.lastIndex) Divider()
                 }
             }
         }

@@ -125,7 +125,7 @@ fun VerseSearchScreen() {
             if (searchText.isEmpty()) {
                 ContentUnavailable(
                     R.drawable.ic_magnifying_glass,
-                    "Search Verses",
+                    "Search verses",
                     "Find a verse by its words, reference or title.",
                 )
             } else if (results.isEmpty()) {
@@ -162,7 +162,7 @@ private fun SearchField(
                 .clip(FieldShape)
                 .background(colors.panelRaised)
                 .hairlineBorder(FieldShape)
-                .padding(start = 16.dp, end = 6.dp),
+                .padding(start = 16.dp, end = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -178,7 +178,7 @@ private fun SearchField(
             if (value.text.isNotEmpty()) {
                 Box(
                     Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .semantics { contentDescription = "Clear search" }
                         .dimOnPress { onValueChange(TextFieldValue()) },
                     contentAlignment = Alignment.Center,

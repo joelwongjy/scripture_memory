@@ -60,5 +60,7 @@ val Pack.shortName: String
         return name
     }
 
+val Pack.fullName: String get() = name.replace(" · ", ": ")
+
 val Pack.seriesCode: String?
     get() = if (shortName == name) null else VerseNumbering.packCode(name)

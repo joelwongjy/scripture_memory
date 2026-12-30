@@ -81,43 +81,43 @@ struct TestSetupView: View {
     }
 
     var body: some View {
-        List {
-            // Resume card — separate section so it stands apart
-            if let session = savedSession {
-                Section("In Progress") {
-                    resumeRow(session)
+        AppList {
+            Group {
+                // Resume card — separate section so it stands apart
+                if let session = savedSession {
+                    TitledSection("In Progress") {
+                        resumeRow(session)
+                    }
                 }
-            }
 
-            Section("Quick Pick") {
-                shortcutRows
-            }
+                TitledSection("Quick Pick") {
+                    shortcutRows
+                }
 
-            ForEach(packSeries, id: \.title) { series in
-                Section(series.title) {
-                    ForEach(packItems(series.packs)) { item in
-                        switch item {
-                        case .packHeader(let pack):
-                            packHeaderRow(pack)
-                                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 8))
+                ForEach(packSeries, id: \.title) { series in
+                    TitledSection(series.title) {
+                        ForEach(packItems(series.packs)) { item in
+                            switch item {
+                            case .packHeader(let pack):
+                                packHeaderRow(pack)
+                                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
 
-                        case .verse(let verse, let pack):
-                            verseRow(verse, tint: pack.tint)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 40, bottom: 4, trailing: 8))
+                            case .verse(let verse, _):
+                                verseRow(verse)
+                                    .listRowInsets(EdgeInsets(top: 4, leading: 40, bottom: 4, trailing: 8))
+                            }
                         }
                     }
                 }
             }
         }
-        .listStyle(.insetGrouped)
         .animation(AppMotion.content, value: expandedPackIds)
         .animation(AppMotion.content, value: savedSession != nil)
-        .background(Color(.systemGroupedBackground))
         .navigationTitle("Quiz")
         .toolbarTitleDisplayMode(.inlineLarge)
         .analyticsScreen(.quiz)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { deselectAllButton }
+            BarItem(.trailing) { deselectAllButton }
         }
         .onAppear {
             loadPersistedQuizCount()
@@ -143,6 +143,7 @@ struct TestSetupView: View {
         }
         .fullScreenCover(item: $activeSession) { session in
             TestSessionView(session: session, onSessionEnded: clearSession)
+                .closeHaptic()
         }
     }
 
@@ -164,15 +165,13 @@ struct TestSetupView: View {
                     .monospacedDigit()
                 Text(packsText)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
                     .lineLimit(1)
                 ProgressView(value: Double(done), total: Double(total))
                     .tint(Color.accentColor)
             }
             Button("Resume") { activeSession = session }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .fontWeight(.semibold)
+                .buttonStyle(InkButtonStyle(fills: false))
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
@@ -197,15 +196,14 @@ struct TestSetupView: View {
     @ViewBuilder
     private var shortcutRows: some View {
         if let pack = currentPack {
-            shortcutRow(title: "Current pack", detail: pack.name) { select(currentPackUpToCurrent) }
+            shortcutRow(title: "\(pack.shortName) so far", detail: Wording.verses(currentPackUpToCurrent.count)) { select(currentPackUpToCurrent) }
         }
 
         let upToCurrent = versesUpToCurrent()
         if !upToCurrent.isEmpty {
             shortcutRow(
-                title: "Up to current verse",
-                detail: learning.currentVerse.map { "\($0.book) \($0.reference)" }
-                    ?? Wording.verses(upToCurrent.count)
+                title: "Everything so far",
+                detail: Wording.verses(upToCurrent.count)
             ) { select(upToCurrent) }
         }
 
@@ -223,6 +221,7 @@ struct TestSetupView: View {
                 selectedVerseIds = []
                 HapticEngine.light()
             }
+            .buttonStyle(PillButtonStyle())
         }
     }
 
@@ -235,12 +234,12 @@ struct TestSetupView: View {
         } label: {
             HStack {
                 Text(title)
-                    .font(.system(size: 16))
-                    .foregroundStyle(Color.accentColor)
+                    .font(.callout)
+                    .foregroundStyle(AppColour.ink)
                 Spacer()
                 Text(detail)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Color.secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(AppColour.grey)
             }
             .contentShape(Rectangle())
         }
@@ -268,11 +267,12 @@ struct TestSetupView: View {
                 }
                 HapticEngine.light()
             } label: {
-                SelectionCircle(isSelected: allSelected, mixed: someSelected && !allSelected, size: 22, tint: pack.tint)
+                SelectionCircle(isSelected: allSelected, mixed: someSelected && !allSelected, size: 22)
                     .frame(width: 44, height: 56)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(allSelected ? "Deselect all verses in \(pack.name)" : "Select all verses in \(pack.name)")
+            .accessibilityValue(allSelected ? "Selected" : packDetail(pack, selected: selectedInPack))
 
             // ② + ③ Name and chevron — one expand target
             Button {
@@ -281,14 +281,14 @@ struct TestSetupView: View {
             } label: {
                 PackRowLabel(pack: pack, title: pack.shortName, showsBadge: true,
                              detail: packDetail(pack, selected: selectedInPack)) {
-                    RowChevron()
-                        .rotationEffect(isExpanded ? .degrees(90) : .zero)
+                    DisclosureChevron(isExpanded: isExpanded)
                         .frame(width: 44, height: 56)
                 }
                 .frame(maxHeight: .infinity)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isExpanded ? "Collapse \(pack.name)" : "Expand \(pack.name) to pick individual verses")
+            .accessibilityValue(packDetail(pack, selected: selectedInPack))
         }
     }
 
@@ -304,15 +304,15 @@ struct TestSetupView: View {
 
     /// One line: tick, card number, title, reference. Tapping the row toggles it
     /// in or out of the quiz; the trailing arrow selects everything up to here.
-    private func verseRow(_ verse: Verse, tint: Color) -> some View {
+    private func verseRow(_ verse: Verse) -> some View {
         let isSelected = selectedVerseIds.contains(verse.id)
         return Button {
             if isSelected { selectedVerseIds.remove(verse.id) }
             else          { selectedVerseIds.insert(verse.id) }
             HapticEngine.light()
         } label: {
-            VerseRowLabel(verse: verse, leading: {
-                SelectionCircle(isSelected: isSelected, tint: tint)
+            VerseRowLabel(verse: verse, previewLines: 1, leading: {
+                SelectionCircle(isSelected: isSelected)
             }, trailing: {})
             .padding(.vertical, 2)
             // Room for the "up to here" control overlaid at the trailing edge.
@@ -381,18 +381,10 @@ struct TestSetupView: View {
     // MARK: - Bottom Bar
 
     private var bottomBar: some View {
-        BottomActionBar { bottomBarContent }
-    }
-
-    private var bottomBarContent: some View {
-        VStack(spacing: 12) {
-            if selectedCount > 1 {
-                QuizCountPicker(count: $quizCount, maximum: selectedCount)
-            }
-            PrimaryActionButton(title: selectedCount == 1 ? "Quiz 1 Verse" : "Start") {
-                if savedSession != nil { showOverwriteAlert = true }
-                else                   { launchNewSession() }
-            }
+        CountActionBar(count: $quizCount, maximum: selectedCount,
+                       title: selectedCount == 1 ? "Quiz 1 Verse" : "Start") {
+            if savedSession != nil { showOverwriteAlert = true }
+            else                   { launchNewSession() }
         }
     }
 

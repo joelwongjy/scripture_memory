@@ -16,28 +16,26 @@ struct QuizCountPicker: View {
     private func clamp(_ n: Int) -> Int { max(1, min(n, upperBound)) }
 
     var body: some View {
-        HStack {
+        HStack(spacing: 4) {
             stepButton("minus", label: "Fewer verses", enabled: clampedCount > 1) { set(clampedCount - 1) }
-            Spacer(minLength: 8)
-            VStack(spacing: 2) {
+            VStack(spacing: 0) {
                 TextField("\(clampedCount)", text: $draft)
                     .keyboardType(.numberPad)
                     .textContentType(nil)
                     .autocorrectionDisabled()
                     .focused($typing)
                     .multilineTextAlignment(.center)
-                    .font(.system(.title, design: .rounded).weight(.bold))
+                    .font(.title3.weight(.semibold))
                     .monospacedDigit()
-                    .frame(width: 96)
-                    .padding(.vertical, 2)
-                    .background(Color(.tertiarySystemFill), in: Capsule())
+                    .frame(minWidth: 56)
                     .accessibilityLabel("Verses to quiz")
                     .accessibilityValue("\(clampedCount) of \(maximum)")
-                Text(clampedCount == upperBound ? "all verses" : "of \(maximum) verses")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(clampedCount == upperBound ? "all" : "of \(maximum)")
+                    .font(.caption)
+                    .foregroundStyle(AppColour.grey)
+                    .accessibilityHidden(true)
             }
-            Spacer(minLength: 8)
+            .fixedSize()
             stepButton("plus", label: "More verses", enabled: clampedCount < upperBound) { set(clampedCount + 1) }
         }
         .toolbar {
@@ -73,13 +71,8 @@ struct QuizCountPicker: View {
 
     private func stepButton(_ symbol: String, label: String, enabled: Bool,
                             action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.title3.weight(.semibold))
-                .frame(width: 30, height: 30)
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
+        Button(action: action) { RoundSymbol(name: symbol) }
+        .buttonStyle(.plain)
         .buttonRepeatBehavior(.enabled)
         .disabled(!enabled)
         .accessibilityLabel(label)

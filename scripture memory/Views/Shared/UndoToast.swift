@@ -40,10 +40,10 @@ struct UndoToast: View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color.green)
+                .foregroundStyle(AppColour.good)
 
             Text(message)
-                .font(.system(size: 14, weight: .medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -52,19 +52,18 @@ struct UndoToast: View {
 
             Button(action: onUndo) {
                 Text("Undo")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .textAction(.footnote)
                     // Padded to a comfortable target — the toast is short-lived, so
                     // a miss costs the user the whole affordance.
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
         .padding(.leading, 14)
         .padding(.trailing, 2)
-        .padding(.vertical, 6)
+        .padding(.vertical, 2)
         .background(
             Capsule(style: .continuous)
                 .fill(.regularMaterial)
@@ -108,7 +107,7 @@ extension View {
 
     /// How long an undo stays available: long enough to catch a misfire, short
     /// enough not to cover the controls underneath for long.
-    private static var undoToastSeconds: Double { 3 }
+    private static var undoToastSeconds: Double { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning ? 20 : 5 }
 
     /// Floats `toast` over the bottom edge until it's undone or times out.
     ///
@@ -138,6 +137,7 @@ extension View {
                 // Cancellation (view removed, or a newer toast) must not dismiss the
                 // replacement, hence the explicit cancellation check.
                 .task(id: state.id) {
+                    AccessibilityNotification.Announcement("\(state.message). Undo available.").post()
                     try? await Task.sleep(for: .seconds(Self.undoToastSeconds))
                     guard !Task.isCancelled else { return }
                     withAnimation(AppMotion.content) {

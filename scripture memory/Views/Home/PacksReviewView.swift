@@ -13,38 +13,41 @@ struct PacksReviewView: View {
     @AppStorage(NewCardCap.unitKey)   private var newCapUnit:   NewCapUnit = NewCardCap.fallback.unit
     @AppStorage(NewCardCap.dailyReviewCapKey) private var dailyReviewCap: Int = NewCardCap.dailyReviewCapDefault
 
-    private static let columnWidth: CGFloat = 36
+    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 36
+    @Environment(\.dynamicTypeSize) private var dynamicType
 
     private var packs: [Pack] { packPrefs.visible(from: bibleVersion.packs) }
 
     var body: some View {
-        List {
-            let today = todaysReview
-            Section {
-                columnHeadings
-                ForEach(packs) { pack in
-                    Toggle(isOn: Binding(
-                        get: { store.isActive(pack.name) },
-                        set: { store.setActive(pack.name, $0) }
-                    )) {
-                        HStack(spacing: 8) {
-                            PackRowLabel(pack: pack, titleLineLimit: 2)
-                            Spacer(minLength: 0)
-                            waiting(in: pack, today: today)
+        AppList {
+            Group {
+                let today = todaysReview
+                AppSection(note: "All packs are reviewed by default. Turn one off to skip its verses in Daily Review.") {
+                    if !dynamicType.isAccessibilitySize { columnHeadings }
+                    ForEach(packs) { pack in
+                        Toggle(isOn: Binding(
+                            get: { store.isActive(pack.name) },
+                            set: { store.setActive(pack.name, $0) }
+                        )) {
+                            if dynamicType.isAccessibilitySize {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    PackRowLabel(pack: pack, titleLineLimit: 3)
+                                    waiting(in: pack, today: today)
+                                }
+                            } else {
+                                HStack(spacing: 8) {
+                                    PackRowLabel(pack: pack, titleLineLimit: 2)
+                                    Spacer(minLength: 0)
+                                    waiting(in: pack, today: today)
+                                }
+                            }
                         }
                     }
-                    .tint(.accentColor)
                 }
-            } header: {
-                // Top, not footer — the tip is useless after a 15-pack scroll.
-                // Footnote/secondary so it reads as a caption, not a heading.
-                Text("All packs are reviewed by default. Turn one off to skip its verses in Daily Review.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .textCase(nil)
             }
         }
         .navigationTitle("Packs in Review")
+        .bareBackButton()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -55,16 +58,15 @@ struct PacksReviewView: View {
             Spacer(minLength: 0)
             HStack(spacing: 0) {
                 ForEach(["New", "Learn", "Due"], id: \.self) { title in
-                    Text(title).frame(width: Self.columnWidth)
+                    Text(title).frame(width: columnWidth)
                 }
             }
             Toggle("", isOn: .constant(true)).labelsHidden().hidden()
         }
         .font(.caption.weight(.medium))
-        .foregroundStyle(.secondary)
-        .frame(height: 12)
+        .foregroundStyle(AppColour.grey)
         .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 0, trailing: 20))
+        .listRowInsets(EdgeInsets(top: 10, leading: AppLayout.screenMargin, bottom: 0, trailing: AppLayout.screenMargin))
         .accessibilityHidden(true)
     }
 
@@ -78,12 +80,18 @@ struct PacksReviewView: View {
         let new = mine.filter { store.state(for: $0) == nil && !learnt.contains($0.srsKey) }.count
         let learn = mine.filter { store.state(for: $0)?.phase == .learning }.count
         let review = mine.count - new - learn
-        return HStack(spacing: 0) {
-            column(new, ReviewColor.new)
-            column(learn, ReviewColor.learn)
-            column(review, ReviewColor.due)
+        return Group {
+            if dynamicType.isAccessibilitySize {
+                Text("\(new) new, \(learn) learn, \(review) due").foregroundStyle(AppColour.grey)
+            } else {
+                HStack(spacing: 0) {
+                    column(new, ReviewColor.new)
+                    column(learn, ReviewColor.learn)
+                    column(review, ReviewColor.due)
+                }
+            }
         }
-        .font(.system(size: 15, weight: .semibold, design: .rounded))
+        .font(.subheadline.weight(.semibold))
         .monospacedDigit()
         .opacity(store.isActive(pack.name) ? 1 : 0.4)
         .accessibilityElement(children: .ignore)
@@ -99,7 +107,7 @@ struct PacksReviewView: View {
 
     private func column(_ value: Int, _ color: Color) -> some View {
         Text("\(value)")
-            .foregroundStyle(value > 0 ? color : Color(.tertiaryLabel))
-            .frame(width: Self.columnWidth)
+            .foregroundStyle(value > 0 ? color : AppColour.grey)
+            .frame(width: columnWidth)
     }
 }

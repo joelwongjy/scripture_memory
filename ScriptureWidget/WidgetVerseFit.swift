@@ -36,7 +36,7 @@ private func measuredTitleHeight(_ text: String, width: CGFloat, size: CGFloat, 
 
 /// Height of a plain line (the reference).
 private func measuredLineHeight(_ size: CGFloat) -> CGFloat {
-    ceil(UIFont.systemFont(ofSize: size).lineHeight)
+    ceil((UIFont(name: AppFont.family, size: size) ?? .systemFont(ofSize: size)).lineHeight)
 }
 
 /// The whole verse block — title, reference and body — scaled as one.
@@ -98,7 +98,7 @@ struct FittedVerseBlock: View {
                     .minimumScaleFactor(0.8)
                 Spacer().frame(height: gap1 * k)
                 Text(reference)
-                    .font(.system(size: baseRef * k, weight: .medium))
+                    .font(.custom(AppFont.family, fixedSize: baseRef * k).weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer().frame(height: gap2 * k)

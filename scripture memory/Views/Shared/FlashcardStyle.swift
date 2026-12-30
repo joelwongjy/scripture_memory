@@ -38,10 +38,10 @@ struct StudyCardFooter: View {
                     Image(systemName: "bookmark.fill").font(.system(size: 8, weight: .bold))
                     Text("Current").font(.system(size: 9, weight: .bold))
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(AppColour.onInk)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(Capsule().fill(Color.accentColor))
+                .background(Capsule().fill(AppColour.ink))
                 .accessibilityLabel("Current verse")
             }
         }

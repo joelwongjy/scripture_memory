@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -27,11 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.io.File
 import joel.scripturememory.R
@@ -51,21 +50,21 @@ import joel.scripturememory.ui.components.AppSheet
 import joel.scripturememory.ui.components.ContentUnavailable
 import joel.scripturememory.ui.components.DisclosureRow
 import joel.scripturememory.ui.components.GroupedSection
-import joel.scripturememory.ui.components.Icon
-import joel.scripturememory.ui.components.LabeledFieldRow
+import joel.scripturememory.ui.components.LabelledField
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ProgressPanel
 import joel.scripturememory.ui.components.RowDivider
+import joel.scripturememory.ui.components.CloseButton
+import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.StepNumber
+import joel.scripturememory.ui.components.SymbolDisc
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.ToggleRow
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
-import joel.scripturememory.ui.theme.sizeInDp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -153,22 +152,7 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
         val current = stage
         SheetHeader(
             "Import from Anki",
-            leading = {
-                if (current !is Stage.Done) TextButton("Cancel", style = AppType.body, onClick = sheet.dismiss)
-            },
-            trailing = {
-                val bold = AppType.body.copy(fontWeight = FontWeight.SemiBold)
-                when (current) {
-                    is Stage.Review -> TextButton(
-                        "Import",
-                        enabled = includes.any { it } || (includeMatches && current.plan.matches.isNotEmpty()),
-                        style = bold,
-                        onClick = { apply(current.plan) },
-                    )
-                    is Stage.Done -> TextButton("Done", style = bold, onClick = sheet.dismiss)
-                    else -> Unit
-                }
-            },
+            leading = { CloseButton(sheet.dismiss) },
         )
         when (current) {
             Stage.Reading -> Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -176,11 +160,7 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
             }
             Stage.Intro -> {
                 ScrollingSections { Intro() }
-                PrimaryButton(
-                    "Choose File",
-                    Modifier.padding(horizontal = AppLayout.screenMargin).padding(top = 8.dp, bottom = 8.dp),
-                    onClick = { chooser.launch(documentTypes) },
-                )
+                SheetAction("Choose File") { chooser.launch(documentTypes) }
             }
             is Stage.Failed -> Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
                 ContentUnavailable(
@@ -196,9 +176,9 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
                     },
                 )
             }
-            else -> ScrollingSections {
-                when (current) {
-                    is Stage.Review -> Review(
+            is Stage.Review -> {
+                ScrollingSections {
+                    Review(
                         plan = current.plan,
                         includes = includes,
                         names = names,
@@ -208,8 +188,15 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
                         showsSkipped = showsSkipped,
                         onToggleSkipped = { showsSkipped = !showsSkipped },
                     )
-                    is Stage.Done -> Done(current.summary)
                 }
+                SheetAction(
+                    "Import",
+                    enabled = includes.any { it } || (includeMatches && current.plan.matches.isNotEmpty()),
+                ) { apply(current.plan) }
+            }
+            is Stage.Done -> {
+                ScrollingSections { Done(current.summary) }
+                SheetAction("Done", onClick = sheet.dismiss)
             }
         }
     }
@@ -232,20 +219,20 @@ private fun ColumnScope.ScrollingSections(content: @Composable () -> Unit) {
 private fun Intro() {
     val colors = AppTheme.colors
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = AppLayout.panelPadding, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(R.drawable.ic_download, size = AppType.largeTitle.sizeInDp().dp * 1.2f, tint = colors.accent)
+        SymbolDisc(R.drawable.ic_download)
         Text(
-            "Bring Your Deck",
+            "Bring your deck",
             Modifier.semantics { heading() },
             style = AppType.title2,
             color = colors.label,
             textAlign = TextAlign.Center,
         )
         Text(
-            "Bring your verses and review schedule.",
+            "Your verses and review schedule come with it.",
             style = AppType.body,
             color = colors.secondaryLabel,
             textAlign = TextAlign.Center,
@@ -293,17 +280,16 @@ private fun Review(
         ) {
             ToggleRow("Import as Pack", checked = includes[i], onCheckedChange = { includes[i] = it })
             if (includes[i]) {
-                RowDivider()
-                LabeledFieldRow(
-                    "Pack Name",
+                LabelledField(
+                    label = "Pack name",
+                    example = UserPack.defaultName,
+                    keepsExample = true,
                     value = names[i],
                     onValueChange = { names[i] = it },
-                    placeholder = UserPack.defaultName,
-                    textColor = colors.accent,
+                    modifier = Modifier.padding(vertical = 6.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
                 if (withProgress > 0) {
-                    RowDivider()
                     ToggleRow("Use Anki Schedule", checked = schedules[i], onCheckedChange = { schedules[i] = it })
                 }
                 deck.verses.firstOrNull()?.let { first ->
@@ -311,10 +297,10 @@ private fun Review(
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
+                            .padding(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(listOfNotNull(first.reference.display, first.version).joinToString(" · "), style = AppType.body, color = colors.label)
+                        Text(listOfNotNull(first.reference.display, first.version).joinToString(" "), style = AppType.body, color = colors.label)
                         Text(first.text, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 2)
                     }
                 }
@@ -341,7 +327,7 @@ private fun Review(
                     RowDivider()
                     Text(
                         front.ifEmpty { "Empty note" },
-                        Modifier.fillMaxWidth().padding(horizontal = AppLayout.panelPadding, vertical = 10.dp),
+                        Modifier.fillMaxWidth().padding(vertical = 10.dp),
                         style = AppType.subheadline,
                         color = colors.secondaryLabel,
                         maxLines = 2,
@@ -354,7 +340,7 @@ private fun Review(
 
 @Composable
 private fun Done(summary: AnkiImportSummary) {
-    GroupedSection(footer = "Known cards come up in Daily Review when due.") {
+    GroupedSection(title = "Imported", footer = "Known cards come up in Daily Review when due.") {
         val rows = buildList {
             if (summary.versesAdded > 0) {
                 add("Verses added" to "${summary.versesAdded}")

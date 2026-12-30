@@ -30,15 +30,15 @@ struct JumpToCurrentButton: View {
                     .font(.system(size: expanded ? 12 : 15, weight: .bold))
                 if expanded {
                     Text("Jump to current verse")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                         .fixedSize()
                 }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(AppColour.onInk)
             .padding(.horizontal, expanded ? 14 : 0)
-            .padding(.vertical, expanded ? 10 : 0)
+            
             // Collapsed form stays a 44pt circular tap target (Apple minimum).
-            .frame(minWidth: expanded ? 0 : 44, minHeight: expanded ? 0 : 44)
+            .frame(minWidth: expanded ? 0 : 44, minHeight: 44)
             .background(Capsule().fill(Color.accentColor))
             .shadow(color: .black.opacity(0.22), radius: 6, x: 0, y: 3)
             .contentShape(Capsule())

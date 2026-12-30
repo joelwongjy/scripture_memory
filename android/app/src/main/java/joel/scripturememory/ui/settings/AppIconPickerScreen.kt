@@ -87,11 +87,11 @@ private fun IconOptionSection(
     selectedIcon: AppIconOption,
 ) {
     val iconShape = RoundedCornerShape(12.dp)
-    val borderColor = AppTheme.colors.separator.copy(alpha = 0.4f)
+    val borderColor = AppTheme.colors.line
 
     GroupedSection(title = title) {
         options.forEachIndexed { index, option ->
-            if (index > 0) RowDivider(AppLayout.panelPadding + 66.dp)
+            if (index > 0) RowDivider(66.dp)
             val isSelected = option == selectedIcon
             Row(
                 Modifier
@@ -102,7 +102,7 @@ private fun IconOptionSection(
                         role = Role.RadioButton
                     }
                     .clickable { AppIconManager.select(option) }
-                    .padding(horizontal = AppLayout.panelPadding, vertical = 8.dp),
+                    .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(

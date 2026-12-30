@@ -1,20 +1,20 @@
 package joel.scripturememory.ui.packs
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -25,15 +25,15 @@ import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Testament
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
-import joel.scripturememory.ui.components.RowChevron
+import joel.scripturememory.ui.components.DisclosureChevron
+import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.VerseRowLabel
-import joel.scripturememory.ui.components.groupedRow
+import joel.scripturememory.ui.components.outlined
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.readableColumn
+import joel.scripturememory.ui.components.verseRowSubtitle
 import joel.scripturememory.ui.theme.AppLayout
-import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
@@ -65,57 +65,69 @@ internal fun bookShelves(packs: List<Pack>): List<BookShelf> {
     }
 }
 
-private class BookRow(val name: String, val count: Int, val entry: BookEntry?)
+internal val BookTileMinimum = 148.dp
+internal val BookTileGap = 8.dp
+
+private sealed interface BookRow {
+    val key: String
+
+    class Header(val name: String, val count: Int, val isFirst: Boolean) : BookRow {
+        override val key = "book_$name"
+    }
+
+    class Tiles(val entries: List<BookEntry>, val isLast: Boolean) : BookRow {
+        override val key = "tiles_${entries.first().verse.srsKey}"
+    }
+}
 
 internal fun LazyListScope.bookSections(
     shelves: List<BookShelf>,
     expanded: Set<String>,
+    columns: Int,
     onToggle: (String) -> Unit,
     onOpen: (Pack, Int) -> Unit,
 ) {
     shelves.forEach { shelf ->
         item(key = "testament_${shelf.testament}") {
-            Text(
+            ListHeading(
                 shelf.testament.title,
                 Modifier
                     .animateItem()
                     .readableColumn()
                     .fillMaxWidth()
-                    .padding(horizontal = AppLayout.screenMargin + AppLayout.panelPadding)
-                    .padding(top = 20.dp, bottom = 8.dp)
-                    .semantics { heading() },
-                style = AppType.title3,
-                color = AppTheme.colors.label,
+                    .padding(horizontal = AppLayout.screenMargin)
+                    .padding(top = 24.dp, bottom = 4.dp),
             )
         }
-        val rows = shelf.books.flatMap { (name, entries) ->
-            listOf(BookRow(name, entries.size, null)) +
-                if (name in expanded) entries.map { BookRow(name, entries.size, it) } else emptyList()
+        val rows = shelf.books.flatMapIndexed { i, (name, entries) ->
+            val tiles = if (name in expanded) entries.chunked(columns) else emptyList()
+            listOf(BookRow.Header(name, entries.size, isFirst = i == 0)) +
+                tiles.mapIndexed { t, row -> BookRow.Tiles(row, isLast = t == tiles.lastIndex) }
         }
-        items(rows.size, key = { i -> rows[i].entry?.let { "verse_${it.verse.srsKey}" } ?: "book_${rows[i].name}" }) { i ->
-            val row = rows[i]
+        items(rows.size, key = { rows[it].key }) { i ->
             Column(
                 Modifier
                     .animateItem()
                     .readableColumn()
-                    .padding(horizontal = AppLayout.screenMargin)
-                    .groupedRow(i, rows.size),
+                    .padding(horizontal = AppLayout.screenMargin),
             ) {
-                if (i > 0) RowDivider()
-                val entry = row.entry
-                if (entry == null) {
-                    BookHeader(row.name, row.count, row.name in expanded) { onToggle(row.name) }
-                } else {
-                    VerseRowLabel(
-                        entry.verse,
+                when (val row = rows[i]) {
+                    is BookRow.Header -> {
+                        if (!row.isFirst) RowDivider()
+                        BookHeader(row.name, row.count, row.name in expanded) { onToggle(row.name) }
+                    }
+                    is BookRow.Tiles -> Row(
                         Modifier
-                            .pressable(pressedScale = 1f, pressedAlpha = 0.55f, label = "Open ${entry.pack.name}") {
-                                onOpen(entry.pack, entry.index)
-                            }
-                            .padding(horizontal = AppLayout.panelPadding, vertical = 10.dp),
-                        leading = { PackBadge(entry.pack) },
-                        trailing = { RowChevron() },
-                    )
+                            .fillMaxWidth()
+                            .padding(bottom = if (row.isLast) 20.dp else BookTileGap)
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(BookTileGap),
+                    ) {
+                        row.entries.forEach { entry ->
+                            VerseTile(entry, Modifier.weight(1f).fillMaxHeight()) { onOpen(entry.pack, entry.index) }
+                        }
+                        repeat(columns - row.entries.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
         }
@@ -123,9 +135,37 @@ internal fun LazyListScope.bookSections(
 }
 
 @Composable
+private fun VerseTile(entry: BookEntry, modifier: Modifier, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    val verse = entry.verse
+    Column(
+        modifier
+            .semantics(mergeDescendants = true) {}
+            .pressable(label = "Open ${entry.pack.name}", onClick = onClick)
+            .outlined()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                verse.reference,
+                Modifier.weight(1f).semantics { contentDescription = "${verse.book} ${verse.reference}" },
+                style = AppType.headline,
+                color = colors.label,
+            )
+            PackBadge(entry.pack, width = 32.dp)
+        }
+        Text(verseRowSubtitle(verse), style = AppType.footnote, color = colors.secondaryLabel)
+    }
+}
+
+@Composable
 private fun BookHeader(name: String, count: Int, isExpanded: Boolean, onClick: () -> Unit) {
     val colors = AppTheme.colors
-    val turn by animateFloatAsState(if (isExpanded) 90f else 0f, AppMotion.repeated(), label = "chevron")
     Row(
         Modifier
             .fillMaxWidth()
@@ -134,17 +174,17 @@ private fun BookHeader(name: String, count: Int, isExpanded: Boolean, onClick: (
                 stateDescription = if (isExpanded) "Expanded" else "Collapsed"
             }
             .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onClick)
-            .padding(horizontal = AppLayout.panelPadding, vertical = AppLayout.panelRowPadding),
+            .padding(vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             name,
             Modifier.weight(1f),
-            style = AppType.body.copy(fontWeight = if (isExpanded) FontWeight.SemiBold else FontWeight.Normal),
+            style = AppType.body.copy(fontWeight = FontWeight.Medium),
             color = colors.label,
         )
         Text("$count", style = AppType.body, color = colors.secondaryLabel)
-        Box(Modifier.graphicsLayer { rotationZ = turn }) { RowChevron() }
+        DisclosureChevron(isExpanded)
     }
 }

@@ -31,11 +31,11 @@ enum class AppIconOption(
     Dep6("dep_6", "joel.scripturememory.MainActivityAliasDep6", "DEP 6: Witnessing", R.drawable.icon_preview_dep_6),
     Dep7("dep_7", "joel.scripturememory.MainActivityAliasDep7", "DEP 7: The Lordship of Christ", R.drawable.icon_preview_dep_7),
     Dep8("dep_8", "joel.scripturememory.MainActivityAliasDep8", "DEP 8: World Vision", R.drawable.icon_preview_dep_8),
-    Tms180S1("tms_180_s1", "joel.scripturememory.MainActivityAliasTms180S1", "TMS 180 · Getting to Know God", R.drawable.icon_preview_tms_180_s1),
-    Tms180S2("tms_180_s2", "joel.scripturememory.MainActivityAliasTms180S2", "TMS 180 · Growing in Love", R.drawable.icon_preview_tms_180_s2),
-    Tms180S3("tms_180_s3", "joel.scripturememory.MainActivityAliasTms180S3", "TMS 180 · Growing in Faith", R.drawable.icon_preview_tms_180_s3),
-    Tms180S4("tms_180_s4", "joel.scripturememory.MainActivityAliasTms180S4", "TMS 180 · Walking in Victory", R.drawable.icon_preview_tms_180_s4),
-    Tms180S5("tms_180_s5", "joel.scripturememory.MainActivityAliasTms180S5", "TMS 180 · Sharing Christ with Others", R.drawable.icon_preview_tms_180_s5);
+    Tms180S1("tms_180_s1", "joel.scripturememory.MainActivityAliasTms180S1", "TMS 180: Getting to Know God", R.drawable.icon_preview_tms_180_s1),
+    Tms180S2("tms_180_s2", "joel.scripturememory.MainActivityAliasTms180S2", "TMS 180: Growing in Love", R.drawable.icon_preview_tms_180_s2),
+    Tms180S3("tms_180_s3", "joel.scripturememory.MainActivityAliasTms180S3", "TMS 180: Growing in Faith", R.drawable.icon_preview_tms_180_s3),
+    Tms180S4("tms_180_s4", "joel.scripturememory.MainActivityAliasTms180S4", "TMS 180: Walking in Victory", R.drawable.icon_preview_tms_180_s4),
+    Tms180S5("tms_180_s5", "joel.scripturememory.MainActivityAliasTms180S5", "TMS 180: Sharing Christ with Others", R.drawable.icon_preview_tms_180_s5);
 
     val displayName: String
         get() = when (this) {

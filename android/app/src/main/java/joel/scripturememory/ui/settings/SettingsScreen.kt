@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,8 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import joel.scripturememory.model.AnkiExporter
-import androidx.core.content.FileProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -43,10 +40,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import java.io.File
 import joel.scripturememory.BuildConfig
 import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
+import joel.scripturememory.model.AnkiExporter
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.CardAppearance
@@ -61,46 +61,43 @@ import joel.scripturememory.model.StudyMode
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.AppIconManager
 import joel.scripturememory.system.Background
-import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import joel.scripturememory.system.NotificationManager
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
 import joel.scripturememory.ui.components.AppMenu
-import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.AppSheet
 import joel.scripturememory.ui.components.GroupedSection
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.LargeTitleColumn
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.LocalNavigator
+import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.PickerSheet
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.SegmentedControl
 import joel.scripturememory.ui.components.SelectionMark
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.Stepper
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TimeWheelPicker
 import joel.scripturememory.ui.components.ToggleRow
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.dimOnPress
+import joel.scripturememory.ui.components.textActionStyle
 import joel.scripturememory.ui.onboarding.LearningSetupScreen
-import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
-import joel.scripturememory.ui.theme.CardFont
-import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val hardModeKey = "hardMode"
-private val iconRowInset = AppLayout.panelPadding + 36.dp
+private val iconRowInset = 36.dp
 
 private fun logSetting(setting: String, value: String) {
     Analytics.log(AnalyticsEvent.SettingChanged(setting, value))
@@ -271,12 +268,11 @@ fun SettingsScreen() {
         }
 
         GroupedSection(title = "Learning") {
-            ValueRow(
-                title = "Current Verse",
-                icon = R.drawable.ic_bookmark_fill,
-                value = currentLearningLabel,
-                trailingIcon = R.drawable.ic_caret_right,
+            ListRow(
+                title = "Current verse",
+                subtitle = currentLearningLabel,
                 onClick = { showLearningSetup = true },
+                trailing = { Text("Change", style = textActionStyle(AppType.body), color = AppTheme.colors.label) },
             )
         }
 
@@ -296,7 +292,7 @@ fun SettingsScreen() {
                 Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 52.dp)
-                    .padding(horizontal = AppLayout.panelPadding, vertical = 9.dp),
+                    .padding(vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RowLabel("Count Per", R.drawable.ic_calendar, Modifier.weight(1f))
@@ -399,7 +395,6 @@ fun SettingsScreen() {
                 ListRow(
                     if (exporting) "Preparing Deck…" else "Export to Anki",
                     leading = { RowIcon(R.drawable.ic_export) },
-                    titleColor = AppTheme.colors.accent,
                     enabled = !exporting,
                     onClick = { showsExportMenu = true },
                 )
@@ -413,7 +408,7 @@ fun SettingsScreen() {
                     )
                 }
             }
-            RowDivider()
+            RowDivider(iconRowInset)
             ListRow(
                 "Reset Review Progress",
                 leading = { RowIcon(R.drawable.ic_arrow_counter_clockwise, AppTheme.colors.red) },
@@ -443,7 +438,7 @@ fun SettingsScreen() {
                 Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp, bottom = 28.dp),
-                style = CardFont.serif(14.sp),
+                style = AppType.footnote,
                 color = AppTheme.colors.secondaryLabel,
                 textAlign = TextAlign.Center,
             )
@@ -470,7 +465,7 @@ fun SettingsScreen() {
         AppSheet(onDismiss = { showTimePicker = false }) { sheet ->
             SheetHeader(
                 title = "Time",
-                trailing = { TextButton("Done", style = AppType.headline, onClick = sheet.dismiss) },
+                leading = { CloseButton(sheet.dismiss) },
             )
             TimeWheelPicker(
                 hour = reminderHour,
@@ -555,7 +550,7 @@ private fun reminderTimeLabel(context: android.content.Context, hour: Int, minut
 }
 
 @Composable
-private fun RowIcon(icon: Int, tint: Color = AppTheme.colors.accent) {
+private fun RowIcon(icon: Int, tint: Color = AppTheme.colors.label) {
     Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
         Icon(icon, size = 22.dp, tint = tint)
     }
@@ -577,7 +572,7 @@ private fun ValueRow(title: String, icon: Int, value: String, trailingIcon: Int,
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .dimOnPress(onClick = onClick)
-            .padding(horizontal = AppLayout.panelPadding, vertical = 12.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RowIcon(icon)
@@ -603,19 +598,11 @@ private fun CapRow(icon: Int, title: String, value: Int, range: IntRange, onValu
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .padding(horizontal = AppLayout.panelPadding, vertical = 9.dp),
+            .padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RowLabel(title, icon, Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
-        Text(
-            "$value",
-            Modifier.padding(end = 8.dp).widthIn(min = 16.dp),
-            style = AppType.body.copy(fontFeatureSettings = "tnum"),
-            color = AppTheme.colors.secondaryLabel,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-        )
         Stepper(value, range, title, onValueChange)
     }
 }

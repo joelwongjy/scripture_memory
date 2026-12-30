@@ -11,6 +11,7 @@ struct AnkiImportView: View {
     @State private var decks: [AnkiImporter.DeckChoice] = []
     @State private var includeMatches = true
     @State private var showsSkipped = false
+    @FocusState private var namingDeck: String?
 
     private enum Stage {
         case intro
@@ -30,7 +31,8 @@ struct AnkiImportView: View {
             content
                 .navigationTitle("Import from Anki")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { toolbar }
+                .toolbar { CloseBarItem { dismiss() } }
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: Self.types) { result in
             if case .success(let url) = result { read(url) }
@@ -61,96 +63,81 @@ struct AnkiImportView: View {
         case .reading:
             ProgressView("Reading…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(.systemGroupedBackground))
+                .background(AppColour.page)
         case .review(let plan):
             review(plan)
         case .failed(let message):
-            ContentUnavailableView {
-                Label("Couldn’t Read This File", systemImage: "doc.questionmark")
-            } description: {
-                Text(message)
-            } actions: {
+            EmptyMessage(title: "Couldn’t Read This File", symbol: "doc.questionmark", message: message) {
                 Button("Choose Another File") { choosing = true }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(InkButtonStyle(fills: false))
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColour.page)
         case .done(let summary):
             done(summary)
         }
     }
 
     private var intro: some View {
-        List {
-            Section {
-                VStack(spacing: 10) {
-                    Image(systemName: "square.and.arrow.down.on.square.fill")
-                        .font(.largeTitle)
-                        .foregroundStyle(Color.accentColor)
-                        .accessibilityHidden(true)
-                    Text("Bring Your Deck")
-                        .font(.title2.weight(.bold))
-                    Text("Bring your verses and review schedule.")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                }
-                .multilineTextAlignment(.center)
+        AppList {
+            AppSection {
+                ScreenIntro(symbol: "square.and.arrow.down", title: "Bring your deck",
+                            message: "Your verses and review schedule come with it.")
                 .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
+                .padding(.vertical, 12)
+                .listRowSeparator(.hidden)
             }
-            Section {
-                Label("Choose your deck, then Export.", systemImage: "1.circle")
-                Label("Pick Anki Deck Package, with scheduling.", systemImage: "2.circle")
-                Label("Save to Files, then choose it below.", systemImage: "3.circle")
-            } header: {
-                Text("Export from Anki")
-            } footer: {
-                Text("Works with AnkiMobile, AnkiDroid and desktop Anki.")
+            AppSection(title: "Export from Anki", footer: "Works with AnkiMobile, AnkiDroid and desktop Anki.") {
+                step(1, "Choose your deck, then Export.")
+                step(2, "Pick Anki Deck Package, with scheduling.")
+                step(3, "Save to Files, then choose it below.")
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button {
-                choosing = true
-            } label: {
-                Text("Choose File")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            PrimaryActionButton(title: "Choose File") { choosing = true }
             .padding(.horizontal, AppLayout.screenMargin)
             .padding(.bottom, 8)
         }
     }
 
+    private func step(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Text("\(number)").monospacedDigit().foregroundStyle(AppColour.grey).accessibilityHidden(true)
+            Text(text)
+        }
+    }
+
     private func review(_ plan: AnkiImportPlan) -> some View {
-        List {
+        AppList {
             ForEach(Array(plan.decks.enumerated()), id: \.offset) { i, deck in
                 if i < decks.count { deckSection(deck, choice: $decks[i]) }
             }
             if !plan.matches.isEmpty {
-                Section {
+                AppSection(title: plan.matches.count == 1 ? "1 verse already in the app" : "\(plan.matches.count) verses already in the app",
+                           footer: "Matching text and translations use the built-in cards. Your newer reviews stay in place.") {
                     Toggle("Keep Anki Progress", isOn: $includeMatches)
-                } header: {
-                    Text(plan.matches.count == 1 ? "1 verse already in the app"
-                                                 : "\(plan.matches.count) verses already in the app")
-                } footer: {
-                    Text("Matching text and translations use the built-in cards. Your newer reviews stay in place.")
                 }
             }
             if !plan.skipped.isEmpty {
-                Section {
-                    DisclosureGroup(isExpanded: $showsSkipped) {
+                AppSection {
+                    Button {
+                        withAnimation(AppMotion.repeated) { showsSkipped.toggle() }
+                    } label: {
+                        HStack {
+                            Text(plan.skipped.count == 1 ? "1 note could not be read"
+                                                         : "\(plan.skipped.count) notes could not be read")
+                                .foregroundStyle(AppColour.ink)
+                            Spacer(minLength: 8)
+                            DisclosureChevron(isExpanded: showsSkipped)
+                        }
+                    }
+                    .accessibilityValue(showsSkipped ? "Expanded" : "Collapsed")
+                    if showsSkipped {
                         ForEach(Array(plan.skipped.prefix(50).enumerated()), id: \.offset) { _, front in
                             Text(front.isEmpty ? "Empty note" : front)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(AppColour.grey)
                                 .lineLimit(2)
                         }
-                    } label: {
-                        Text(plan.skipped.count == 1 ? "1 note could not be read"
-                                                     : "\(plan.skipped.count) notes could not be read")
                     }
                 }
             }
@@ -159,40 +146,34 @@ struct AnkiImportView: View {
 
     private func deckSection(_ deck: AnkiImportPlan.Deck, choice: Binding<AnkiImporter.DeckChoice>) -> some View {
         let withProgress = deck.verses.lazy.filter(\.hasProgress).count
-        return Section {
+        return AppSection(title: deck.name, footer: Wording.verses(deck.verses.count)
+            + (withProgress > 0 ? (choice.wrappedValue.keepSchedule ? " · \(withProgress) scheduled" : " · Start fresh") : "")) {
             Toggle("Import as Pack", isOn: choice.include)
             if choice.wrappedValue.include {
-                LabeledContent("Pack Name") {
-                    TextField("Pack Name", text: choice.name, prompt: Text(UserPack.defaultName))
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.tint)
-                        .textInputAutocapitalization(.words)
-                }
+                LabelledField(label: "Pack name", example: UserPack.defaultName, text: choice.name,
+                              focus: $namingDeck, field: deck.name, keepsExample: true)
+                    .textInputAutocapitalization(.words)
+                    .fieldRow()
                 if withProgress > 0 {
                     Toggle("Use Anki Schedule", isOn: choice.keepSchedule)
                 }
                 if let first = deck.verses.first {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text([first.reference.display, first.version].compactMap { $0 }.joined(separator: " · "))
+                        Text([first.reference.display, first.version].compactMap { $0 }.joined(separator: " "))
                         Text(first.text)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColour.grey)
                             .lineLimit(2)
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
-        } header: {
-            Text(deck.name)
-        } footer: {
-            Text(deck.verses.count == 1 ? "1 verse" : "\(deck.verses.count) verses")
-                + Text(withProgress > 0 ? (choice.wrappedValue.keepSchedule ? " · \(withProgress) scheduled" : " · Start fresh") : "")
         }
     }
 
     private func done(_ summary: AnkiImportSummary) -> some View {
-        List {
-            Section {
+        AppList {
+            AppSection(title: "Imported", footer: "Known cards come up in Daily Review when due.") {
                 if summary.versesAdded > 0 {
                     LabeledContent("Verses added", value: "\(summary.versesAdded)")
                     LabeledContent(summary.packsCreated == 1 ? "New pack" : "New packs", value: "\(summary.packsCreated)")
@@ -201,31 +182,24 @@ struct AnkiImportView: View {
                     LabeledContent("Built-in cards matched", value: "\(summary.matchedBundled)")
                 }
                 LabeledContent("Schedules imported", value: "\(summary.progressCarried)")
-            } footer: {
-                Text("Known cards come up in Daily Review when due.")
             }
         }
     }
 
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
+    @ViewBuilder
+    private var bottomBar: some View {
         switch stage {
         case .review(let plan):
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Import") { apply(plan) }
-                    .disabled(!decks.contains(where: \.include) && !(includeMatches && !plan.matches.isEmpty))
+            BottomActionBar {
+                PrimaryActionButton(title: "Import",
+                                    isEnabled: decks.contains(where: \.include) || (includeMatches && !plan.matches.isEmpty)) {
+                    apply(plan)
+                }
             }
         case .done:
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
-            }
+            BottomActionBar { PrimaryActionButton(title: "Done") { dismiss() } }
         default:
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
+            EmptyView()
         }
     }
 

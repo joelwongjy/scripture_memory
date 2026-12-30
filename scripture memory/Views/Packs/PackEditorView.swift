@@ -9,6 +9,7 @@ struct PackEditorView: View {
     @State private var color: String
     @State private var verseSheet: VerseSheet?
     @State private var confirmDelete = false
+    @State private var deletingVerses: [UserVerse] = []
     @FocusState private var nameFocused: Bool
 
     private let addsVerseOnOpen: Bool
@@ -32,20 +33,26 @@ struct PackEditorView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            AppList {
                 detailsSection
                 if let pack { cardsSection(pack) }
                 if pack != nil {
-                    Section {
+                    AppSection {
                         Button("Delete Pack", role: .destructive) { confirmDelete = true }
+                            .foregroundStyle(AppColour.wrong)
                     }
                 }
             }
             .navigationTitle(pack == nil ? "New Pack" : "Edit Pack")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if pack == nil {
+                    BottomActionBar { PrimaryActionButton(title: "Create Pack", action: create) }
+                }
+            }
             .sheet(item: $verseSheet) { sheet in
-                if let packID { VerseEditorView(packID: packID, editing: sheet.verse) }
+                if let packID { VerseEditorView(packID: packID, editing: sheet.verse).closeHaptic() }
             }
             .alert("Delete \(pack?.name ?? "this pack")?", isPresented: $confirmDelete) {
                 Button("Cancel", role: .cancel) {}
@@ -55,6 +62,16 @@ struct PackEditorView: View {
                 }
             } message: {
                 if let pack { Text(pack.deletionMessage) }
+            }
+            .alert(deletingVerses.first.map { "Delete \($0.book) \($0.reference)?" } ?? "", isPresented: Binding(
+                get: { !deletingVerses.isEmpty }, set: { if !$0 { deletingVerses = [] } }
+            ), presenting: deletingVerses.isEmpty ? nil : deletingVerses) { verses in
+                Button("Cancel", role: .cancel) {}
+                Button("Delete Verse", role: .destructive) {
+                    if let packID { store.deleteVerses(Set(verses.map(\.id)), in: packID) }
+                }
+            } message: { _ in
+                Text("Its review history is deleted too.")
             }
             .onAppear {
                 if pack == nil { nameFocused = true }
@@ -71,35 +88,36 @@ struct PackEditorView: View {
     }
 
     private var detailsSection: some View {
-        Section {
+        AppSection(footer: pack == nil ? "OYO means “On Your Own”: verses you choose yourself." : nil) {
             VStack(spacing: 16) {
                 PackCover(pack: preview)
                     .containerRelativeFrame(.horizontal) { width, _ in width * 0.62 }
                     .accessibilityHidden(true)
                     .animation(.smooth(duration: 0.24), value: color)
-                TextField("Name", text: $name, prompt: Text(suggestedName))
-                    .font(.title3.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .focused($nameFocused)
+                LabelledField(label: "Pack name", example: suggestedName, text: $name,
+                              focus: $nameFocused, field: true, keepsExample: true)
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
                     .onSubmit(commitDetails)
-                    .padding(.vertical, 12)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .accessibilityLabel("Pack Name")
                 ColorSwatches(selection: $color)
                     .onChange(of: color) { _, _ in commitDetails() }
             }
             .padding(.vertical, 8)
-        } footer: {
-            if pack == nil {
-                Text("OYO means “On Your Own”: verses you choose yourself.")
-            }
+            .listRowSeparator(.hidden)
         }
     }
 
     private func cardsSection(_ pack: UserPack) -> some View {
-        Section {
+        AppSection {
+            HStack {
+                ListHeading("Cards")
+                Spacer()
+                if !pack.verses.isEmpty {
+                    EditButton().textAction(.body)
+                }
+            }
+            .padding(.top, 8)
+            .listRowSeparator(.hidden)
             Button {
                 verseSheet = VerseSheet(verse: nil)
             } label: {
@@ -107,7 +125,7 @@ struct PackEditorView: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.title2)
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.accentColor)
+                        .foregroundStyle(AppColour.onInk, AppColour.ink)
                     Text("Add Verse")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -123,12 +141,12 @@ struct PackEditorView: View {
                             Text("\(verse.book) \(verse.reference)")
                                 .foregroundStyle(Color.primary)
                             if let version = verse.version {
-                                Text(version).font(.caption.weight(.medium)).foregroundStyle(Color.secondary)
+                                Text(version).font(.caption.weight(.medium)).foregroundStyle(AppColour.grey)
                             }
                         }
                         Text(verse.title.isEmpty ? verse.text : verse.title)
                             .font(.subheadline)
-                            .foregroundStyle(Color.secondary)
+                            .foregroundStyle(AppColour.grey)
                             .lineLimit(2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -137,40 +155,19 @@ struct PackEditorView: View {
                 .buttonStyle(.plain)
             }
             .onDelete { offsets in
-                store.deleteVerses(Set(offsets.map { pack.verses[$0].id }), in: pack.id)
+                deletingVerses = offsets.map { pack.verses[$0] }
             }
             .onMove { source, destination in
                 store.moveVerses(in: pack.id, from: source, to: destination)
-            }
-        } header: {
-            HStack {
-                Text("Cards")
-                Spacer()
-                if !pack.verses.isEmpty {
-                    EditButton()
-                        .font(.subheadline)
-                        .textCase(nil)
-                }
             }
         }
     }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        if pack == nil {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Create", action: create)
-            }
-        } else {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
-                    commitDetails()
-                    dismiss()
-                }
-            }
+        CloseBarItem {
+            commitDetails()
+            dismiss()
         }
     }
 

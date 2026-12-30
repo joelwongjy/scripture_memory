@@ -9,8 +9,8 @@ struct AppIconPickerView: View {
     }
 
     var body: some View {
-        List {
-            Section {
+        AppList {
+            AppSection {
                 Toggle("Match Current Pack", isOn: Binding(
                     get: { manager.matchCurrentPack },
                     set: { manager.setMatchCurrentPack($0) }
@@ -23,12 +23,13 @@ struct AppIconPickerView: View {
             iconSection("TMS 180", options: AppIconOption.tms180Options)
         }
         .navigationTitle("App Icon")
+        .bareBackButton()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { manager.refreshFromSystem() }
     }
 
     private func iconSection(_ title: String, options: [AppIconOption]) -> some View {
-        Section(title) {
+        TitledSection(title) {
             ForEach(options) { option in
                 Button {
                     manager.select(option)

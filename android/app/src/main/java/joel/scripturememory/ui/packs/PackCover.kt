@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -135,7 +136,7 @@ fun PackCover(
     val locked = remember(density) { Density(density.density, 1f) }
     val border = pack.borderColor
     CompositionLocalProvider(LocalDensity provides locked) {
-        Box(modifier.aspectRatio(AppLayout.cardAspect)) {
+        Box(modifier.clearAndSetSemantics {}.aspectRatio(AppLayout.cardAspect)) {
             Box(
                 Modifier
                     .matchParentSize()
@@ -168,10 +169,14 @@ internal const val ShadowRadiusScale = 1.73f
 
 @Composable
 fun PackBadge(pack: Pack, modifier: Modifier = Modifier, width: Dp = 46.dp) {
+    val corner = width * 0.09f
     PackCover(
         pack,
-        modifier.width(width).height(width / AppLayout.cardAspect),
-        cornerRadius = width * 0.09f,
+        modifier
+            .width(width)
+            .height(width / AppLayout.cardAspect)
+            .border(AppLayout.hairline, AppTheme.colors.line, RoundedCornerShape(corner)),
+        cornerRadius = corner,
         showsShadow = false,
     )
 }
@@ -195,7 +200,7 @@ private fun CoverCanvas(content: @Composable () -> Unit) {
 
 @Composable
 private fun CurrentPackBadge(modifier: Modifier = Modifier) {
-    val accent = AppTheme.colors.accent
+    val accent = Color(0xFF222222)
     val capsule = RoundedCornerShape(percent = 50)
     Row(
         modifier

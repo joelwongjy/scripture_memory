@@ -1,8 +1,15 @@
 import SwiftUI
 
-/// Anki's colours for new, learning and due cards, as the system colours.
+/// Anki's colours for new, learning and due cards.
 enum ReviewColor {
-    static let new   = Color(.systemBlue)
-    static let learn = Color(.systemRed)
-    static let due   = Color(.systemGreen)
+    static let new   = adaptive(light: (0.20, 0.42, 0.72), dark: (0.50, 0.69, 0.92))
+    static let learn = adaptive(light: (0.76, 0.21, 0.08), dark: (0.95, 0.53, 0.43))
+    static let due   = adaptive(light: (0.00, 0.48, 0.01), dark: (0.45, 0.78, 0.48))
+
+    private static func adaptive(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
+        Color(UIColor { traits in
+            let c = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
 }

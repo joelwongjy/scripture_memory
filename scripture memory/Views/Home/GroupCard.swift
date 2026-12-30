@@ -1,57 +1,55 @@
 import SwiftUI
 
 struct GroupCard: View {
+    let packs: [Pack]
     let onContest: () -> Void
     let onDraw: () -> Void
 
     @ObservedObject private var contest = ContestStore.shared
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Test Each Other")
-                .font(.title3.weight(.bold))
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Test each other")
+                .font(.title2.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 20)
-            VStack(spacing: 0) {
-                row("Verse Draw", detail: "Open a pack and pick any verse", symbol: "rectangle.on.rectangle.angled",
-                    action: onDraw)
-                Divider().padding(.leading, AppLayout.panelPadding)
-                row("Scripture Memory Contest", detail: contestDetail, symbol: "list.number", action: onContest)
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            layout {
+                tile("Verse Draw", detail: "Pick any verse from a pack", action: onDraw) { PackFan(packs: packs) }
+                tile("Scripture Memory Contest", detail: contestDetail, action: onContest) { TestPaper() }
             }
-            .groupedPanel()
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var contestDetail: String {
-        guard let test = contest.test else { return "Set a written test" }
-        return "\(Wording.verses(test.keys.count)), up to \(test.upTo)"
+        guard let test = contest.test else { return "Write 15 from memory" }
+        return "\(Wording.verses(test.keys.count)), up to \(test.upTo.replacingOccurrences(of: " ", with: "\u{00A0}"))"
     }
 
-    private func row(_ title: String, detail: String, symbol: String, action: @escaping () -> Void) -> some View {
+    private func tile(_ title: String, detail: String, action: @escaping () -> Void,
+                      @ViewBuilder art: () -> some View) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.title3)
-                    .foregroundStyle(Color.accentColor)
-                    .frame(minWidth: 32)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 8)
-                RowChevron()
+            VStack(alignment: .leading, spacing: 2) {
+                art()
+                    .frame(maxWidth: .infinity, minHeight: 92)
+                    .padding(.bottom, 10)
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(AppColour.ink)
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(AppColour.grey)
+                Spacer(minLength: 0)
             }
             .multilineTextAlignment(.leading)
-            .padding(.horizontal, AppLayout.panelPadding)
-            .padding(.vertical, AppLayout.panelRowPadding)
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .floatingCard()
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardButtonStyle())
         .accessibilityElement(children: .combine)
     }
 }

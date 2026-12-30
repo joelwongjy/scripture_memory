@@ -10,7 +10,7 @@ struct StreakBadge: View {
         let lit = streak.isTodayDone
         HStack(spacing: 4) {
             Image(systemName: "flame.fill")
-                .foregroundStyle(lit ? Color.orange : Color(.systemGray3))
+                .foregroundStyle(lit ? AppColour.flame : Color(.systemGray3))
                 .symbolEffect(.bounce, options: .nonRepeating, value: shown)
             Text("\(shown < 0 || count < shown ? count : shown)")
                 .fontWeight(.semibold)

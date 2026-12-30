@@ -21,12 +21,8 @@ struct ContinueLearningCard: View {
 
     var body: some View {
         let v = spot.verse
-        VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                heading(showsPosition: true)
-                heading(showsPosition: false)
-            }
-            .padding(.horizontal, 20)
+        VStack(alignment: .leading, spacing: 12) {
+            heading
 
             Button(action: onOpen) {
                 GeometryReader { geo in
@@ -38,7 +34,7 @@ struct ContinueLearningCard: View {
                                 .imageScale(.small)
                                 .fontWeight(.semibold)
                         }
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(AppColour.ink)
                     }
                     .paperAppearance()
                 }
@@ -52,40 +48,21 @@ struct ContinueLearningCard: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func heading(showsPosition: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if spot.isPinned {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 15, weight: .bold))
-            }
-            Text(spot.isPinned ? "Pinned" : "Continue Learning")
-                .font(.title3.weight(.bold))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if showsPosition {
-                Text("\(spot.indexInPack + 1) of \(spot.pack.verses.count)")
+    private var heading: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(spot.isPinned ? "Pinned" : "Continue learning")
+                    .font(.title2.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("\(spot.indexInPack + 1) of \(spot.pack.verses.count) in \(spot.pack.shortName)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .foregroundStyle(AppColour.grey)
             }
-            pinButton
+            Spacer(minLength: 0)
+            Button(action: onChangePin) { RoundSymbol(name: spot.isPinned ? "pin.fill" : "pin") }
+                .buttonStyle(CardButtonStyle())
+                .accessibilityLabel(spot.isPinned ? "Change pinned verse" : "Pin a verse")
         }
-    }
-
-    private var pinButton: some View {
-        Button(action: onChangePin) {
-            Text(spot.isPinned ? "Change" : "Pin")
-                .font(.system(size: 15))
-                .foregroundStyle(Color.accentColor)
-                .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.vertical, -12)
-        .accessibilityLabel(spot.isPinned ? "Change pinned verse" : "Pin a verse")
     }
 }
 
@@ -106,11 +83,11 @@ struct GoToCurrentVerseCard: View {
                     .foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Go to current verse")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
                     Text("\(verse.book) \(verse.reference)")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .font(.footnote)
+                        .foregroundStyle(AppColour.grey)
                 }
                 Spacer(minLength: 8)
                 RowChevron()
@@ -118,7 +95,7 @@ struct GoToCurrentVerseCard: View {
             .padding(.horizontal, AppLayout.panelPadding)
             .padding(.vertical, AppLayout.panelRowPadding)
             .frame(maxWidth: .infinity)
-            .groupedPanel()
+            .floatingCard(radius: 20)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -132,18 +109,18 @@ struct AllLearntCard: View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 26))
-                .foregroundStyle(.green)
+                .foregroundStyle(AppColour.good)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Every verse learnt")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                 Text("Keep them sharp in Daily Review below.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(AppColour.grey)
             }
             Spacer()
         }
         .padding(AppLayout.cardPadding)
         .frame(maxWidth: .infinity)
-        .groupedPanel()
+        .floatingCard()
     }
 }

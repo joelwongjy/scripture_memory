@@ -28,6 +28,18 @@ struct SelectionCircle: View {
     }
 }
 
+struct DisclosureChevron: View {
+    let isExpanded: Bool
+
+    var body: some View {
+        Image(systemName: "chevron.down")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(AppColour.grey)
+            .rotationEffect(isExpanded ? .degrees(180) : .zero)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The disclosure chevron a tappable row ends with.
 struct RowChevron: View {
     var body: some View {

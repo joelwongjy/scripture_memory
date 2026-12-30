@@ -8,21 +8,22 @@ struct PackRowLabel<Trailing: View>: View {
     var showsBadge = false
     /// Replaces the verse count — e.g. "3 of 12 verses" while picking.
     var detail: String? = nil
-    var titleLineLimit = 1
+    var titleLineLimit = 2
     @ViewBuilder var trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: VerseRowLabel<EmptyView, EmptyView>.accessorySpacing) {
-            if showsBadge { PackBadge(pack: pack) }
+            if showsBadge, !typeSize.isAccessibilitySize { PackBadge(pack: pack) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title ?? pack.name)
+                Text(title ?? pack.fullName)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(titleLineLimit)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : titleLineLimit)
                     .truncationMode(.tail)
                 Text(detail ?? Wording.verses(pack.verses.count))
                     .font(VerseRowLabel<EmptyView, EmptyView>.titleFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColour.grey)
             }
             Spacer(minLength: 8)
             trailing
@@ -32,7 +33,7 @@ struct PackRowLabel<Trailing: View>: View {
 }
 
 extension PackRowLabel where Trailing == EmptyView {
-    init(pack: Pack, detail: String? = nil, titleLineLimit: Int = 1) {
+    init(pack: Pack, detail: String? = nil, titleLineLimit: Int = 2) {
         self.init(pack: pack, detail: detail, titleLineLimit: titleLineLimit, trailing: { EmptyView() })
     }
 }

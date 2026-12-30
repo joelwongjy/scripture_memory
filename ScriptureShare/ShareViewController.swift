@@ -6,6 +6,8 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        AppFont.register()
+        view.tintColor = UIColor(AppColour.ink)
         Task { @MainActor [weak self] in
             guard let self else { return }
             let shared = await sharedText()

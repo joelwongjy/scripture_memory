@@ -54,8 +54,10 @@ import joel.scripturememory.R
 import joel.scripturememory.model.RecallCardViewModel
 import joel.scripturememory.model.StudyMode
 import joel.scripturememory.system.HapticEngine
+import joel.scripturememory.ui.components.BoxShape
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.Text
+import joel.scripturememory.ui.components.fieldBox
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
@@ -117,6 +119,7 @@ fun RecallInputField(
     val fullWord = remember { FullWordGate() }
     var field by remember { mutableStateOf(TextFieldValue()) }
     var inputRevision by remember { mutableIntStateOf(0) }
+    var focused by remember { mutableStateOf(false) }
     val hidesTyping = studyMode == StudyMode.firstLetter
 
     fun miss() {
@@ -150,14 +153,14 @@ fun RecallInputField(
                 .weight(1f)
                 .height(StudyControlMetrics.buttonSize)
                 .graphicsLayer { translationX = shake.value * density.density }
-                .systemGlass(CapsuleShape)
-                .padding(start = 12.dp, end = 18.dp),
+                .fieldBox(focused)
+                .padding(end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.Start,
         ) {
             Box(
                 Modifier
-                    .size(32.dp)
+                    .size(48.dp)
                     .semantics { contentDescription = if (isListening) "Stop dictation" else "Dictate verse" }
                     .pressable(pressedScale = 0.9f, onClick = onToggleSpeech),
                 contentAlignment = Alignment.Center,
@@ -186,7 +189,10 @@ fun RecallInputField(
                     modifier = Modifier
                         .weight(1f)
                         .focusRequester(focusRequester)
-                        .onFocusChanged { onFocusChange(it.isFocused) }
+                        .onFocusChanged {
+                            focused = it.isFocused
+                            onFocusChange(it.isFocused)
+                        }
                         .semantics { contentDescription = studyMode.inputPlaceholder },
                     textStyle = AppType.body.copy(color = if (hidesTyping) Color.Transparent else colors.label),
                     singleLine = true,
@@ -203,7 +209,7 @@ fun RecallInputField(
                                 Text(
                                     studyMode.inputPlaceholder,
                                     style = AppType.body,
-                                    color = colors.tertiaryLabel,
+                                    color = colors.secondaryLabel,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     autoSize = TextAutoSize.StepBased(
@@ -227,15 +233,15 @@ fun RecallInputField(
 fun StudyActionLabel(
     modifier: Modifier = Modifier,
     foreground: Color = AppTheme.colors.label,
-    background: Color = AppTheme.colors.panel,
+    background: Color = AppTheme.colors.fill,
     verticalPadding: androidx.compose.ui.unit.Dp = 12.dp,
     content: @Composable RowScope.(Color) -> Unit,
 ) {
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = StudyControlMetrics.buttonSize - 4.dp)
-            .clip(CapsuleShape)
+            .heightIn(min = 52.dp)
+            .clip(BoxShape)
             .background(background)
             .padding(vertical = verticalPadding, horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -254,7 +260,7 @@ fun StudyActionButton(
     icon: Int? = null,
     iconTint: Color? = null,
     foreground: Color = AppTheme.colors.label,
-    background: Color = AppTheme.colors.panel,
+    background: Color = AppTheme.colors.fill,
     enabled: Boolean = true,
     disabledAlpha: Float = 1f,
     verticalPadding: androidx.compose.ui.unit.Dp = 12.dp,
@@ -279,13 +285,9 @@ fun TryAgainButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 @Composable
 fun MarkCompleteButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val colors = AppTheme.colors
     Box(modifier.semantics { contentDescription = "Mark current verse as complete" }) {
         StudyActionButton(
             "Complete",
-            icon = R.drawable.ic_check_circle_fill,
-            foreground = colors.onAccent,
-            background = colors.green,
             onClick = onClick,
         )
     }

@@ -139,7 +139,7 @@ struct FlashcardView: View, Equatable {
 
             if isComplete {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.green)
+                    .foregroundStyle(AppColour.good)
                     .font(.system(size: 10))
             }
         }
@@ -246,7 +246,7 @@ struct FlashcardView: View, Equatable {
     )
     .aspectRatio(5.0 / 3.0, contentMode: .fit)
     .padding(24)
-    .background(Color(.systemGroupedBackground))
+    .background(AppColour.page)
 }
 
 struct CardReference: View {
