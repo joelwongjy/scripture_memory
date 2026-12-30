@@ -29,7 +29,7 @@ class AnalyticsEventTests {
 
     @Test
     fun testSessionNamesFollowTheKind() {
-        val start = StudySessionStart(StudySessionKind.review, 8, "firstLetter", false)
+        val start = StudySessionStart(StudySessionKind.review, 8, "firstLetter", "fading")
         assertEquals("Review.started", AnalyticsEvent.SessionStarted(start).name)
         val extra = start.copy(kind = StudySessionKind.extraRound)
         assertEquals("Review.extraRound.started", AnalyticsEvent.SessionStarted(extra).name)
@@ -43,14 +43,14 @@ class AnalyticsEventTests {
             StudySessionKind.review,
             12,
             "fullWord",
-            true,
+            "never",
             newCards = 2,
             learningCards = 1,
             dueCards = 9,
         )
         assertEquals("6-10", start.parameters["due"])
         assertEquals("2-5", start.parameters["new"])
-        assertEquals("true", start.parameters["hardMode"])
+        assertEquals("never", start.parameters["wordHints"])
         assertNull(start.copy(kind = StudySessionKind.quiz).parameters["due"])
     }
 
@@ -123,7 +123,7 @@ class AnalyticsEventTests {
             kind = StudySessionKind.review,
             cards = 7,
             studyMode = "firstLetter",
-            hardMode = false,
+            wordHints = "fading",
             newCards = 2,
             knownCards = 5,
             reviewedToday = 3,
@@ -171,7 +171,7 @@ class AnalyticsEventTests {
 
     @Test
     fun practiceSaysWhichButtonOpenedIt() {
-        val start = StudySessionStart(StudySessionKind.practice, 8, "firstLetter", false, pack = "TMS 60",
+        val start = StudySessionStart(StudySessionKind.practice, 8, "firstLetter", "fading", pack = "TMS 60",
                                       entry = PracticeEntry.titleButton)
         assertEquals("titleButton", start.parameters["from"])
         assertNull(start.copy(entry = null).parameters["from"])

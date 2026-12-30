@@ -58,6 +58,7 @@ import joel.scripturememory.model.PackPreferencesStore
 import joel.scripturememory.model.SRSQueueBuilder
 import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.StudyMode
+import joel.scripturememory.model.WordHints
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.AppIconManager
 import joel.scripturememory.system.Background
@@ -97,7 +98,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val hardModeKey = "hardMode"
 private val iconRowInset = 36.dp
 
 private fun logSetting(setting: String, value: String) {
@@ -126,7 +126,7 @@ fun SettingsScreen() {
     val navigator = LocalNavigator.current
 
     val studyMode = StudyMode.saved()
-    val hardMode = defaults.getBool(hardModeKey) ?: false
+    val wordHints = WordHints.saved(defaults)
     val bibleVersion = BibleVersion.saved()
     val cap = NewCardCap.current()
     val dailyReviewCap = defaults.getInt(NewCardCap.dailyReviewCapKey) ?: NewCardCap.dailyReviewCapDefault
@@ -258,12 +258,29 @@ fun SettingsScreen() {
                     trailing = { SelectionMark(mode == studyMode) },
                 )
             }
-            if (studyMode.usesWordBlanks) {
-                RowDivider()
-                ToggleRow("Hard mode", hardMode, subtitle = "Hides the word blanks.", onCheckedChange = {
-                    defaults.putBool(hardModeKey, it)
-                    logSetting("hardMode", it.toString())
-                })
+        }
+
+        if (studyMode.usesWordBlanks) {
+            GroupedSection(title = "Word blanks") {
+                WordHints.entries.forEachIndexed { index, hints ->
+                    if (index > 0) RowDivider()
+                    ListRow(
+                        title = hints.displayName,
+                        subtitle = hints.explanation,
+                        modifier = Modifier.semantics {
+                            selected = hints == wordHints
+                            role = Role.RadioButton
+                        },
+                        onClick = {
+                            if (hints != wordHints) {
+                                HapticEngine.light()
+                                defaults.putString(WordHints.storageKey, hints.name)
+                                logSetting("wordHints", hints.name)
+                            }
+                        },
+                        trailing = { SelectionMark(hints == wordHints) },
+                    )
+                }
             }
         }
 

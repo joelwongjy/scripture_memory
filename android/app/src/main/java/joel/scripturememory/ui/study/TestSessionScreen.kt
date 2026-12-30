@@ -80,10 +80,12 @@ import joel.scripturememory.model.CardSwipeConfig
 import joel.scripturememory.model.Date
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.SRSGrade
+import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.StudyWindow
 import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.Verse
+import joel.scripturememory.model.WordHints
 import joel.scripturememory.model.displayState
 import joel.scripturememory.model.notePeek
 import joel.scripturememory.model.suggestedGradeFor
@@ -565,6 +567,7 @@ private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, int
             titleRevealedCount = if (forceMasked) 0 else vm.revealedCount(verse.id, CardSection.title),
             verseRevealedCount = if (forceMasked) 0 else vm.revealedCount(verse.id, CardSection.verse),
             activeSection = vm.activeSection,
+            faded = WordHints.saved().faded(SRSStore.shared.state(verse)),
             onSectionTap = if (interactive) {
                 { section ->
                     vm.activeSection = section

@@ -11,6 +11,7 @@ struct TestSessionView: View {
     @ObservedObject private var learning = LearningStore.shared
 
     @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
+    @AppStorage(WordHints.storageKey) private var wordHints = WordHints.saved()
 
     @FocusState private var isInputFocused: Bool
     @FocusState private var submitFocus:    SubmitField?
@@ -366,6 +367,7 @@ struct TestSessionView: View {
                 titleRevealedCount: titleRev,
                 verseRevealedCount: verseRev,
                 activeSection: vm.activeSection,
+                faded: wordHints.faded(SRSStore.shared.state(for: verse)),
                 onSectionTap: interactive ? { section in
                     vm.activeSection = section
                     DispatchQueue.main.async { focusInput() }
@@ -725,7 +727,7 @@ struct TestSessionView: View {
         Analytics.log(.screenViewed(isReview ? .dailyReview : sessionKind == .pack ? .practice : .quizSession))
         var start = StudySessionStart(kind: analyticsKind, cards: vm.verses.count,
                                       studyMode: studyMode.rawValue,
-                                      hardMode: studyMode.usesWordBlanks && UserDefaults.standard.bool(forKey: "hardMode"))
+                                      wordHints: studyMode.usesWordBlanks ? wordHints.rawValue : nil)
         if isReview {
             start.reviewedToday = SRSStore.shared.reviewedToday()
             for verse in vm.verses {

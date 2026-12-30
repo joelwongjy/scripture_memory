@@ -6,12 +6,11 @@ struct FlashcardView: View, Equatable {
     let titleRevealedCount:  Int
     let verseRevealedCount:  Int
     let activeSection:       CardSection
+    var faded:               Int = 0
     var onSectionTap:        ((CardSection) -> Void)? = nil
 
     var showCardLabel:       Bool = true
     var isCurrentLearning:   Bool = false
-
-    @AppStorage("hardMode") private var hardMode = false
 
     static func == (lhs: FlashcardView, rhs: FlashcardView) -> Bool {
         lhs.verse.id == rhs.verse.id
@@ -22,6 +21,7 @@ struct FlashcardView: View, Equatable {
             && lhs.titleRevealedCount == rhs.titleRevealedCount
             && lhs.verseRevealedCount == rhs.verseRevealedCount
             && lhs.activeSection == rhs.activeSection
+            && lhs.faded == rhs.faded
             && lhs.showCardLabel == rhs.showCardLabel
             && lhs.isCurrentLearning == rhs.isCurrentLearning
             && (lhs.onSectionTap == nil) == (rhs.onSectionTap == nil)
@@ -153,7 +153,7 @@ struct FlashcardView: View, Equatable {
         }
         // Stretch the tap target past the glyphs: full card width, and for the verse
         // all the way down through the blank space below it. Aiming at the text
-        // itself was a needle-thread — in hard mode a whole section is the single
+        // itself was a needle-thread — with no hints a whole section is the single
         // word "Verse", leaving most of the card dead to taps. Applied *after* the
         // active-section overlay so the accent bar still hugs the text rather than
         // running the height of the card.
@@ -164,6 +164,9 @@ struct FlashcardView: View, Equatable {
         // A finished section (all words revealed) can't be re-focused — tapping it
         // shouldn't pull the keyboard off the section you're still working on.
         .onTapGesture { if !isComplete { onSectionTap?(section) } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WordHints.spoken(section: section == .title ? "Title" : "Verse", words: words, revealed: revealed))
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     // MARK: - Text Builders
@@ -180,7 +183,7 @@ struct FlashcardView: View, Equatable {
     }
 
     private func activeText(words: [String], revealed: Int, font: Font) -> Text {
-        if hardMode {
+        if faded == WordHints.mostFaded {
             guard revealed > 0 else { return placeholder(for: activeSection) }
             return words.prefix(revealed).enumerated().reduce(Text("")) { acc, pair in
                 let (i, word) = pair
@@ -194,17 +197,17 @@ struct FlashcardView: View, Equatable {
             if i < revealed {
                 return acc + Text(word + sep).foregroundStyle(Color.primary).font(font)
             } else if i == revealed {
-                return acc + Text(masked(word) + sep).foregroundStyle(Color.accentColor).font(font)
+                return acc + Text(masked(word) + sep).foregroundStyle(hints(i) ? Color.accentColor : .clear).font(font)
             } else {
                 // Semantic `.tertiary` adapts to both modes instead of the old
                 // hardcoded `.gray.opacity(0.28)`, which fell below AA in dark.
-                return acc + Text(masked(word) + sep).foregroundStyle(.tertiary).font(font)
+                return acc + Text(masked(word) + sep).foregroundStyle(hints(i) ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.clear)).font(font)
             }
         }
     }
 
     private func inactiveText(section: CardSection, words: [String], revealed: Int, font: Font) -> Text {
-        if hardMode {
+        if faded == WordHints.mostFaded {
             guard revealed > 0 else { return placeholder(for: section) }
             return words.prefix(revealed).enumerated().reduce(Text("")) { acc, pair in
                 let (i, word) = pair
@@ -221,7 +224,7 @@ struct FlashcardView: View, Equatable {
             if i < revealed {
                 return acc + Text(word + sep).foregroundStyle(.secondary).font(font)
             }
-            return acc + Text(masked(word) + sep).foregroundStyle(.quaternary).font(font)
+            return acc + Text(masked(word) + sep).foregroundStyle(hints(i) ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)).font(font)
         }
     }
 
@@ -230,6 +233,8 @@ struct FlashcardView: View, Equatable {
             .font(CardFont.font(.body, size: 18))
             .foregroundStyle(.tertiary)
     }
+
+    private func hints(_ index: Int) -> Bool { WordHints.showsBlank(word: index, faded: faded) }
 
     private func masked(_ word: String) -> String {
         String(word.map { $0.isLetter ? "_" : $0 })

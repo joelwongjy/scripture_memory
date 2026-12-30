@@ -32,7 +32,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -49,10 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import joel.scripturememory.R
-import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.CardSection
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseTranslation
+import joel.scripturememory.model.WordHints
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.VerseFit
@@ -102,12 +104,12 @@ fun FlashcardView(
     verseRevealedCount: Int,
     activeSection: CardSection,
     modifier: Modifier = Modifier,
+    faded: Int = 0,
     onSectionTap: ((CardSection) -> Unit)? = null,
     showCardLabel: Boolean = true,
     isCurrentLearning: Boolean = false,
 ) {
     PaperAppearance {
-        val hardMode = AppDefaults.standard.getBool("hardMode") ?: false
         Box(modifier.fillMaxSize().flashcardStyle()) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val cardWidth = maxWidth
@@ -122,7 +124,7 @@ fun FlashcardView(
                         titleRevealedCount = titleRevealedCount,
                         verseRevealedCount = verseRevealedCount,
                         activeSection = activeSection,
-                        hardMode = hardMode,
+                        faded = faded,
                         onSectionTap = onSectionTap,
                     )
                     if (hasFooter) Spacer(Modifier.height(16.dp))
@@ -214,7 +216,7 @@ private fun ColumnScope.ReviewContent(
     titleRevealedCount: Int,
     verseRevealedCount: Int,
     activeSection: CardSection,
-    hardMode: Boolean,
+    faded: Int,
     onSectionTap: ((CardSection) -> Unit)?,
 ) {
     val density = LocalDensity.current
@@ -266,7 +268,7 @@ private fun ColumnScope.ReviewContent(
                 revealed = titleRevealedCount,
                 style = VerseFit.style(CardFontStyle.Title, titleSize, 4f, density),
                 activeSection = activeSection,
-                hardMode = hardMode,
+                faded = faded,
                 onSectionTap = onSectionTap,
             )
             Spacer(Modifier.height(8.dp))
@@ -278,7 +280,7 @@ private fun ColumnScope.ReviewContent(
             revealed = verseRevealedCount,
             style = VerseFit.style(CardFontStyle.Body, verseSize, verseGap, density),
             activeSection = activeSection,
-            hardMode = hardMode,
+            faded = faded,
             onSectionTap = onSectionTap,
             modifier = Modifier.weight(1f),
         )
@@ -293,7 +295,7 @@ private fun SectionView(
     revealed: Int,
     style: TextStyle,
     activeSection: CardSection,
-    hardMode: Boolean,
+    faded: Int,
     onSectionTap: ((CardSection) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -318,7 +320,10 @@ private fun SectionView(
             ),
     ) {
         Box(
-            Modifier.drawBehind {
+            Modifier.clearAndSetSemantics {
+                contentDescription = WordHints.spoken(if (section == CardSection.title) "Title" else "Verse", words, revealed)
+                selected = isActive
+            }.drawBehind {
                 if (isActive && !isComplete) {
                     drawRoundRect(
                         color = accent,
@@ -331,23 +336,23 @@ private fun SectionView(
         ) {
             when {
                 isComplete -> CompletedText(words.joinToString(" "), style)
-                hardMode && revealed == 0 -> Text(
+                faded == WordHints.mostFaded && revealed == 0 -> Text(
                     if (section == CardSection.title) "Title" else "Verse",
                     style = placeholderStyle(style),
                     color = colors.tertiaryLabel,
                 )
-                hardMode -> Text(
+                faded == WordHints.mostFaded -> Text(
                     words.take(revealed).joinToString(" "),
                     style = style,
                     color = if (isActive) colors.label else colors.secondaryLabel,
                 )
                 isActive -> Text(
-                    activeText(words, revealed, progress.value, colors.label, colors.accent, colors.tertiaryLabel, maskSpacing),
+                    activeText(words, revealed, faded, progress.value, colors.label, colors.accent, colors.tertiaryLabel, maskSpacing),
                     style = style,
                     color = colors.label,
                 )
                 else -> Text(
-                    inactiveText(words, revealed, colors.secondaryLabel, colors.tertiaryLabel.copy(alpha = 0.6f), maskSpacing),
+                    inactiveText(words, revealed, faded, colors.secondaryLabel, colors.tertiaryLabel.copy(alpha = 0.6f), maskSpacing),
                     style = style,
                     color = colors.secondaryLabel,
                 )
@@ -388,6 +393,7 @@ private fun placeholderStyle(base: TextStyle): TextStyle {
 private fun activeText(
     words: List<String>,
     revealed: Int,
+    faded: Int,
     progress: Float,
     label: Color,
     accent: Color,
@@ -398,6 +404,7 @@ private fun activeText(
         val separator = if (i < words.size - 1) " " else ""
         val color = when {
             i < revealed -> lerp(accent, label, (progress - i).coerceIn(0f, 1f))
+            !WordHints.showsBlank(i, faded) -> Color.Transparent
             i == revealed -> lerp(tertiary, accent, (progress - (i - 1)).coerceIn(0f, 1f))
             else -> tertiary
         }
@@ -412,14 +419,20 @@ private fun activeText(
 private fun inactiveText(
     words: List<String>,
     revealed: Int,
+    faded: Int,
     secondary: Color,
     quaternary: Color,
     maskSpacing: TextUnit,
 ): AnnotatedString = buildAnnotatedString {
     words.forEachIndexed { i, word ->
         val separator = if (i < words.size - 1) " " else ""
+        val color = when {
+            i < revealed -> secondary
+            WordHints.showsBlank(i, faded) -> quaternary
+            else -> Color.Transparent
+        }
         val spacing = if (i < revealed) TextUnit.Unspecified else maskSpacing
-        withStyle(SpanStyle(color = if (i < revealed) secondary else quaternary, letterSpacing = spacing)) {
+        withStyle(SpanStyle(color = color, letterSpacing = spacing)) {
             append(if (i < revealed) word else masked(word))
         }
         append(separator)

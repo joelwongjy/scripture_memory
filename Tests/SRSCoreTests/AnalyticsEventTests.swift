@@ -30,7 +30,7 @@ final class AnalyticsEventTests: XCTestCase {
     }
 
     func testSessionNamesFollowTheKind() {
-        let start = StudySessionStart(kind: .review, cards: 8, studyMode: "firstLetter", hardMode: false)
+        let start = StudySessionStart(kind: .review, cards: 8, studyMode: "firstLetter", wordHints: "fading")
         XCTAssertEqual(AnalyticsEvent.sessionStarted(start).name, "Review.started")
         var extra = start
         extra.kind = .extraRound
@@ -40,11 +40,11 @@ final class AnalyticsEventTests: XCTestCase {
     }
 
     func testReviewStartCarriesQueueMixOnlyForReviews() {
-        var start = StudySessionStart(kind: .review, cards: 12, studyMode: "fullWord", hardMode: true,
+        var start = StudySessionStart(kind: .review, cards: 12, studyMode: "fullWord", wordHints: "never",
                                       newCards: 2, learningCards: 1, dueCards: 9)
         XCTAssertEqual(start.parameters["due"], "6-10")
         XCTAssertEqual(start.parameters["new"], "2-5")
-        XCTAssertEqual(start.parameters["hardMode"], "true")
+        XCTAssertEqual(start.parameters["wordHints"], "never")
         start.kind = .quiz
         XCTAssertNil(start.parameters["due"])
     }
@@ -92,7 +92,7 @@ final class AnalyticsEventTests: XCTestCase {
     }
 
     func testReviewStartSeparatesKnownCardsAndEarlierReviews() {
-        var start = StudySessionStart(kind: .review, cards: 7, studyMode: "firstLetter", hardMode: false,
+        var start = StudySessionStart(kind: .review, cards: 7, studyMode: "firstLetter", wordHints: "fading",
                                       newCards: 2, knownCards: 5, reviewedToday: 3)
         XCTAssertEqual(start.parameters["new"], "2-5")
         XCTAssertEqual(start.parameters["known"], "2-5")
@@ -121,7 +121,7 @@ final class AnalyticsEventTests: XCTestCase {
     }
 
     func testPracticeSaysWhichButtonOpenedIt() {
-        var start = StudySessionStart(kind: .practice, cards: 8, studyMode: "firstLetter", hardMode: false,
+        var start = StudySessionStart(kind: .practice, cards: 8, studyMode: "firstLetter", wordHints: "fading",
                                       pack: "TMS 60", entry: .sideButton)
         XCTAssertEqual(start.parameters["from"], "sideButton")
         start.entry = nil
