@@ -375,7 +375,7 @@ fun VerseEditorSheet(
                             autofilled?.text == text.text -> "From the app’s ${VerseTranslation.displayName(translation)} text"
                             trimmedText.isEmpty() -> "Copy a verse with its reference and translation. Tap Paste to fill in all three."
                             pastedText != text.text -> null
-                            reference == null -> "Add the reference above to finish the card."
+                            reference == null -> "Add the reference above to finish the verse."
                             else -> "Check the reference and translation before saving."
                         },
                     ) {

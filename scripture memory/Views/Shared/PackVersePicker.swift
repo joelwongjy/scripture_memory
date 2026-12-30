@@ -25,7 +25,7 @@ struct PackVersePicker: View {
 
         @ViewBuilder var view: some View {
             switch self {
-            case .checkmark: SelectionCheckmark()
+            case .checkmark: Radio(isOn: true).accessibilityLabel("Selected")
             case .pin:
                 Image(systemName: "pin.fill")
                     .font(.system(size: 15, weight: .semibold))

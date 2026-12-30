@@ -164,7 +164,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                         Crossfade(
                             preview,
                             Modifier.width(sheetWidth * previewWidthShare).clearAndSetSemantics {},
-                            animationSpec = AppMotion.smooth(240),
+                            animationSpec = AppMotion.repeated(),
                             label = "cover",
                         ) { PackCover(it) }
                         LabelledField(

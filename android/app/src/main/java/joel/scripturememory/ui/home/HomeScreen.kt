@@ -52,9 +52,9 @@ import joel.scripturememory.system.AppIconManager
 import joel.scripturememory.system.AppIconOption
 import joel.scripturememory.ui.components.Covers
 import joel.scripturememory.ui.components.Icon
-import joel.scripturememory.ui.components.LargeTitleColumn
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.LocalNavigator
+import joel.scripturememory.ui.components.PageColumn
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.outlined
@@ -125,7 +125,7 @@ fun HomeScreen() {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val contentWidth = maxWidth.value - 2 * AppLayout.screenMargin.value
         val isSideBySide = PackListLayout.homeIsSideBySide(contentWidth, maxHeight.value)
-        LargeTitleColumn(
+        PageColumn(
             "Home",
             actions = { StreakBadge { navigator.push("streak") { StreakScreen() } } },
             maxContentWidth = if (isSideBySide) Dp.Infinity else AppLayout.readableWidth,

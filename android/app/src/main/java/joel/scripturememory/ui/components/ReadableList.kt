@@ -1,13 +1,13 @@
 package joel.scripturememory.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.ui.theme.AppLayout
-import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 
 @Composable
@@ -28,7 +27,7 @@ fun ReadableList(
     title: String,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
-    showsLargeTitle: Boolean = false,
+    isTab: Boolean = false,
     onBack: (() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
     titleContent: (@Composable () -> Unit)? = null,
@@ -38,14 +37,6 @@ fun ReadableList(
     content: LazyListScope.() -> Unit,
 ) {
     val scrolled by remember { derivedStateOf { state.canScrollBackward } }
-    val collapsed by remember {
-        derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 44 }
-    }
-    val titleAlpha by animateFloatAsState(
-        if (!showsLargeTitle || collapsed) 1f else 0f,
-        AppMotion.control(),
-        label = "titleAlpha",
-    )
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.background)) {
         val margin = ((maxWidth - maxContentWidth) / 2).coerceAtLeast(AppLayout.screenMargin)
         LazyColumn(
@@ -54,20 +45,19 @@ fun ReadableList(
             contentPadding = PaddingValues(
                 start = margin,
                 end = margin,
-                top = if (showsLargeTitle) largeTitleTop(sharesBar = onBack == null && leading == null) else barContentTop() + 8.dp,
+                top = barContentTop() + 8.dp,
                 bottom = LocalBottomBarPadding.current + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
         ) {
-            if (showsLargeTitle) item(key = "largeTitle") { LargeTitle(title, Modifier.offset(x = -AppLayout.screenMargin)) }
+            if (isTab) item(key = "top") { Spacer(Modifier.height(1.dp)) }
             content()
         }
         TopBar(
-            title,
-            showsBackground = if (showsLargeTitle) collapsed else scrolled,
-            titleAlpha = titleAlpha,
+            title.takeUnless { isTab },
+            showsBackground = scrolled,
             onBack = onBack,
-            leading = leading,
+            leading = if (isTab) ({ PageTitle(title) }) else leading,
             titleContent = titleContent,
             actions = actions,
         )

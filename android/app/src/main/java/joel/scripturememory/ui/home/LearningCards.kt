@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,7 +108,7 @@ fun GoToCurrentVerseCard(verse: Verse, modifier: Modifier = Modifier, onOpen: ()
                 onOpen()
                 HapticEngine.light()
             }
-            .floatingCard(RoundedCornerShape(20.dp))
+            .floatingCard()
             .padding(horizontal = AppLayout.panelPadding, vertical = AppLayout.panelRowPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -118,7 +117,7 @@ fun GoToCurrentVerseCard(verse: Verse, modifier: Modifier = Modifier, onOpen: ()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 "Go to current verse",
-                style = AppType.callout.copy(fontWeight = FontWeight.SemiBold),
+                style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.label,
             )
             Text(reference, style = AppType.footnote, color = colors.secondaryLabel)
@@ -141,8 +140,8 @@ fun AllLearntCard(modifier: Modifier = Modifier) {
     ) {
         Icon(R.drawable.ic_seal_check_fill, size = 28.dp, tint = colors.green)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Every verse learnt", style = AppType.headline, color = colors.label)
-            Text("Keep reviewing to remember them.", style = AppType.footnote, color = colors.secondaryLabel)
+            Text("Every verse learnt", style = AppType.title3.copy(fontWeight = FontWeight.Bold), color = colors.label)
+            Text("Keep reviewing to remember them.", style = AppType.subheadline, color = colors.secondaryLabel)
         }
     }
 }

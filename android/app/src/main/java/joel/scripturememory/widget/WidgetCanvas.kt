@@ -329,7 +329,7 @@ internal class WidgetRenderer(
     ): RectF {
         val rect = RectF(area.left, top, area.right, top + ctaHeight)
         val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink.accent }
-        drawRoundRect(rect, ctaHeight / 2, ctaHeight / 2, background)
+        drawRoundRect(rect, px.dp(12f), px.dp(12f), background)
         val iconSize = px.dp(14f)
         val x = rect.left + px.dp(14f)
         val iconRes = if (due > 0) R.drawable.ic_play_fill else R.drawable.ic_check_circle_fill

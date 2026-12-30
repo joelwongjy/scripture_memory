@@ -131,7 +131,7 @@ fun RoundStepButton(icon: Int, label: String, enabled: Boolean, onStep: () -> Un
                 .background(colors.fill),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, Modifier.alpha(if (enabled) 1f else 0.5f), size = 16.dp, tint = colors.label)
+            Icon(icon, size = 16.dp, tint = colors.label)
         }
     }
 }

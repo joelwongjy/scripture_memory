@@ -231,7 +231,7 @@ fun TestSetupScreen() {
         CompositionLocalProvider(LocalBottomBarPadding provides inset + barSpace) {
             ReadableList(
                 title = "Quiz",
-                showsLargeTitle = true,
+                isTab = true,
                 verticalSpacing = 0.dp,
                 actions = {
                     if (selectedVerseIds.isNotEmpty()) {

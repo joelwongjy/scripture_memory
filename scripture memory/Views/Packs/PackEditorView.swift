@@ -93,7 +93,7 @@ struct PackEditorView: View {
                 PackCover(pack: preview)
                     .containerRelativeFrame(.horizontal) { width, _ in width * 0.62 }
                     .accessibilityHidden(true)
-                    .animation(.smooth(duration: 0.24), value: color)
+                    .animation(AppMotion.repeated, value: color)
                 LabelledField(label: "Pack name", example: suggestedName, text: $name,
                               focus: $nameFocused, field: true, keepsExample: true)
                     .textInputAutocapitalization(.words)

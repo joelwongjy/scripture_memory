@@ -67,7 +67,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
                         FeatureRow(
                             R.drawable.ic_book_open_fill,
                             "Learn verse by verse",
-                            "One card at a time, in order, at your own pace.",
+                            "One verse at a time, in order, at your own pace.",
                         )
                         FeatureRow(
                             R.drawable.ic_arrows_clockwise,

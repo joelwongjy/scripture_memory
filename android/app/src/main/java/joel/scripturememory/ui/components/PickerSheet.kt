@@ -23,7 +23,7 @@ fun <T> PickerSheet(
     onDismiss: () -> Unit,
 ) {
     AppSheet(onDismiss = onDismiss) { sheet ->
-        SheetHeader(title)
+        SheetHeader(title, leading = { CloseButton(sheet.dismiss) })
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())

@@ -34,7 +34,8 @@ struct ContestView: View {
                     }
                 }
             }
-            .confirmationDialog("Discard this test?", isPresented: $confirmsNewTest, titleVisibility: .visible) {
+            .alert("Discard this test?", isPresented: $confirmsNewTest) {
+                Button("Cancel", role: .cancel) {}
                 Button("Discard test", role: .destructive, action: startOver)
             } message: {
                 Text("You won't be able to see this list or its answers again.")
@@ -127,7 +128,7 @@ struct ContestView: View {
         let isIncluded = index <= lastPackIndex
         return Button {
             withAnimation(AppMotion.repeated) { last = pack.verses.last }
-            HapticEngine.selection()
+            HapticEngine.light()
         } label: {
             HStack(spacing: Self.textInset - Self.stripWidth) {
                 PackBadge(pack: pack)

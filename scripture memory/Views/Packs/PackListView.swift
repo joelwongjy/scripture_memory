@@ -14,6 +14,7 @@ struct PackListView: View {
     @ObservedObject private var favorites = FavoritesStore.shared
     @ObservedObject private var userPacks = UserPackStore.shared
     @AppStorage(PackArrangement.storageKey) private var arrangement: PackArrangement = .packs
+    @State private var scrolledPages: Set<PackArrangement> = []
     @State private var page: PackArrangement? = PackArrangement.saved()
     @State private var knownPackIDs: [String] = UserPackStore.shared.userPacks.map(\.id)
 
@@ -79,7 +80,7 @@ struct PackListView: View {
         }
         .onChange(of: page) { _, page in
             guard let page else { return }
-            HapticEngine.selection()
+            HapticEngine.light()
             arrangement = page
             if page == .books { Analytics.log(.screenViewed(.books)) }
         }
@@ -158,6 +159,16 @@ struct PackListView: View {
             .scrollPosition(id: $page)
             .scrollIndicators(.hidden)
             .ignoresSafeArea(.container)
+            .overlay(alignment: .top) {
+                AppColour.page
+                    .overlay(alignment: .bottom) { AppColour.rule.frame(height: 1) }
+                    .frame(height: geo.safeAreaInsets.top)
+                    .offset(y: -geo.safeAreaInsets.top)
+                    .ignoresSafeArea(.container, edges: .horizontal)
+                    .opacity(scrolledPages.contains(page ?? .packs) ? 1 : 0)
+                    .animation(AppMotion.repeated, value: scrolledPages)
+                    .allowsHitTesting(false)
+            }
         }
     }
 
@@ -165,6 +176,9 @@ struct PackListView: View {
                             @ViewBuilder content: @escaping () -> some View) -> some View {
         ScrollViewReader { scroller in
             ScrollView { content() }
+                .onScrolled { isScrolled in
+                    if isScrolled { scrolledPages.insert(id) } else { scrolledPages.remove(id) }
+                }
                 .contentMargins(.top, geo.safeAreaInsets.top, for: .automatic)
                 .contentMargins(.bottom, geo.safeAreaInsets.bottom, for: .automatic)
                 .contentMargins(.leading, geo.safeAreaInsets.leading, for: .automatic)
@@ -172,7 +186,7 @@ struct PackListView: View {
                 .defaultScrollAnchor(.top)
                 .onChange(of: createdPackID) { _, created in
                     guard id == .packs, let created else { return }
-                    withAnimation(.smooth(duration: 0.24)) { scroller.scrollTo(created, anchor: .center) }
+                    withAnimation(AppMotion.repeated) { scroller.scrollTo(created, anchor: .center) }
                     createdPackID = nil
                 }
         }
@@ -230,11 +244,9 @@ struct PackListView: View {
                         packTile(pack)
                     }
                 } header: {
-                    Text("Your packs")
-                        .font(.title2.weight(.bold))
+                    ListHeading("Your packs")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, AppLayout.spacing)
-                        .accessibilityAddTraits(.isHeader)
                 }
             }
         }

@@ -43,6 +43,7 @@ import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.ToggleTrack
+import joel.scripturememory.ui.components.packRowInset
 import joel.scripturememory.ui.packs.shortName
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -65,6 +66,7 @@ fun PacksReviewScreen() {
         dailyReviewCap = AppDefaults.standard.getInt(NewCardCap.dailyReviewCapKey) ?: NewCardCap.dailyReviewCapDefault,
     )
 
+    val stacks = isAccessibilityTextSize()
     ReadableList("Packs in review", onBack = navigator::pop, verticalSpacing = 0.dp) {
         item(key = "tip") {
             Text(
@@ -74,11 +76,11 @@ fun PacksReviewScreen() {
                 color = AppTheme.colors.secondaryLabel,
             )
         }
-        item(key = "headings") { ColumnHeadings() }
+        if (!stacks) item(key = "headings") { ColumnHeadings() }
         itemsIndexed(packs, key = { _, pack -> pack.id }) { index, pack ->
             Column(Modifier) {
                 PackReviewRow(pack, today)
-                if (index < packs.lastIndex) RowDivider()
+                if (index < packs.lastIndex) RowDivider(if (stacks) 0.dp else packRowInset)
             }
         }
     }
@@ -128,13 +130,15 @@ private fun PackReviewRow(pack: Pack, today: List<Verse>) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PackRowLabel(
-            pack,
-            Modifier.weight(1f),
-            title = pack.shortName,
-            showsBadge = !isAccessibilityTextSize(),
-        )
-        Waiting(pack, today, active)
+        if (isAccessibilityTextSize()) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PackRowLabel(pack, title = pack.shortName)
+                Waiting(pack, today, active)
+            }
+        } else {
+            PackRowLabel(pack, Modifier.weight(1f), title = pack.shortName, showsBadge = true)
+            Waiting(pack, today, active)
+        }
         ToggleTrack(active, tint = AppTheme.colors.accent)
     }
 }
@@ -148,12 +152,16 @@ private fun Waiting(pack: Pack, today: List<Verse>, active: Boolean) {
     val new = mine.count { store.state(it) == null && it.srsKey !in learnt }
     val learn = mine.count { store.state(it)?.phase == SRSPhase.learning }
     val review = mine.size - new - learn
-    val style = AppType.callout.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+    val style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
     Row(
         Modifier
             .alpha(if (active) 1f else 0.4f)
             .clearAndSetSemantics { contentDescription = "$new new, $learn learning, $review due" },
     ) {
+        if (isAccessibilityTextSize()) {
+            Text("$new new, $learn learn, $review due", style = style, color = AppTheme.colors.secondaryLabel)
+            return@Row
+        }
         WaitingColumn(new, ReviewColor.new, style)
         WaitingColumn(learn, ReviewColor.learn, style)
         WaitingColumn(review, ReviewColor.due, style)
@@ -166,7 +174,7 @@ private fun WaitingColumn(value: Int, color: Color, style: TextStyle) {
         Text(
             "$value",
             style = style,
-            color = if (value > 0) color else AppTheme.colors.tertiaryLabel,
+            color = if (value > 0) color else AppTheme.colors.secondaryLabel,
             maxLines = 1,
         )
     }

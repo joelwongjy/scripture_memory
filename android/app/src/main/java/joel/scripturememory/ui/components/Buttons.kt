@@ -1,5 +1,6 @@
 package joel.scripturememory.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -20,7 +22,12 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.ui.packs.ShadowRadiusScale
 import joel.scripturememory.ui.theme.AppLayout
+import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.sizeInDp
@@ -72,11 +80,12 @@ fun QuietButton(
     enabled: Boolean = true,
     tint: Color = AppTheme.colors.accent,
     leadingIcon: Int? = null,
+    fills: Boolean = false,
     onClick: () -> Unit,
 ) {
     Row(
         modifier
-            .heightIn(min = AppLayout.minTapTarget)
+            .heightIn(min = if (fills) 52.dp else 44.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .pressable(enabled = enabled, pressedScale = 0.97f, onClick = onClick)
             .clip(BoxShape)
@@ -86,7 +95,51 @@ fun QuietButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingIcon != null) Icon(leadingIcon, size = AppType.body.sizeInDp().dp, tint = tint)
-        Text(title, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = tint, maxLines = 1)
+        Text(title, style = if (fills) AppType.headline else AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = tint, maxLines = 1)
+    }
+}
+
+@Composable
+fun CompactPrimaryButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    Box(
+        modifier
+            .heightIn(min = 44.dp)
+            .pressable(onClick = onClick)
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.accent)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.onAccent, maxLines = 1)
+    }
+}
+
+@Composable
+fun ChoicePill(title: String, isOn: Boolean, modifier: Modifier = Modifier, spoken: String = title, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    val fill by animateColorAsState(if (isOn) colors.label else colors.fill, AppMotion.repeated(), label = "pill")
+    Box(
+        modifier
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                role = Role.Button
+                selected = isOn
+                onClick { onClick(); true }
+            }
+            .heightIn(min = 44.dp)
+            .pressable(pressedScale = 0.95f, onClick = onClick)
+            .clip(Capsule)
+            .background(fill)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            title,
+            style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+            color = if (isOn) colors.background else colors.label,
+            maxLines = 1,
+        )
     }
 }
 

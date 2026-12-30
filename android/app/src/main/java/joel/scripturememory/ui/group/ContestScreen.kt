@@ -138,7 +138,6 @@ private fun ContestPage(
     state: LazyListState,
     onClose: () -> Unit,
     onNewTest: (() -> Unit)?,
-    showsLargeTitle: Boolean = false,
     bar: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
@@ -149,7 +148,6 @@ private fun ContestPage(
                 title = title,
                 modifier = Modifier.weight(1f),
                 state = state,
-                showsLargeTitle = showsLargeTitle,
                 verticalSpacing = 0.dp,
                 leading = { CloseButton(onClose) },
                 titleContent = if (onNewTest == null) null else ({ PagePicker() }),
@@ -241,7 +239,6 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
         state = state,
         onClose = onClose,
         onNewTest = null,
-        showsLargeTitle = true,
         bar = {
             CountActions(count, available, { count = it }, entry, "Create test") {
                 if (lastVerse != null) {

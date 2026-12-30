@@ -227,22 +227,11 @@ struct TestSetupView: View {
 
     private func shortcutPill(_ title: String, verses: [Verse]) -> some View {
         let isOn = selectedVerseIds == Set(verses.map(\.id))
-        return Button {
+        return ChoicePill(title: title, isOn: isOn) {
             select(verses)
-            HapticEngine.selection()
-        } label: {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isOn ? AppColour.page : AppColour.ink)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(isOn ? AppColour.ink : AppColour.quiet, in: Capsule())
-                .contentShape(Capsule())
+            HapticEngine.light()
         }
-        .buttonStyle(CardButtonStyle())
-        .animation(AppMotion.repeated, value: isOn)
         .accessibilityLabel("\(title), \(Wording.verses(verses.count))")
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     // MARK: - Pack Header Row

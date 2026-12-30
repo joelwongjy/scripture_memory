@@ -43,7 +43,7 @@ struct UndoToast: View {
                 .foregroundStyle(AppColour.good)
 
             Text(message)
-                .font(.footnote.weight(.medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -52,7 +52,7 @@ struct UndoToast: View {
 
             Button(action: onUndo) {
                 Text("Undo")
-                    .textAction(.footnote)
+                    .textAction(.subheadline)
                     // Padded to a comfortable target — the toast is short-lived, so
                     // a miss costs the user the whole affordance.
                     .padding(.horizontal, 12)
@@ -66,12 +66,12 @@ struct UndoToast: View {
         .padding(.vertical, 2)
         .background(
             Capsule(style: .continuous)
-                .fill(.regularMaterial)
+                .fill(AppColour.card)
                 .shadow(color: .black.opacity(0.18), radius: 12, x: 0, y: 4)
         )
         .overlay(
             Capsule(style: .continuous)
-                .strokeBorder(Color(.separator).opacity(0.35), lineWidth: 0.5)
+                .strokeBorder(AppColour.line, lineWidth: 0.5)
         )
         .offset(y: drag)
         // Follows the finger down, then either leaves or springs back. `Undo` is

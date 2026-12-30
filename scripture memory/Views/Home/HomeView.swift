@@ -204,7 +204,7 @@ struct HomeView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .stroke(Color(.separator).opacity(0.35), lineWidth: 0.5)
+                                .stroke(AppColour.line, lineWidth: 0.5)
                         )
                         .shadow(color: .black.opacity(0.14), radius: 4, y: 2)
                         .scaleEffect(item.scale)

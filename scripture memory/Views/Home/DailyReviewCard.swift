@@ -53,9 +53,9 @@ struct DailyReviewCard: View {
                 .foregroundStyle(AppColour.grey)
             VStack(alignment: .leading, spacing: 2) {
                 Text("No packs in review")
-                    .font(.callout.weight(.semibold))
+                    .font(.title3.weight(.bold))
                 Text("Turn on a pack to start your daily review.")
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(AppColour.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }

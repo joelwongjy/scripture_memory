@@ -54,7 +54,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -154,21 +153,6 @@ fun LabelledChoice(label: String, value: String, modifier: Modifier = Modifier, 
 }
 
 @Composable
-fun PillButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val colors = AppTheme.colors
-    Box(
-        modifier
-            .pressable(pressedScale = 0.95f, onClick = onClick)
-            .outlined(CapsuleShape)
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(title, style = AppType.subheadline.copy(fontWeight = FontWeight.Medium), color = colors.label, maxLines = 1)
-    }
-}
-
-@Composable
 fun PillRow(titles: List<String>, onClick: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
@@ -177,18 +161,7 @@ fun PillRow(titles: List<String>, onClick: (Int) -> Unit, modifier: Modifier = M
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        titles.forEachIndexed { i, title -> PillButton(title, onClick = { onClick(i) }) }
-    }
-}
-
-@Composable
-fun StepNumber(number: Int, size: Dp = 24.dp) {
-    val colors = AppTheme.colors
-    Box(
-        Modifier.size(size).clip(CircleShape).background(colors.fill),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("$number", style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
+        titles.forEachIndexed { i, title -> BarPillButton(title, onClick = { onClick(i) }) }
     }
 }
 

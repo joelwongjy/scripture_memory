@@ -61,34 +61,35 @@ import joel.scripturememory.model.StudyMode
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.AppIconManager
 import joel.scripturememory.system.Background
+import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.system.NotificationManager
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
 import joel.scripturememory.ui.components.AppMenu
 import joel.scripturememory.ui.components.AppSheet
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.GroupedSection
 import joel.scripturememory.ui.components.Icon
-import joel.scripturememory.ui.components.LargeTitleColumn
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.LocalNavigator
 import joel.scripturememory.ui.components.MenuAction
+import joel.scripturememory.ui.components.PageColumn
 import joel.scripturememory.ui.components.PickerSheet
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.SegmentedControl
 import joel.scripturememory.ui.components.SelectionMark
-import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.Stepper
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TimeWheelPicker
 import joel.scripturememory.ui.components.ToggleRow
 import joel.scripturememory.ui.components.TrackScreen
-import joel.scripturememory.ui.components.dimOnPress
 import joel.scripturememory.ui.components.textActionStyle
 import joel.scripturememory.ui.onboarding.LearningSetupScreen
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -233,7 +234,7 @@ fun SettingsScreen() {
 
     TrackScreen(AnalyticsScreen.settings)
 
-    LargeTitleColumn("Settings") {
+    PageColumn("Settings") {
         GroupedSection(
             title = "Study",
         ) {
@@ -248,6 +249,7 @@ fun SettingsScreen() {
                     },
                     onClick = {
                         if (mode != studyMode) {
+                            HapticEngine.light()
                             defaults.putString(StudyMode.storageKey, mode.rawValue)
                             if (mode == StudyMode.flashcards) defaults.putBool(StudyMode.flashcardsNoticeKey, true)
                             logSetting("studyMode", mode.rawValue)
@@ -286,14 +288,7 @@ fun SettingsScreen() {
                 },
             )
             RowDivider(iconRowInset)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 52.dp)
-                    .padding(vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RowLabel("Limit new verses by", R.drawable.ic_calendar, Modifier.weight(1f))
+            val capUnit = @Composable { modifier: Modifier ->
                 SegmentedControl(
                     options = NewCapUnit.entries.map { it.pickerLabel },
                     selected = NewCapUnit.entries.indexOf(cap.unit),
@@ -304,8 +299,25 @@ fun SettingsScreen() {
                             logSetting("newCardsPer", unit.rawValue)
                         }
                     },
-                    modifier = Modifier.width(150.dp),
+                    modifier = modifier,
                 )
+            }
+            if (isAccessibilityTextSize()) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RowLabel("Limit new verses by", R.drawable.ic_calendar)
+                    capUnit(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 52.dp)
+                        .padding(vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RowLabel("Limit new verses by", R.drawable.ic_calendar, Modifier.weight(1f))
+                    capUnit(Modifier.width(150.dp))
+                }
             }
             RowDivider(iconRowInset)
             CapRow(
@@ -565,29 +577,13 @@ private fun RowLabel(title: String, icon: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun ValueRow(title: String, icon: Int, value: String, trailingIcon: Int, onClick: () -> Unit) {
     val colors = AppTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .dimOnPress(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowIcon(icon)
-        Spacer(Modifier.width(12.dp))
-        Text(title, style = AppType.body, color = colors.label, maxLines = 1)
-        Spacer(Modifier.width(8.dp))
-        Text(
-            value,
-            Modifier.weight(1f),
-            style = AppType.body,
-            color = colors.secondaryLabel,
-            maxLines = 1,
-            textAlign = TextAlign.End,
-        )
-        Spacer(Modifier.width(8.dp))
-        Icon(trailingIcon, size = 13.dp, tint = colors.tertiaryLabel)
-    }
+    ListRow(
+        title = title,
+        value = value,
+        leading = { RowIcon(icon) },
+        onClick = onClick,
+        trailing = { Icon(trailingIcon, size = 13.dp, tint = colors.tertiaryLabel) },
+    )
 }
 
 @Composable

@@ -69,7 +69,8 @@ struct AnkiImportView: View {
         case .failed(let message):
             EmptyMessage(title: "Couldn’t read this file", symbol: "doc.questionmark", message: message) {
                 Button("Choose another file") { choosing = true }
-                    .buttonStyle(InkButtonStyle(fills: false))
+                    .buttonStyle(InkButtonStyle())
+                    .fixedSize()
             }
             .background(AppColour.page)
         case .done(let summary):
@@ -92,11 +93,7 @@ struct AnkiImportView: View {
                 step(3, "Save to Files, then choose it below.")
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            PrimaryActionButton(title: "Choose file") { choosing = true }
-            .padding(.horizontal, AppLayout.screenMargin)
-            .padding(.bottom, 8)
-        }
+        .bottomAction("Choose file") { choosing = true }
     }
 
     private func step(_ number: Int, _ text: String) -> some View {
@@ -179,7 +176,7 @@ struct AnkiImportView: View {
                     LabeledContent(summary.packsCreated == 1 ? "New pack" : "New packs", value: "\(summary.packsCreated)")
                 }
                 if summary.matchedBundled > 0 {
-                    LabeledContent("Built-in cards matched", value: "\(summary.matchedBundled)")
+                    LabeledContent("Built-in verses matched", value: "\(summary.matchedBundled)")
                 }
                 LabeledContent("Schedules imported", value: "\(summary.progressCarried)")
             }

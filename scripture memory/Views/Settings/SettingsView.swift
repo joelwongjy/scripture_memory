@@ -47,6 +47,7 @@ struct SettingsView: View {
         Binding(get: { studyMode }, set: { mode in
             guard mode != studyMode else { return }
             studyMode = mode
+            HapticEngine.light()
             if mode == .flashcards { UserDefaults.standard.set(true, forKey: StudyMode.flashcardsNoticeKey) }
             logSetting("studyMode", mode.rawValue)
         })

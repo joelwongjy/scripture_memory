@@ -67,15 +67,15 @@ import joel.scripturememory.ui.components.BarCircleButton
 import joel.scripturememory.ui.components.BarPillButton
 import joel.scripturememory.ui.components.BelowAnchor
 import joel.scripturememory.ui.components.CoverTransition
-import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.PagedTitleLists
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
-import joel.scripturememory.ui.components.floatingCard
+import joel.scripturememory.ui.components.outlined
 import joel.scripturememory.ui.components.pressable
+import joel.scripturememory.ui.home.RoundSymbolButton
 import joel.scripturememory.ui.pouch.PouchScreen
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
@@ -115,20 +115,14 @@ private fun AddPackButton(onClick: () -> Unit) {
             LaunchedEffect(Unit) { AppDefaults.standard.putBool(seenKey, true) }
             val colors = AppTheme.colors
             Row(
-                Modifier.widthIn(max = 304.dp).floatingCard().padding(start = 16.dp),
+                Modifier.widthIn(max = 304.dp).outlined().padding(start = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f, fill = false).padding(vertical = 14.dp)) {
                     Text("You can now add OYO packs", style = AppType.headline, color = colors.label)
                     Text("Tap + and choose New pack.", style = AppType.subheadline, color = colors.secondaryLabel)
                 }
-                Box(
-                    Modifier.size(48.dp).semantics { contentDescription = "Dismiss OYO tip" }
-                        .pressable { tip.dismiss() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(R.drawable.ic_x, size = 16.dp, tint = colors.secondaryLabel)
-                }
+                RoundSymbolButton(R.drawable.ic_x, "Dismiss OYO tip") { tip.dismiss() }
             }
         },
     ) {

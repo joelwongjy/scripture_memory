@@ -33,9 +33,7 @@ struct BookList: View {
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 8) {
             ForEach(shelves, id: \.testament) { shelf in
-                Text(shelf.testament.rawValue)
-                    .font(.title2.weight(.bold))
-                    .accessibilityAddTraits(.isHeader)
+                ListHeading(shelf.testament.rawValue)
                     .padding(.top, 16)
                 VStack(spacing: 0) {
                     ForEach(shelf.books, id: \.name) { book in

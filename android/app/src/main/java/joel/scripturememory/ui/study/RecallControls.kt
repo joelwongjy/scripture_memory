@@ -311,8 +311,8 @@ fun SubmitAnswerRow(
         StudyActionButton(
             "Submit",
             Modifier.weight(1f),
-            foreground = colors.onAccent,
-            background = if (canSubmit) colors.accent else colors.tertiaryLabel,
+            foreground = if (canSubmit) colors.onAccent else colors.secondaryLabel,
+            background = if (canSubmit) colors.accent else colors.fill,
             enabled = canSubmit,
             onClick = onSubmit,
         )

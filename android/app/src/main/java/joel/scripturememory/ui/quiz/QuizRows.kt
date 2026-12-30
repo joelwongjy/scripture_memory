@@ -1,6 +1,5 @@
 package joel.scripturememory.ui.quiz
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,12 +30,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -49,6 +43,8 @@ import joel.scripturememory.R
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
+import joel.scripturememory.ui.components.ChoicePill
+import joel.scripturememory.ui.components.CompactPrimaryButton
 import joel.scripturememory.ui.components.DisclosureChevron
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Icon
@@ -101,35 +97,13 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, note: S
 
 @Composable
 internal fun ShortcutPills(shortcuts: List<Pair<String, List<Verse>>>, selected: Set<Int>, onSelect: (List<Verse>) -> Unit) {
-    val colors = AppTheme.colors
     Row(
         Modifier.padding(top = 8.dp).fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         shortcuts.forEach { (title, verses) ->
             val isOn = selected == verses.map { it.id }.toSet()
-            val fill by animateColorAsState(if (isOn) colors.label else colors.fill, AppMotion.control(), label = "pill")
-            Box(
-                Modifier
-                    .clearAndSetSemantics {
-                        contentDescription = "$title, ${Wording.verses(verses.size)}"
-                        role = Role.Button
-                        this.selected = isOn
-                        onClick { onSelect(verses); true }
-                    }
-                    .pressable { onSelect(verses) }
-                    .background(fill, CapsuleShape)
-                    .defaultMinSize(minHeight = 44.dp)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    title,
-                    style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (isOn) colors.background else colors.label,
-                    maxLines = 1,
-                )
-            }
+            ChoicePill(title, isOn, spoken = "$title, ${Wording.verses(verses.size)}") { onSelect(verses) }
         }
     }
 }
@@ -314,19 +288,7 @@ internal fun ResumeRow(
                     Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(CapsuleShape).background(colors.accent))
                 }
             }
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.accent)
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
-            ) {
-                Text(
-                    "Resume",
-                    style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.onAccent,
-                    maxLines = 1,
-                )
-            }
+            CompactPrimaryButton("Resume", onClick = onResume)
         }
     }
 }

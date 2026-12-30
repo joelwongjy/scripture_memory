@@ -513,8 +513,9 @@ struct TestSessionView: View {
                         HapticEngine.light()
                         moveProgrammatically { vm.goForward() }
                     } label: {
-                        Text("Next").studyActionLabel(foreground: AppColour.onInk, background: AppColour.ink)
+                        Text("Next")
                     }
+                    .buttonStyle(InkButtonStyle())
                     .disabled(isLastCard)
                             }
             }

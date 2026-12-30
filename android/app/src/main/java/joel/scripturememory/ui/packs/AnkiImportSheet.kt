@@ -47,6 +47,7 @@ import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.system.OpenedFile
 import joel.scripturememory.ui.components.AppSheet
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.ContentUnavailable
 import joel.scripturememory.ui.components.DisclosureRow
 import joel.scripturememory.ui.components.GroupedSection
@@ -55,10 +56,8 @@ import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ProgressPanel
 import joel.scripturememory.ui.components.RowDivider
-import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
-import joel.scripturememory.ui.components.StepNumber
 import joel.scripturememory.ui.components.SymbolDisc
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.ToggleRow
@@ -249,7 +248,7 @@ private fun Intro() {
         )
         steps.forEachIndexed { i, step ->
             if (i > 0) RowDivider()
-            ListRow(step, leading = { StepNumber(i + 1) })
+            ListRow(step, leading = { Text("${i + 1}", style = AppType.body, color = AppTheme.colors.secondaryLabel) })
         }
     }
 }
@@ -346,7 +345,7 @@ private fun Done(summary: AnkiImportSummary) {
                 add("Verses added" to "${summary.versesAdded}")
                 add((if (summary.packsCreated == 1) "New pack" else "New packs") to "${summary.packsCreated}")
             }
-            if (summary.matchedBundled > 0) add("Built-in cards matched" to "${summary.matchedBundled}")
+            if (summary.matchedBundled > 0) add("Built-in verses matched" to "${summary.matchedBundled}")
             add("Schedules imported" to "${summary.progressCarried}")
         }
         rows.forEachIndexed { i, (title, value) ->

@@ -118,7 +118,8 @@ struct VerseEditorView: View {
             .navigationTitle(editing != nil ? "Edit verse" : added == 0 ? "Add verse" : "Add another verse")
             .pageBar()
             .toolbar { toolbar }
-            .confirmationDialog(editing.map { "Delete \($0.book) \($0.reference)?" } ?? "", isPresented: $confirmDelete, titleVisibility: .visible) {
+            .alert(editing.map { "Delete \($0.book) \($0.reference)?" } ?? "", isPresented: $confirmDelete) {
+                Button("Cancel", role: .cancel) {}
                 Button("Delete verse", role: .destructive) {
                     if let editing, let packID { store.deleteVerses([editing.id], in: packID) }
                     dismiss()
@@ -182,13 +183,7 @@ struct VerseEditorView: View {
                     HStack(spacing: 8) {
                         ForEach(bookSuggestions, id: \.usfm) { book in
                             Button(book.name) { referenceText = BibleReference.replacingBook(in: referenceText, with: book) }
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(AppColour.ink)
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 44)
-                                .overlay { Capsule().strokeBorder(AppColour.line, lineWidth: 1) }
-                                .contentShape(Capsule())
-                                .buttonStyle(.plain)
+                                .buttonStyle(PillButtonStyle())
                         }
                     }
                     .padding(1)
@@ -223,10 +218,12 @@ struct VerseEditorView: View {
         } else if reference != nil {
             if duplicate {
                 Label("Already in this pack", systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
                     .foregroundStyle(AppColour.hard)
             }
         } else if let problem = referenceProblem {
             Label(problem.message, systemImage: "exclamationmark.circle.fill")
+                .font(.footnote)
                 .foregroundStyle(AppColour.wrong)
         } else if !referenceText.isEmpty {
             ListNote("Try “Rom 8:28”")
@@ -254,16 +251,9 @@ struct VerseEditorView: View {
                 Button {
                     if let bibleAppURL { openURL(bibleAppURL) }
                 } label: {
-                    Label("Open Bible app", systemImage: "book")
-                        .lineLimit(1)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppColour.ink)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(AppColour.quiet, in: .rect(cornerRadius: AppLayout.boxRadius, style: .continuous))
-                        .contentShape(.rect)
-                        .opacity(bibleAppURL == nil ? 0.4 : 1)
+                    Label("Open Bible app", systemImage: "book").lineLimit(1)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(QuietButtonStyle(fills: false))
                 .disabled(bibleAppURL == nil)
                 .accessibilityLabel(reference.map { "Open Bible app, \($0.display)" } ?? "Open Bible app")
                 PasteControl { providers in
@@ -295,7 +285,7 @@ struct VerseEditorView: View {
             } else if autofilled?.text == text {
                 ListNote("From the app’s \(VerseTranslation.displayName(translation)) text")
             } else if pastedText == text, !trimmedText.isEmpty {
-                ListNote(reference == nil ? "Add the reference above to finish the card." : "Check the reference and translation before saving.")
+                ListNote(reference == nil ? "Add the reference above to finish the verse." : "Check the reference and translation before saving.")
             } else if trimmedText.isEmpty {
                 ListNote("Copy a verse with its reference and translation. Tap Paste to fill in all three.")
             }
@@ -310,7 +300,7 @@ struct VerseEditorView: View {
             BarIconButton("Close", "xmark") {
                 if hasChanges { confirmDiscard = true } else { dismiss() }
             }
-            .confirmationDialog(editing == nil ? "Discard this verse?" : "Discard your changes?", isPresented: $confirmDiscard) {
+            .alert(editing == nil ? "Discard this verse?" : "Discard your changes?", isPresented: $confirmDiscard) {
                 Button(editing == nil ? "Discard verse" : "Discard changes", role: .destructive) { dismiss() }
                 Button("Keep editing", role: .cancel) {}
             }

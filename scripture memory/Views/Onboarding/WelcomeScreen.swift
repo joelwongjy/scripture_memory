@@ -30,7 +30,7 @@ struct WelcomeScreen: View {
                 VStack(alignment: .leading, spacing: 30) {
                     FeatureRow(icon: "text.book.closed.fill",
                                title: "Learn verse by verse",
-                               subtitle: "One card at a time, in order, at your own pace.")
+                               subtitle: "One verse at a time, in order, at your own pace.")
                     FeatureRow(icon: "arrow.triangle.2.circlepath",
                                title: "Review regularly",
                                subtitle: "Verses come back when it's time to review them.")

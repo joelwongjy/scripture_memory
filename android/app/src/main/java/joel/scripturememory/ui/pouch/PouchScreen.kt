@@ -58,7 +58,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -114,11 +113,9 @@ import joel.scripturememory.ui.components.AppMenu
 import joel.scripturememory.ui.components.BarIconButton
 import joel.scripturememory.ui.components.BarIconInset
 import joel.scripturememory.ui.components.FavoriteStarButton
-import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.JumpToCurrentButton
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.MenuAction
-import joel.scripturememory.ui.components.PillButton
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TrackScreen
@@ -467,11 +464,22 @@ private fun PouchTopBar(
                         autoSize = TextAutoSize.StepBased(AppType.headline.fontSize * 0.85f, AppType.headline.fontSize, 0.25.sp),
                     )
                     if (onEdit != null) {
-                        PillButton(
-                            "Edit",
-                            Modifier.semantics { contentDescription = "Edit pack" },
-                            onClick = { if (c.fanned) onEdit() },
-                        )
+                        Box(
+                            Modifier
+                                .semantics { contentDescription = "Edit pack" }
+                                .pressable { if (c.fanned) onEdit() }
+                                .clip(CapsuleShape)
+                                .background(colors.fill)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                "Edit",
+                                Modifier.clearAndSetSemantics { },
+                                style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.label,
+                                maxLines = 1,
+                            )
+                        }
                     }
                     if (version != null) {
                         Box(

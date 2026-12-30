@@ -56,12 +56,7 @@ struct ShareVerseView: View {
                                     Button(book.name) {
                                         referenceText = BibleReference.replacingBook(in: referenceText, with: book)
                                     }
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(AppColour.ink)
-                                    .padding(.horizontal, 14)
-                                    .frame(minHeight: AppLayout.minimumTapSize)
-                                    .overlay { Capsule().strokeBorder(AppColour.line, lineWidth: 1) }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(PillButtonStyle())
                                 }
                             }
                         }
