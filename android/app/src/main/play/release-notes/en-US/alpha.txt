@@ -1,1 +1,1 @@
-Scripture Memory Contest is clearer: your own packs are in the list, the range starts at the verse you're learning, and each verse shows its pack.
+Verse Draw: packs fan out as you scroll, and you can pick more than two. Swiping in a quiz is faster, and the quiz verse list is simpler.
