@@ -229,7 +229,7 @@ fun SettingsScreen() {
     val ordered = Catalogue.verses(PackPreferencesStore.shared.visible(bibleVersion.packs))
     val currentLearningLabel = when {
         ordered.isEmpty() -> "None"
-        else -> LearningStore.shared.current(ordered)?.let { "${it.verse.book} ${it.verse.reference}" } ?: "Learnt"
+        else -> LearningStore.shared.current(ordered)?.let { "${it.verse.book} ${it.verse.reference}" } ?: "All learnt"
     }
 
     TrackScreen(AnalyticsScreen.settings)

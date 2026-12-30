@@ -39,7 +39,7 @@ struct SettingsView: View {
     private var currentLearningLabel: String {
         let ordered = learningOrdered
         guard !ordered.isEmpty else { return "None" }
-        guard let cur = learning.current(in: ordered) else { return "Learnt" }
+        guard let cur = learning.current(in: ordered) else { return "All learnt" }
         return "\(cur.verse.book) \(cur.verse.reference)"
     }
 
