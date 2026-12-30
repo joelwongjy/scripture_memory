@@ -181,8 +181,7 @@ private fun PageTabs() {
 private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     val store = ContestStore.shared
     var lastKey by rememberSaveable {
-        val saved = store.lastVerse?.takeIf { key -> packs.any { pack -> pack.verses.any { it.srsKey == key } } }
-        mutableStateOf(saved ?: ContestStore.learningUpTo(packs)?.srsKey)
+        mutableStateOf(ContestStore.learningUpTo(packs)?.srsKey)
     }
     var count by rememberSaveable { mutableIntStateOf(ContestStore.defaultCount) }
     val entry = remember { QuizCountEntry() }

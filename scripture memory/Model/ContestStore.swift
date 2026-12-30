@@ -7,7 +7,6 @@ final class ContestStore: ObservableObject {
     static let defaultCount = 15
 
     private static let testKey = "contest.test.v1"
-    private static let lastVerseKey = "contest.lastVerse.v1"
 
     private let defaults: UserDefaults
 
@@ -15,11 +14,6 @@ final class ContestStore: ObservableObject {
         didSet {
             defaults.set(test.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.testKey)
         }
-    }
-
-    var lastVerse: String? {
-        get { defaults.string(forKey: Self.lastVerseKey) }
-        set { defaults.set(newValue, forKey: Self.lastVerseKey) }
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -47,7 +41,10 @@ final class ContestStore: ObservableObject {
     static func learningUpTo(in packs: [Pack]) -> Verse? {
         let all = packs.flatMap(\.verses)
         let learning = LearningStore.shared
-        return all.first { $0.srsKey == learning.currentKey } ?? all.last(where: learning.isLearnt) ?? all.first
+        let key = ContestTest.startKey(shipped: packs.filter { !$0.isUserMade }.flatMap(\.verses).map(\.srsKey),
+                                       own: packs.filter(\.isUserMade).flatMap(\.verses).map(\.srsKey),
+                                       current: learning.currentKey, learnt: learning.learntKeys)
+        return all.first { $0.srsKey == key }
     }
 
     func create(upTo last: Verse, in packs: [Pack], count: Int) {
@@ -55,7 +52,6 @@ final class ContestStore: ObservableObject {
         let picked = VerseDraw.pickSeparate(count, from: verses.map(\.passage)).map { verses[$0].srsKey }
         guard !picked.isEmpty else { return }
         let isWholePack = packs.contains { $0.verses.last?.srsKey == last.srsKey }
-        lastVerse = last.srsKey == Self.learningUpTo(in: packs)?.srsKey ? nil : last.srsKey
         test = ContestTest(upTo: isWholePack ? last.packName.replacingOccurrences(of: " · ", with: ": ") : "\(last.book) \(last.reference)",
                            lastKey: last.srsKey, keys: picked)
     }

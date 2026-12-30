@@ -18,18 +18,11 @@ class ContestStore(private val defaults: AppDefaults) {
             if (value == null) defaults.remove(testKey) else defaults.putString(testKey, json.encodeToString(value))
         }
 
-    var lastVerse: String?
-        get() = defaults.getString(lastVerseKey)
-        private set(value) {
-            if (value == null) defaults.remove(lastVerseKey) else defaults.putString(lastVerseKey, value)
-        }
-
     fun create(upTo: Verse, packs: List<Pack>, count: Int) {
         val verses = verses(upTo.srsKey, packs)
         val picked = VerseDraw.pickSeparate(count, verses.map { it.passage }).map { verses[it].srsKey }
         if (picked.isEmpty()) return
         val isWholePack = packs.any { it.verses.lastOrNull()?.srsKey == upTo.srsKey }
-        lastVerse = upTo.srsKey.takeIf { it != learningUpTo(packs)?.srsKey }
         test = ContestTest(
             if (isWholePack) upTo.packName.replace(" · ", ": ") else "${upTo.book} ${upTo.reference}",
             upTo.srsKey,
@@ -54,13 +47,13 @@ class ContestStore(private val defaults: AppDefaults) {
                 .filter { it.verses.isNotEmpty() }
 
         fun learningUpTo(packs: List<Pack>): Verse? {
-            val all = packs.flatMap { it.verses }
             val learning = LearningStore.shared
-            val current = learning.currentKey
-            return all.firstOrNull { it.srsKey == current } ?: all.lastOrNull(learning::isLearnt) ?: all.firstOrNull()
+            val (own, shipped) = packs.partition { it.isUserMade }
+                .let { (own, shipped) -> own.flatMap { it.verses } to shipped.flatMap { it.verses } }
+            val key = ContestTest.startKey(shipped.map { it.srsKey }, own.map { it.srsKey }, learning.currentKey, learning.learntKeys)
+            return (shipped + own).firstOrNull { it.srsKey == key }
         }
 
         private const val testKey = "contest.test.v1"
-        private const val lastVerseKey = "contest.lastVerse.v1"
     }
 }

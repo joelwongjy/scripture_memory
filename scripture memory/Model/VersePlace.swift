@@ -169,3 +169,13 @@ struct ContestTest: Codable, Equatable {
     let keys: [String]
     var showsAnswers = false
 }
+
+extension ContestTest {
+    static func startKey(shipped: [String], own: [String], current: String?, learnt: Set<String>) -> String? {
+        if let current, shipped.contains(current) { return current }
+        let hasFinishedShipped = shipped.allSatisfy(learnt.contains)
+        if hasFinishedShipped, let current, own.contains(current) { return current }
+        if hasFinishedShipped, let last = own.last(where: learnt.contains) { return last }
+        return shipped.last(where: learnt.contains) ?? shipped.first ?? own.first
+    }
+}

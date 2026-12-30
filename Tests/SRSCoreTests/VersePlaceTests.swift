@@ -81,6 +81,21 @@ final class VersePlaceTests: XCTestCase {
         XCTAssertEqual(VerseDraw.pickSeparate(0, from: passages), [])
     }
 
+    func testContestStartsAtTheVerseBeingLearnt() throws {
+        struct Case: Decodable {
+            let name: String; let shipped: [String]; let own: [String]
+            let current: String?; let learnt: Set<String>; let expected: String?
+        }
+        struct Cases: Decodable { let cases: [Case] }
+        let file = Self.file.deletingLastPathComponent().appendingPathComponent("contest_start.json")
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: file)).cases
+        XCTAssertFalse(cases.isEmpty)
+        for c in cases {
+            XCTAssertEqual(ContestTest.startKey(shipped: c.shipped, own: c.own, current: c.current, learnt: c.learnt),
+                           c.expected, c.name)
+        }
+    }
+
     func testContestSavedByAnEarlierVersionStillOpens() throws {
         let old = try JSONDecoder().decode(ContestTest.self, from: Data("""
             {"upTo":"DEP 2 and OYO","lastKey":"a","keys":["a"],"showsAnswers":true,"ownPacks":["1"]}
