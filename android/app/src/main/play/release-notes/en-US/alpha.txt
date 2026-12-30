@@ -1,1 +1,1 @@
-Fixes to studying: long dashes now count as word breaks, a verse you relearn keeps its adjusted review pace, and dictation adds to what you've already typed.
+Version 2.0. A new look on every screen. Browse your verses by Bible book, test each other with Verse Draw, and prepare for the Scripture Memory Contest.
