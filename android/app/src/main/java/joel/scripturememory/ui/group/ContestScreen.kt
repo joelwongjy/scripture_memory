@@ -1,5 +1,6 @@
 package joel.scripturememory.ui.group
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -33,6 +33,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -78,6 +86,7 @@ import joel.scripturememory.ui.components.VersePickList
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.packs.PackBadge
+import joel.scripturememory.ui.packs.tint
 import joel.scripturememory.ui.pouch.PaperAppearance
 import joel.scripturememory.ui.pouch.PouchVerseCard
 import joel.scripturememory.ui.pouch.listCardShadow
@@ -85,6 +94,7 @@ import joel.scripturememory.ui.quiz.CountActions
 import joel.scripturememory.ui.quiz.QuizCountEntry
 import joel.scripturememory.ui.quiz.SectionHeader
 import joel.scripturememory.ui.theme.AppLayout
+import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
@@ -178,6 +188,12 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     val lastVerse = included.lastOrNull()
     val last = packs.indexOfFirst { pack -> pack.verses.any { it.srsKey == lastVerse?.srsKey } }
     val available = remember(included) { VersePassage.separateCount(included.map { it.passage }) }
+    val tint = packs.getOrNull(last)?.tint ?: AppTheme.colors.line
+    val stripColour by animateColorAsState(
+        if (AppTheme.isDark) tint.copy(alpha = 0.4f).compositeOver(Color.White.copy(alpha = 0.1f)) else tint.copy(alpha = 0.28f),
+        AppMotion.repeated(),
+        label = "strip",
+    )
     val navigator = LocalNavigator.current
     val state = rememberLazyListState(initialFirstVisibleItemIndex = if (last > 5) last - 2 else 0)
 
@@ -202,16 +218,15 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
             }
         },
     ) {
-        item(key = "header") {
-            Box(Modifier.padding(bottom = 8.dp)) { SectionHeader("Test up to", note = "Every pack before the one you pick is included.") }
-        }
+        item(key = "header") { SectionHeader("Test up to", note = "Every pack before the one you pick is included.") }
         items(packs.size, key = { packs[it].id }) { i ->
             val pack = packs[i]
             val isIncluded = i <= last
-            Column(if (isIncluded) Modifier.rangeBand(isTop = i == 0, isBottom = i == last) else Modifier) {
-                if (i > 0 && i != last + 1) RangeRule(inBand = isIncluded)
+            Column(Modifier) {
                 PackChoiceRow(
                     pack,
+                    i > 0,
+                    if (isIncluded) PackStrip(isTop = i == 0, isBottom = i == last, colour = stripColour) else null,
                     i == last,
                     Modifier.semantics {
                         stateDescription = if (i == last) "Up to here" else if (isIncluded) "Included" else "Not included"
@@ -219,10 +234,10 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
                     },
                 ) { lastKey = pack.verses.lastOrNull()?.srsKey }
                 if (i == last && lastVerse != null) {
-                    RangeRule(inBand = true)
+                    RowDivider(packTextInset)
                     ListRow(
                         "Last verse",
-                        Modifier.padding(start = packTextInset, end = bandInset),
+                        Modifier.padding(start = packTextInset),
                         value = heading(lastVerse),
                         showsChevron = true,
                         onClick = {
@@ -239,31 +254,33 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     }
 }
 
-private val packTileWidth = 60.dp
+private val packStripWidth = 60.dp
 private val packTileHeight = 42.dp
 private val packTextInset = 74.dp
-private val bandInset = 14.dp
+
+private data class PackStrip(val isTop: Boolean, val isBottom: Boolean, val colour: Color)
 
 @Composable
-private fun Modifier.rangeBand(isTop: Boolean, isBottom: Boolean): Modifier {
-    val head = if (isTop) 16.dp else 0.dp
-    val tail = if (isBottom) 16.dp else 0.dp
-    return background(AppTheme.colors.fill, RoundedCornerShape(head, head, tail, tail))
+private fun Modifier.packStrip(strip: PackStrip?, showsRule: Boolean): Modifier {
+    val rule = AppTheme.colors.separator
+    return drawBehind {
+        if (showsRule) drawRect(rule, Offset(packTextInset.toPx(), 0f), Size(size.width - packTextInset.toPx(), AppLayout.outline.toPx()))
+        if (strip == null) return@drawBehind
+        val end = (size.height - packTileHeight.toPx()) / 2
+        val top = if (strip.isTop) end else 0f
+        val bottom = if (strip.isBottom) size.height - end else size.height
+        val corner = CornerRadius(12.dp.toPx())
+        val head = if (strip.isTop) corner else CornerRadius.Zero
+        val tail = if (strip.isBottom) corner else CornerRadius.Zero
+        drawPath(
+            Path().apply { addRoundRect(RoundRect(0f, top, packStripWidth.toPx(), bottom, head, head, tail, tail)) },
+            strip.colour,
+        )
+    }
 }
 
 @Composable
-private fun RangeRule(inBand: Boolean) {
-    Box(
-        Modifier
-            .padding(start = packTextInset, end = if (inBand) bandInset else 0.dp)
-            .fillMaxWidth()
-            .height(AppLayout.outline)
-            .background(if (inBand) AppTheme.colors.line else AppTheme.colors.separator),
-    )
-}
-
-@Composable
-private fun PackChoiceRow(pack: Pack, isOutlined: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun PackChoiceRow(pack: Pack, showsRule: Boolean, strip: PackStrip?, isOutlined: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier
             .fillMaxWidth()
@@ -272,12 +289,12 @@ private fun PackChoiceRow(pack: Pack, isOutlined: Boolean, modifier: Modifier, o
                 onClick()
                 HapticEngine.light()
             }
-            .padding(vertical = 12.dp)
-            .padding(end = bandInset),
+            .packStrip(strip, showsRule)
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(packTextInset - packTileWidth),
+        horizontalArrangement = Arrangement.spacedBy(packTextInset - packStripWidth),
     ) {
-        Box(Modifier.size(packTileWidth, packTileHeight), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(packStripWidth, packTileHeight), contentAlignment = Alignment.Center) {
             PackBadge(pack)
             if (isOutlined) Box(Modifier.size(50.dp, 31.6.dp).border(1.dp, AppTheme.colors.label, RoundedCornerShape(6.dp)))
         }
