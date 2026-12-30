@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import joel.scripturememory.R
+import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.DrawMemory
 import joel.scripturememory.model.FavoritesStore
@@ -83,6 +84,7 @@ import joel.scripturememory.model.VerseSpan
 import joel.scripturememory.model.Wording
 import joel.scripturememory.model.identity
 import joel.scripturememory.model.shortReference
+import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AppSheet
 import joel.scripturememory.ui.components.BarIconButton
@@ -167,6 +169,9 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
     var deck by remember { mutableStateOf(emptyList<Verse>()) }
     var flow by remember { mutableStateOf(CoverFlowState(0, 0)) }
     var used by remember { mutableStateOf(emptySet<String>()) }
+    var mostPacks by remember { mutableIntStateOf(0) }
+    var picks by remember { mutableIntStateOf(0) }
+    var narrowed by remember { mutableStateOf(false) }
     var arriving by remember { mutableStateOf<Pair<Pack, Rect>?>(null) }
     var barHeight by remember { mutableIntStateOf(0) }
     val flight = remember { Animatable(0f) }
@@ -182,6 +187,8 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
         deck = VerseDraw.pick(verses.size, verses.map { it.identity }).map { verses[it] }
         flow = CoverFlowState(deck.size, deck.size / 2)
         used = emptySet()
+        mostPacks = max(mostPacks, opened.size)
+        narrowed = narrowed || opened.any { !span(it).isWhole }
         memory = memory.copy(packs = opened.map { it.name })
         memory.save()
     }
@@ -238,7 +245,13 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
         deal()
     }
 
+    fun close() {
+        if (mostPacks > 0) Analytics.log(AnalyticsEvent.VerseDrawEnded(mostPacks, picks, narrowed))
+        onClose()
+    }
+
     fun pick() {
+        picks += 1
         val identities = deck.map { it.identity }
         if (used.containsAll(identities)) used = emptySet()
         used = used + identities[flow.selected]
@@ -250,7 +263,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
     DismissOnBack {
         when {
             choosing && isAdding -> choosing = false
-            choosing -> onClose()
+            choosing -> close()
             else -> putAllBack()
         }
     }
@@ -264,7 +277,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().background(colors.background)) {
         TopBar(
             title,
-            leading = { CloseButton(onClose) },
+            leading = { CloseButton(::close) },
             actions = {
                 if (!choosing) {
                     TextButton("Packs", onClick = ::putAllBack)

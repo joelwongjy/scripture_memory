@@ -44,7 +44,10 @@ struct ContestView: View {
 
     private var pagePicker: some View {
         Picker("Page", selection: Binding(get: { store.test?.showsAnswers ?? false },
-                                          set: { store.test?.showsAnswers = $0 })) {
+                                          set: { shows in
+            if shows, store.test?.showsAnswers == false { Analytics.log(.contestAnswersViewed) }
+            store.test?.showsAnswers = shows
+        })) {
             Text("Verse List").tag(false)
             Text("Answers").tag(true)
         }
@@ -94,6 +97,8 @@ struct ContestView: View {
                 withAnimation(AppMotion.content) {
                     store.create(upTo: last, in: packs, count: min(count, available))
                 }
+                Analytics.log(.contestCreated(verses: min(count, available), pack: last.packName,
+                                              wholePack: packs.contains { $0.verses.last?.srsKey == last.srsKey }))
                 HapticEngine.success()
             }
         }

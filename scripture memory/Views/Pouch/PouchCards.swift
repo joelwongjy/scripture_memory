@@ -292,8 +292,8 @@ struct PackRecallCard: View {
                 .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
                 .foregroundStyle(PouchInk.body)
             Text("Tap to reveal")
-                .font(.system(size: width * 0.036, weight: .medium))
-                .foregroundStyle(PouchInk.caption)
+                .font(.custom(AppFont.family, fixedSize: width * 0.036).weight(.medium))
+                .foregroundStyle(AppColour.grey)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, width * 0.07)

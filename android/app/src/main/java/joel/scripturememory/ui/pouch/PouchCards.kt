@@ -376,11 +376,11 @@ private fun PackReferenceCard(verse: Verse, width: Dp) {
             )
             Text(
                 "Tap to reveal",
-                style = AppType.footnote.copy(fontFamily = InterText, 
+                style = AppType.footnote.copy(
                     fontSize = with(LocalDensity.current) { (width * 0.036f).toSp() },
                     fontWeight = FontWeight.Medium,
                 ),
-                color = PouchInk.caption(AppTheme.isDark),
+                color = AppTheme.colors.secondaryLabel,
             )
         }
     }

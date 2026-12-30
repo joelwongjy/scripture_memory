@@ -29,6 +29,10 @@ enum AnalyticsEvent: Equatable {
     case searchResultOpened(rank: Int, matchedOnReference: Bool)
     case searchFoundNothing
 
+    case contestCreated(verses: Int, pack: String, wholePack: Bool)
+    case contestAnswersViewed
+    case verseDrawEnded(packs: Int, picks: Int, narrowed: Bool)
+
     case settingChanged(setting: String, value: String)
 
     static let ownPackLabel = "Own pack"
@@ -65,6 +69,9 @@ enum AnalyticsEvent: Equatable {
         case .searchPerformed:       return "Search.performed"
         case .searchResultOpened:    return "Search.resultOpened"
         case .searchFoundNothing:    return "Search.foundNothing"
+        case .contestCreated:        return "Contest.created"
+        case .contestAnswersViewed:  return "Contest.answersViewed"
+        case .verseDrawEnded:        return "VerseDraw.ended"
         case .settingChanged:        return "Settings.changed"
         }
     }
@@ -86,7 +93,7 @@ enum AnalyticsEvent: Equatable {
             return ["learnt": String(learnt), "from": from.rawValue]
         case .starChanged(let starred, let from):
             return ["starred": String(starred), "from": from.rawValue]
-        case .packsReordered, .searchFoundNothing:
+        case .packsReordered, .searchFoundNothing, .contestAnswersViewed:
             return [:]
         case .packVisibilityChanged(let hidden):
             return ["hidden": String(hidden)]
@@ -107,6 +114,10 @@ enum AnalyticsEvent: Equatable {
             return ["results": AnalyticsRange.count(results)]
         case .searchResultOpened(let rank, let onReference):
             return ["rank": AnalyticsRange.count(rank), "matchedOn": onReference ? "reference" : "text"]
+        case .contestCreated(let verses, let pack, let wholePack):
+            return ["verses": AnalyticsRange.count(verses), "pack": pack, "wholePack": String(wholePack)]
+        case .verseDrawEnded(let packs, let picks, let narrowed):
+            return ["packs": String(packs), "picks": AnalyticsRange.count(picks), "narrowed": String(narrowed)]
         case .settingChanged(let setting, let value):
             return ["setting": setting, "value": value]
         }

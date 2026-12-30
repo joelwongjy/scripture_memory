@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
+import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.ContestStore
@@ -54,6 +55,7 @@ import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
 import joel.scripturememory.model.identity
+import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
@@ -167,7 +169,10 @@ private fun PagePicker() {
         SegmentedControl(
             options = listOf("Verse List", "Answers"),
             selected = if (store.test?.showsAnswers == true) 1 else 0,
-            onSelect = { store.test = store.test?.copy(showsAnswers = it == 1) },
+            onSelect = {
+                if (it == 1 && store.test?.showsAnswers == false) Analytics.log(AnalyticsEvent.ContestAnswersViewed)
+                store.test = store.test?.copy(showsAnswers = it == 1)
+            },
             modifier = Modifier.width(176.dp * maxOf(1f, scale)),
         )
     }
@@ -199,7 +204,15 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
         showsLargeTitle = true,
         bar = {
             CountActions(count, available, { count = it }, entry, "Create Test") {
-                if (lastVerse != null) store.create(lastVerse, packs, count.coerceAtMost(available))
+                if (lastVerse != null) {
+                    val verses = count.coerceAtMost(available)
+                    store.create(lastVerse, packs, verses)
+                    Analytics.log(
+                        AnalyticsEvent.ContestCreated(
+                            verses, lastVerse.packName, packs.any { it.verses.lastOrNull()?.srsKey == lastVerse.srsKey },
+                        ),
+                    )
+                }
                 HapticEngine.success()
             }
         },

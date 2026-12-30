@@ -15,6 +15,9 @@ struct VerseDrawView: View {
     @State private var deck: [Verse] = []
     @State private var centred: String?
     @State private var used: Set<String> = []
+    @State private var mostPacks = 0
+    @State private var picks = 0
+    @State private var narrowed = false
     @State private var frames = PouchFrames()
     @State private var arriving: (pack: Pack, from: CGRect)?
     @State private var flight: CGFloat = 0
@@ -48,7 +51,7 @@ struct VerseDrawView: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                CloseBarItem { dismiss() }
+                CloseBarItem(action: close)
                 if isAdding || !choosing {
                     BarItem(.trailing) {
                         if choosing {
@@ -292,7 +295,13 @@ struct VerseDrawView: View {
         centred = deck[i + change].srsKey
     }
 
+    private func close() {
+        if mostPacks > 0 { Analytics.log(.verseDrawEnded(packs: mostPacks, picks: picks, narrowed: narrowed)) }
+        dismiss()
+    }
+
     private func pick() {
+        picks += 1
         let identities = deck.map(\.identity)
         if used.isSuperset(of: identities) { used = [] }
         if let verse = centredVerse { used.insert(verse.identity) }
@@ -312,6 +321,8 @@ struct VerseDrawView: View {
         deck = VerseDraw.pick(verses.count, from: verses.map(\.identity)).map { verses[$0] }
         centred = deck.isEmpty ? nil : deck[deck.count / 2].srsKey
         used = []
+        mostPacks = max(mostPacks, opened.count)
+        narrowed = narrowed || opened.contains { !span(of: $0).isWhole }
         memory.packs = opened.map(\.name)
         memory.save()
     }
