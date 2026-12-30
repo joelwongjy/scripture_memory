@@ -65,6 +65,20 @@ internal fun bookShelves(packs: List<Pack>): List<BookShelf> {
     }
 }
 
+internal fun bookKey(name: String) = "book_$name"
+
+internal fun List<BookShelf>.headerIndex(name: String): Int {
+    var index = 0
+    for (shelf in this) {
+        index++
+        for (book in shelf.books) {
+            if (book.first == name) return index
+            index++
+        }
+    }
+    return 0
+}
+
 internal val BookTileMinimum = 148.dp
 internal val BookTileGap = 8.dp
 
@@ -72,7 +86,7 @@ private sealed interface BookRow {
     val key: String
 
     class Header(val name: String, val count: Int, val isFirst: Boolean) : BookRow {
-        override val key = "book_$name"
+        override val key = bookKey(name)
     }
 
     class Tiles(val entries: List<BookEntry>, val isLast: Boolean) : BookRow {
@@ -82,7 +96,7 @@ private sealed interface BookRow {
 
 internal fun LazyListScope.bookSections(
     shelves: List<BookShelf>,
-    expanded: Set<String>,
+    expanded: String?,
     columns: Int,
     onToggle: (String) -> Unit,
     onOpen: (Pack, Int) -> Unit,
@@ -100,7 +114,7 @@ internal fun LazyListScope.bookSections(
             )
         }
         val rows = shelf.books.flatMapIndexed { i, (name, entries) ->
-            val tiles = if (name in expanded) entries.chunked(columns) else emptyList()
+            val tiles = if (name == expanded) entries.chunked(columns) else emptyList()
             listOf(BookRow.Header(name, entries.size, isFirst = i == 0)) +
                 tiles.mapIndexed { t, row -> BookRow.Tiles(row, isLast = t == tiles.lastIndex) }
         }
@@ -114,7 +128,7 @@ internal fun LazyListScope.bookSections(
                 when (val row = rows[i]) {
                     is BookRow.Header -> {
                         if (!row.isFirst) RowDivider()
-                        BookHeader(row.name, row.count, row.name in expanded) { onToggle(row.name) }
+                        BookHeader(row.name, row.count, row.name == expanded) { onToggle(row.name) }
                     }
                     is BookRow.Tiles -> Row(
                         Modifier

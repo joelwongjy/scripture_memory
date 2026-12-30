@@ -28,7 +28,6 @@ struct VerseDrawView: View {
     private final class PouchFrames { var byPack: [String: CGRect] = [:] }
 
     private static let space = "verseDraw"
-    nonisolated private static let stackSpace = "verseDrawStack"
 
     private var stacked: [Pack] {
         packs.filter { pack in !pack.verses.isEmpty && !kept.contains(pack) }
@@ -89,7 +88,7 @@ struct VerseDrawView: View {
 
     private func stack(in geo: GeometryProxy) -> some View {
         let m = PouchMetrics(width: min(geo.size.width - 2 * AppLayout.screenMargin, AppLayout.studyColumnWidth))
-        let fan = StackSpread(strips: stacked.map { strip($0, m: m) }, fullHeight: m.halfHeight, spreadsAll: AppMotion.reduceMotion)
+        let piles = !AppMotion.reduceMotion
         let bottomInset = geo.safeAreaInsets.bottom
         return ScrollView {
             VStack(spacing: 0) {
@@ -97,11 +96,9 @@ struct VerseDrawView: View {
                     resumeRow
                         .frame(width: m.pouchWidth)
                         .padding(.bottom, AppLayout.screenMargin)
-                        .visualEffect { content, proxy in
-                            content.offset(y: fan.headerOffset(Self.progress(proxy, bottomInset: bottomInset)))
-                        }
                 }
-                ForEach(Array(stacked.enumerated()), id: \.element.id) { i, pack in
+                ForEach(stacked) { pack in
+                    let step = step(pack, m: m)
                     Button { open(pack) } label: { shut(pack, m: m) }
                         .buttonStyle(CardButtonStyle())
                         .accessibilityLabel("\(pack.name), \(Wording.verses(pack.verses.count))")
@@ -110,31 +107,22 @@ struct VerseDrawView: View {
                             frames.byPack[pack.id] = $0
                         }
                         .visualEffect { content, proxy in
-                            content.offset(y: fan.offset(i, progress: Self.progress(proxy, bottomInset: bottomInset)))
+                            let passed = piles ? max(0, AppLayout.screenMargin - proxy.frame(in: .scrollView(axis: .vertical)).minY) : 0
+                            return content.offset(y: passed).opacity(passed > step ? 0 : 1)
                         }
-                        .padding(.bottom, pack == stacked.last ? 0 : strip(pack, m: m) - m.halfHeight)
+                        .padding(.bottom, step - m.halfHeight)
                 }
             }
             .padding(.vertical, AppLayout.screenMargin)
-            .padding(.bottom, fan.tail)
             .frame(maxWidth: .infinity)
-            .coordinateSpace(.named(Self.stackSpace))
         }
         .contentMargins(.bottom, bottomInset, for: .automatic)
         .clipped()
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
-    nonisolated private static func progress(_ proxy: GeometryProxy, bottomInset: CGFloat) -> CGFloat {
-        guard let content = proxy.bounds(of: .named(stackSpace)),
-              let viewport = proxy.bounds(of: .scrollView(axis: .vertical)) else { return 0 }
-        let scrolled = proxy.frame(in: .named(stackSpace)).minY - proxy.frame(in: .scrollView(axis: .vertical)).minY
-        let range = content.height + bottomInset - viewport.height
-        return range > 0 ? min(1, max(0, scrolled / range)) : 0
-    }
-
-    private func strip(_ pack: Pack, m: PouchMetrics) -> CGFloat {
-        m.foldGap + m.cardHeight * pack.titleDepth
+    private func step(_ pack: Pack, m: PouchMetrics) -> CGFloat {
+        pack == stacked.last ? m.halfHeight : max(m.halfHeight * 0.62, m.foldGap + m.cardHeight * pack.titleDepth)
     }
 
     private func shut(_ pack: Pack, m: PouchMetrics) -> some View {

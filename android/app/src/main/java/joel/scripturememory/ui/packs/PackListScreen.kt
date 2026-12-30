@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -161,7 +162,7 @@ fun PackListScreen() {
     val arrangement = PackArrangement.entries[pager.currentPage]
     LaunchedEffect(arrangement) { PackArrangement.save(arrangement) }
     LaunchedEffect(pager) { snapshotFlow { pager.targetPage }.drop(1).collect { HapticEngine.light() } }
-    var expandedBooks by remember { mutableStateOf(emptySet<String>()) }
+    var expandedBook by remember { mutableStateOf<String?>(null) }
 
     fun revealNewPack() {
         val known = knownPackIDs.toSet()
@@ -336,8 +337,19 @@ fun PackListScreen() {
             if (page == PackArrangement.books.ordinal) {
                 bookSections(
                     shelves = shelves,
-                    expanded = expandedBooks,
-                    onToggle = { expandedBooks = if (it in expandedBooks) expandedBooks - it else expandedBooks + it },
+                    expanded = expandedBook,
+                    onToggle = { name ->
+                        expandedBook = name.takeIf { it != expandedBook }
+                        if (expandedBook != null) {
+                            val index = shelves.headerIndex(name)
+                            val row = bookState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == bookKey(name) }
+                            if (row != null) bookState.requestScrollToItem(index, -row.offset)
+                            scope.launch {
+                                withFrameNanos {}
+                                bookState.animateScrollToItem(index, -(row?.size ?: 0))
+                            }
+                        }
+                    },
                     onOpen = ::openFromBook,
                     columns = bookColumns,
                 )
