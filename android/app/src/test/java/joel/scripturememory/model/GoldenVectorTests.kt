@@ -140,6 +140,16 @@ class GoldenVectorTests {
     }
 
     @Test
+    fun activityAlwaysMovesOnFromItsLastChange() {
+        for (millisecond in 0 until 1000) {
+            val reviewed = Date(5e8 + millisecond / 1000.0)
+            val change = reviewed.addingTimeInterval(3000 * 86_400.0)
+            val next = SRSCardState.activity(reviewed, null, change)!!.nextChange
+            assertTrue(next > change)
+        }
+    }
+
+    @Test
     fun suggestedGrades() {
         val v = load("srs_scheduling.json")
         for (c in v.cases("suggestedGrades")) {

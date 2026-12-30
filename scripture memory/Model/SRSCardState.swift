@@ -60,7 +60,7 @@ struct SRSCardState: Codable, Equatable {
         let practice = practised.flatMap { $0 <= now ? $0 : nil }
         guard let latest = [review, practice].compactMap({ $0 }).max() else { return nil }
         let action = latest == review ? "Last reviewed" : "Last practised"
-        let elapsed = now.timeIntervalSince(latest)
+        let elapsed = now.timeIntervalSince(latest) + 0.001
         let (seconds, unit) = elapsed < 3600 ? (60.0, "minute")
             : elapsed < 86_400 ? (3600.0, "hour") : (86_400.0, "day")
         let count = Int(elapsed / seconds)

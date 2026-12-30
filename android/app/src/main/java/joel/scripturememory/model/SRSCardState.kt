@@ -45,7 +45,7 @@ data class SRSCardState(
             val practice = practised?.takeIf { it <= now }
             val latest = listOfNotNull(review, practice).maxOrNull() ?: return null
             val action = if (latest == review) "Last reviewed" else "Last practised"
-            val elapsed = now.timeIntervalSince(latest)
+            val elapsed = now.timeIntervalSince(latest) + 0.001
             val (seconds, unit) = when {
                 elapsed < 3600 -> 60 to "minute"
                 elapsed < 86_400 -> 3600 to "hour"

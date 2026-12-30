@@ -346,6 +346,15 @@ final class GoldenVectorTests: XCTestCase {
         }
     }
 
+    func testActivityAlwaysMovesOnFromItsLastChange() {
+        for millisecond in 0..<1000 {
+            let reviewed = Date(timeIntervalSinceReferenceDate: 5e8 + Double(millisecond) / 1000)
+            let change = reviewed.addingTimeInterval(3000 * 86_400)
+            let next = SRSCardState.activity(reviewed: reviewed, practised: nil, now: change)?.nextChange
+            XCTAssertGreaterThan(next!, change)
+        }
+    }
+
     // MARK: - Text helpers
 
     private struct Digest {

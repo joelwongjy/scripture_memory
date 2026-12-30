@@ -291,5 +291,9 @@ extension View {
     func keepsScreenAwake() -> some View {
         onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+            .task {
+                guard (try? await Task.sleep(for: .seconds(3600))) != nil else { return }
+                UIApplication.shared.isIdleTimerDisabled = false
+            }
     }
 }
