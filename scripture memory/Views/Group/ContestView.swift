@@ -17,7 +17,8 @@ struct ContestView: View {
         NavigationStack {
             Group {
                 if let test = store.test {
-                    if test.showsAnswers { answers } else { paper }
+                    Group { if test.showsAnswers { answers } else { paper } }
+                        .safeAreaInset(edge: .top, spacing: 0) { pageTabs }
                 } else {
                     setup
                 }
@@ -27,7 +28,6 @@ struct ContestView: View {
             .toolbar {
                 CloseBarItem { dismiss() }
                 if store.test != nil {
-                    ToolbarItem(placement: .principal) { pagePicker }
                     BarItem(.trailing) {
                         BarTextButton("New") { confirmsNewTest = true }
                             .accessibilityLabel("New test")
@@ -45,17 +45,19 @@ struct ContestView: View {
         .onAppear(perform: restore)
     }
 
-    private var pagePicker: some View {
-        Picker("Page", selection: Binding(get: { store.test?.showsAnswers ?? false },
-                                          set: { shows in
-            if shows, store.test?.showsAnswers == false { Analytics.log(.contestAnswersViewed) }
+    private var pageTabs: some View {
+        TitleTabs(options: [("Verse list", false), ("Answers", true)],
+                  selection: Binding(get: { store.test?.showsAnswers ?? false },
+                                     set: { shows in
+            guard shows != store.test?.showsAnswers else { return }
+            if shows { Analytics.log(.contestAnswersViewed) }
             store.test?.showsAnswers = shows
-        })) {
-            Text("Verse list").tag(false)
-            Text("Answers").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .fixedSize()
+            HapticEngine.light()
+        }))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, AppLayout.screenMargin)
+        .readableColumn()
+        .background(AppColour.page)
     }
 
     private func restore() {
@@ -91,7 +93,19 @@ struct ContestView: View {
                         packRow(pack, at: i)
                         if i == lastPackIndex, let last {
                             lastVerseRow(last, in: pack)
-                            ForEach(ownPacks, content: ownPackRow)
+                        }
+                    }
+                    if !ownPacks.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ListHeading("Your packs")
+                            ListNote("Turn off any you don't want in the test.")
+                        }
+                        .padding(.top, 32)
+                        .padding(.bottom, 12)
+                        ForEach(Array(ownPacks.enumerated()), id: \.element.id) { i, pack in
+                            ownPackRow(pack).overlay(alignment: .top) {
+                                if i > 0 { rowRule }
+                            }
                         }
                     }
                 }
@@ -195,17 +209,14 @@ struct ContestView: View {
 
     private func ownPackRow(_ pack: Pack) -> some View {
         Toggle(isOn: Binding(get: { store.includes(pack) }, set: { store.include(pack, $0) })) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Include \(pack.name)").foregroundStyle(AppColour.ink)
-                Text(Wording.verses(ContestStore.testable(pack).count))
-                    .font(.subheadline)
-                    .foregroundStyle(AppColour.grey)
+            HStack(spacing: Self.textInset - Self.stripWidth) {
+                PackBadge(pack: pack).frame(width: Self.stripWidth, height: Self.tileHeight)
+                PackRowLabel(pack: pack, detail: Wording.verses(ContestStore.testable(pack).count))
             }
         }
         .toggleStyle(InkSwitchStyle())
-        .padding(.leading, Self.textInset)
         .padding(.vertical, 12)
-        .overlay(alignment: .top) { rowRule }
+        .accessibilityLabel("\(pack.name), \(Wording.verses(ContestStore.testable(pack).count))")
     }
 
     // MARK: - Paper
@@ -220,51 +231,58 @@ struct ContestView: View {
     }
 
     private var paper: some View {
-        AppList {
+        let sources = sources
+        return AppList {
             Group {
                 AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Write each verse on paper. This list stays here for marking later.") {
                     ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text("\(i + 1)")
-                                .monospacedDigit()
-                                .foregroundStyle(AppColour.grey)
-                                .frame(minWidth: 28, alignment: .trailing)
-                            Text(reference(verse))
-                                .fontWeight(.semibold)
+                        let printedIn = verse.flatMap { sources[$0.identity] } ?? []
+                        HStack(spacing: 6) {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text("\(i + 1)")
+                                    .monospacedDigit()
+                                    .foregroundStyle(AppColour.grey)
+                                    .frame(minWidth: 28, alignment: .trailing)
+                                Text(reference(verse))
+                                    .fontWeight(.semibold)
+                            }
+                            .font(.title3)
+                            Spacer(minLength: 8)
+                            ForEach(printedIn) { PackBadge(pack: $0) }
                         }
-                        .font(.title3)
-                        .accessibilityElement(children: .combine)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(spoken(verse, number: i + 1, in: printedIn))
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 40 }
                     }
                 }
             }
         }
-        .navigationTitle("Verse list")
+        .navigationTitle("Scripture Memory Contest")
         .keepsScreenAwake()
     }
 
     // MARK: - Answers
 
     private var answers: some View {
-        GeometryReader { geo in
+        let sources = sources
+        return GeometryReader { geo in
             let width = min(geo.size.width, AppLayout.studyColumnWidth) - 2 * AppLayout.screenMargin
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 28) {
                     ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
-                        answer(verse, number: i + 1, width: max(1, width))
+                        answer(verse, number: i + 1, in: verse.flatMap { sources[$0.identity] } ?? [], width: max(1, width))
                     }
                 }
                 .padding(AppLayout.screenMargin)
                 .readableColumn(AppLayout.studyColumnWidth)
             }
         }
-        .navigationTitle("Answers")
+        .navigationTitle("Scripture Memory Contest")
         .keepsScreenAwake()
     }
 
-    private func answer(_ verse: Verse?, number: Int, width: CGFloat) -> some View {
+    private func answer(_ verse: Verse?, number: Int, in sources: [Pack], width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            let sources = verse.map(sources) ?? []
             HStack(spacing: 6) {
                 Text("\(number). \(reference(verse))")
                     .font(.title3.weight(.bold))
@@ -272,7 +290,7 @@ struct ContestView: View {
                 ForEach(sources) { PackBadge(pack: $0) }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(number). \(reference(verse)), \(sources.map(\.name).joined(separator: ", "))")
+            .accessibilityLabel(spoken(verse, number: number, in: sources))
             .accessibilityAddTraits(.isHeader)
             if let verse {
                 PouchVerseCard(verse: verse, isLearnt: false, width: width) { EmptyView() }
@@ -282,14 +300,18 @@ struct ContestView: View {
         }
     }
 
-    private func sources(of verse: Verse) -> [Pack] {
-        let names = Set(ContestStore.verses(upTo: store.test?.lastKey, in: packs)
-            .filter { $0.identity == verse.identity }.map(\.packName))
-        let own = ownPacks.filter { pack in
-            store.test?.ownPacks?.contains(pack.userPackID ?? "") == true
-                && pack.verses.contains { $0.identity == verse.identity }
+    private func spoken(_ verse: Verse?, number: Int, in sources: [Pack]) -> String {
+        (["\(number). \(reference(verse))"] + sources.map(\.name)).joined(separator: ", ")
+    }
+
+    private var sources: [String: [Pack]] {
+        let own = ownPacks.filter { store.test?.ownPacks?.contains($0.userPackID ?? "") == true }
+        let byName = Dictionary((packs + own).map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        let tested = ContestStore.verses(upTo: store.test?.lastKey, in: packs) + own.flatMap(ContestStore.testable)
+        return Dictionary(grouping: tested, by: \.identity).mapValues { verses in
+            var seen = Set<String>()
+            return verses.map(\.packName).filter { seen.insert($0).inserted }.compactMap { byName[$0] }
         }
-        return packs.filter { names.contains($0.name) } + own
     }
 }
 

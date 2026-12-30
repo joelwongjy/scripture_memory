@@ -2,6 +2,7 @@ package joel.scripturememory.ui.group
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,11 +18,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,8 +41,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -50,7 +51,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
@@ -80,11 +80,11 @@ import joel.scripturememory.ui.components.PackRowLabel
 import joel.scripturememory.ui.components.PackVerseMarker
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
-import joel.scripturememory.ui.components.SegmentedControl
+import joel.scripturememory.ui.components.TitleTabs
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
-import joel.scripturememory.ui.components.ToggleRow
+import joel.scripturememory.ui.components.ToggleTrack
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.VersePickList
 import joel.scripturememory.ui.components.pressable
@@ -116,7 +116,7 @@ internal fun ContestScreen(onClose: () -> Unit) {
             CompositionLocalProvider(LocalBottomBarPadding provides 0.dp) { Setup(packs, ownPacks, onClose) }
         }
         test.showsAnswers -> Answers(test, packs, ownPacks, onClose) { confirmsNewTest = true }
-        else -> TestPaper(test, packs + ownPacks, onClose) { confirmsNewTest = true }
+        else -> TestPaper(test, packs, ownPacks, onClose) { confirmsNewTest = true }
     }
 
     if (confirmsNewTest) {
@@ -150,7 +150,7 @@ private fun ContestPage(
                 state = state,
                 verticalSpacing = 0.dp,
                 leading = { CloseButton(onClose) },
-                titleContent = if (onNewTest == null) null else ({ PagePicker() }),
+                tabs = if (onNewTest == null) null else ({ PageTabs() }),
                 actions = onNewTest?.let {
                     { TextButton("New", Modifier.semantics { contentDescription = "New test" }, onClick = it) }
                 },
@@ -165,23 +165,16 @@ private fun ContestPage(
     }
 }
 
-private const val maxPickerScale = 1.2f
-
 @Composable
-private fun PagePicker() {
+private fun PageTabs() {
     val store = ContestStore.shared
-    val density = LocalDensity.current
-    val scale = density.fontScale.coerceAtMost(maxPickerScale)
-    CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
-        SegmentedControl(
-            options = listOf("Verse list", "Answers"),
-            selected = if (store.test?.showsAnswers == true) 1 else 0,
-            onSelect = {
-                if (it == 1 && store.test?.showsAnswers == false) Analytics.log(AnalyticsEvent.ContestAnswersViewed)
-                store.test = store.test?.copy(showsAnswers = it == 1)
-            },
-            modifier = Modifier.width(176.dp * maxOf(1f, scale)),
-        )
+    val shown = if (store.test?.showsAnswers == true) 1 else 0
+    TitleTabs(listOf("Verse list", "Answers"), shown) {
+        if (it != shown) {
+            if (it == 1) Analytics.log(AnalyticsEvent.ContestAnswersViewed)
+            store.test = store.test?.copy(showsAnswers = it == 1)
+            HapticEngine.light()
+        }
     }
 }
 
@@ -302,21 +295,57 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
                             }
                         },
                     )
-                    ownPacks.forEach { mine ->
-                        RowDivider(packTextInset)
-                        ToggleRow(
-                            "Include ${mine.name}",
-                            checked = store.includes(mine),
-                            onCheckedChange = { store.include(mine, it) },
-                            modifier = Modifier.padding(start = packTextInset),
-                            subtitle = Wording.verses(ContestStore.testable(mine).size),
-                        )
-                    }
+                }
+            }
+        }
+        if (ownPacks.isNotEmpty()) {
+            item(key = "ownHeader") { SectionHeader("Your packs", note = "Turn off any you don't want in the test.") }
+            items(ownPacks.size, key = { "own ${ownPacks[it].id}" }) { i ->
+                Column {
+                    if (i > 0) RowDivider(packTextInset)
+                    OwnPackRow(ownPacks[i])
                 }
             }
         }
     }
 }
+
+@Composable
+private fun OwnPackRow(pack: Pack) {
+    val store = ContestStore.shared
+    val isIncluded = store.includes(pack)
+    val detail = Wording.verses(ContestStore.testable(pack).size)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { contentDescription = "${pack.name}, $detail" }
+            .toggleable(
+                value = isIncluded,
+                role = Role.Switch,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onValueChange = { store.include(pack, it) },
+            )
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(packTextInset - packStripWidth),
+    ) {
+        Box(Modifier.size(packStripWidth, packTileHeight), contentAlignment = Alignment.Center) { PackBadge(pack) }
+        PackRowLabel(pack, Modifier.weight(1f), detail = detail) { ToggleTrack(isIncluded) }
+    }
+}
+
+@Composable
+private fun rememberSources(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>): Map<String, List<Pack>> =
+    remember(test, packs, ownPacks) {
+        val own = ownPacks.filter { it.userPackID in test.ownPacks }
+        val byName = (packs + own).associateBy { it.name }
+        (ContestStore.verses(test.lastKey, packs) + own.flatMap(ContestStore::testable)).groupBy({ it.identity }, { it.packName })
+            .mapValues { (_, names) -> names.distinct().mapNotNull(byName::get) }
+    }
+
+private fun spoken(verse: Verse?, number: Int, sources: List<Pack>): String =
+    (listOf("$number. ${heading(verse)}") + sources.map { it.name }).joinToString(", ")
 
 @Composable
 private fun rememberVerses(test: ContestTest, packs: List<Pack>): List<Verse?> = remember(test.keys, packs) {
@@ -337,23 +366,25 @@ private fun KeepScreenOn() {
 }
 
 @Composable
-private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
+private fun TestPaper(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
     KeepScreenOn()
-    val verses = rememberVerses(test, packs)
+    val verses = rememberVerses(test, packs + ownPacks)
+    val sources = rememberSources(test, packs, ownPacks)
     ContestPage(
-        title = "Verse list",
+        title = "Scripture Memory Contest",
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
     ) {
         item(key = "header") { SectionHeader("Up to ${test.upTo}") }
         items(verses.size) { i ->
+            val printedIn = verses[i]?.let { sources[it.identity] }.orEmpty()
             Column(Modifier) {
                 if (i > 0) RowDivider()
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {}
+                        .clearAndSetSemantics { contentDescription = spoken(verses[i], i + 1, printedIn) }
                         .padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -369,6 +400,11 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
                         style = AppType.title3.copy(fontWeight = FontWeight.SemiBold),
                         color = AppTheme.colors.label,
                     )
+                    if (printedIn.isNotEmpty()) {
+                        Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            printedIn.forEach { PackBadge(it) }
+                        }
+                    }
                 }
             }
         }
@@ -380,14 +416,9 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
 private fun Answers(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
     KeepScreenOn()
     val verses = rememberVerses(test, packs + ownPacks)
-    val sources = remember(test, packs, ownPacks) {
-        val own = ownPacks.filter { it.userPackID in test.ownPacks }
-        val byName = (packs + own).associateBy { it.name }
-        (ContestStore.verses(test.lastKey, packs) + own.flatMap(ContestStore::testable)).groupBy({ it.identity }, { it.packName })
-            .mapValues { (_, names) -> names.distinct().mapNotNull(byName::get) }
-    }
+    val sources = rememberSources(test, packs, ownPacks)
     ContestPage(
-        title = "Answers",
+        title = "Scripture Memory Contest",
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
@@ -399,17 +430,16 @@ private fun Answers(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>, 
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val printedIn = verse?.let { sources[it.identity] }.orEmpty()
-                val title = "${i + 1}. ${heading(verse)}"
                 Row(
                     Modifier.fillMaxWidth().clearAndSetSemantics {
                         heading()
-                        contentDescription = (listOf(title) + printedIn.map { it.name }).joinToString(", ")
+                        contentDescription = spoken(verse, i + 1, printedIn)
                     },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        title,
+                        "${i + 1}. ${heading(verse)}",
                         Modifier.weight(1f),
                         style = AppType.title3.copy(fontWeight = FontWeight.Bold),
                         color = AppTheme.colors.label,

@@ -68,6 +68,8 @@ import kotlinx.coroutines.launch
 
 val BarHeight = 52.dp
 
+val TitleTabsHeight = 48.dp
+
 private val BarTitleGap = 8.dp
 
 private const val maxTitleTabScale = 1.2f
@@ -93,6 +95,7 @@ fun TopBar(
     subtitle: String? = null,
     showsBackground: Boolean = true,
     titleContent: (@Composable () -> Unit)? = null,
+    tabs: (@Composable () -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -105,25 +108,28 @@ fun TopBar(
             .background(colors.chrome.copy(alpha = colors.chrome.alpha * backgroundAlpha))
             .statusBarsPadding(),
     ) {
-        CenteredBar(
-            leading = {
-                if (onBack != null) BackChevronButton(onBack)
-                if (leading != null) leading()
-            },
-            title = {
-                if (titleContent != null) {
-                    titleContent()
-                } else if (title != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(title, style = AppType.headline, color = colors.label, maxLines = 1)
-                        if (subtitle != null) {
-                            Text(subtitle, style = AppType.caption, color = colors.secondaryLabel, maxLines = 1)
+        Column {
+            CenteredBar(
+                leading = {
+                    if (onBack != null) BackChevronButton(onBack)
+                    if (leading != null) leading()
+                },
+                title = {
+                    if (titleContent != null) {
+                        titleContent()
+                    } else if (title != null) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(title, style = AppType.headline, color = colors.label, maxLines = 1)
+                            if (subtitle != null) {
+                                Text(subtitle, style = AppType.caption, color = colors.secondaryLabel, maxLines = 1)
+                            }
                         }
                     }
-                }
-            },
-            trailing = { if (actions != null) actions() },
-        )
+                },
+                trailing = { if (actions != null) actions() },
+            )
+            if (tabs != null) tabs()
+        }
         if (showsBackground) Divider(Modifier.align(Alignment.BottomCenter))
     }
 }
@@ -239,7 +245,7 @@ fun TitleTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                             role = Role.Tab
                         }
                         .dimOnPress { onSelect(i) }
-                        .heightIn(min = 48.dp)
+                        .height(TitleTabsHeight)
                         .wrapContentHeight(),
                     style = AppType.title1,
                     color = tint,
