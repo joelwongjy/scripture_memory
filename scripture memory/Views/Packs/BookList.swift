@@ -13,10 +13,18 @@ enum PackArrangement: String, CaseIterable {
 
 struct BookList: View {
     let packs: [Pack]
+    let scroller: ScrollViewProxy
+    @Binding var glide: CGFloat
     let onOpen: (Pack, Int) -> Void
 
     @ScaledMetric(relativeTo: .footnote) private var tileWidth: CGFloat = 148
-    @State private var expanded: Set<String> = []
+    @State private var expanded: String?
+    @State private var rows = RowPositions()
+
+    private final class RowPositions {
+        var byBook: [String: CGFloat] = [:]
+        var opening: (book: String, from: CGFloat)?
+    }
 
     private struct Entry: Identifiable {
         let verse: Verse
@@ -39,7 +47,7 @@ struct BookList: View {
                     ForEach(shelf.books, id: \.name) { book in
                         if book.name != shelf.books.first?.name { divider }
                         bookRow(book.name, count: book.entries.count)
-                        if expanded.contains(book.name) {
+                        if expanded == book.name {
                             LazyVGrid(columns: columns, spacing: 8) {
                                 ForEach(book.entries) { verseTile($0) }
                             }
@@ -75,11 +83,9 @@ struct BookList: View {
     }
 
     private func bookRow(_ name: String, count: Int) -> some View {
-        let isExpanded = expanded.contains(name)
+        let isExpanded = expanded == name
         return Button {
-            withAnimation(AppMotion.repeated) {
-                if isExpanded { expanded.remove(name) } else { expanded.insert(name) }
-            }
+            toggle(name)
         } label: {
             HStack(spacing: 12) {
                 Text(name)
@@ -95,8 +101,28 @@ struct BookList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .id(name)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView(axis: .vertical)).minY } action: { y in
+            rows.byBook[name] = y
+            guard let opening = rows.opening, opening.book == name else { return }
+            glide = opening.from - y
+        }
         .accessibilityLabel("\(name), \(Wording.verses(count))")
         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+    }
+
+    private func toggle(_ name: String) {
+        guard expanded != name else {
+            withAnimation(AppMotion.repeated) { expanded = nil }
+            return
+        }
+        rows.opening = rows.byBook[name].map { (name, $0) }
+        expanded = name
+        scroller.scrollTo(name, anchor: UnitPoint(x: 0, y: 0.12))
+        DispatchQueue.main.async {
+            rows.opening = nil
+            withAnimation(AppMotion.repeated) { glide = 0 }
+        }
     }
 
     private func verseTile(_ entry: Entry) -> some View {

@@ -1,0 +1,172 @@
+{
+  "description": "ContestTest.startKey: the verse a new contest test goes up to. Own packs come after every shipped pack, so they only count once those are learnt.",
+  "cases": [
+    {
+      "name": "current verse in a shipped pack",
+      "shipped": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "own": [
+        "o1",
+        "o2"
+      ],
+      "current": "b1",
+      "learnt": [
+        "a1",
+        "a2"
+      ],
+      "expected": "b1"
+    },
+    {
+      "name": "own verses learnt early don't move it",
+      "shipped": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "own": [
+        "o1",
+        "o2"
+      ],
+      "current": "b1",
+      "learnt": [
+        "a1",
+        "a2",
+        "o1",
+        "o2"
+      ],
+      "expected": "b1"
+    },
+    {
+      "name": "current verse is in an own pack while a shipped pack is unfinished",
+      "shipped": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "own": [
+        "o1",
+        "o2"
+      ],
+      "current": "o1",
+      "learnt": [
+        "a1",
+        "a2"
+      ],
+      "expected": "a2"
+    },
+    {
+      "name": "nothing visible left to learn, shipped unfinished",
+      "shipped": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "own": [
+        "o1",
+        "o2"
+      ],
+      "current": null,
+      "learnt": [
+        "a1",
+        "a2",
+        "o1",
+        "o2"
+      ],
+      "expected": "a2"
+    },
+    {
+      "name": "shipped finished, on an own pack",
+      "shipped": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "own": [
+        "o1",
+        "o2"
+      ],
+      "current": "o2",
+      "learnt": [
+        "a1",
+        "a2",
+        "b1",
+        "b2",
+        "o1"
+      ],
+      "expected": "o2"
+    },
+    {
+      "name": "everything learnt",
+      "shipped": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "own": [
+        "o1",
+        "o2"
+      ],
+      "current": null,
+      "learnt": [
+        "a1",
+        "a2",
+        "b1",
+        "b2",
+        "o1",
+        "o2"
+      ],
+      "expected": "o2"
+    },
+    {
+      "name": "shipped finished, no own packs",
+      "shipped": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "own": [],
+      "current": null,
+      "learnt": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "expected": "b2"
+    },
+    {
+      "name": "nothing learnt, current in an own pack",
+      "shipped": [
+        "a1",
+        "a2",
+        "b1",
+        "b2"
+      ],
+      "own": [
+        "o1",
+        "o2"
+      ],
+      "current": "o1",
+      "learnt": [],
+      "expected": "a1"
+    },
+    {
+      "name": "no verses",
+      "shipped": [],
+      "own": [],
+      "current": null,
+      "learnt": [],
+      "expected": null
+    }
+  ]
+}

@@ -15,6 +15,7 @@ struct PackListView: View {
     @ObservedObject private var userPacks = UserPackStore.shared
     @AppStorage(PackArrangement.storageKey) private var arrangement: PackArrangement = .packs
     @State private var scrolledPages: Set<PackArrangement> = []
+    @State private var bookGlide: CGFloat = 0
     @State private var page: PackArrangement? = PackArrangement.saved()
     @State private var knownPackIDs: [String] = UserPackStore.shared.userPacks.map(\.id)
 
@@ -140,7 +141,7 @@ struct PackListView: View {
         GeometryReader { geo in
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
-                    pageScroll(.packs, in: geo) {
+                    pageScroll(.packs, in: geo) { _ in
                         TipView(addPackTip)
                             .tipViewStyle(PanelTipStyle())
                             .tipBackground(Color.clear)
@@ -148,8 +149,8 @@ struct PackListView: View {
                             .padding(.horizontal, AppLayout.screenMargin)
                         packGrid
                     }
-                    pageScroll(.books, in: geo) {
-                        BookList(packs: visiblePacks, onOpen: openFromBook)
+                    pageScroll(.books, in: geo) { scroller in
+                        BookList(packs: visiblePacks, scroller: scroller, glide: $bookGlide, onOpen: openFromBook)
                     }
                 }
                 .scrollTargetLayout()
@@ -173,9 +174,9 @@ struct PackListView: View {
     }
 
     private func pageScroll(_ id: PackArrangement, in geo: GeometryProxy,
-                            @ViewBuilder content: @escaping () -> some View) -> some View {
+                            @ViewBuilder content: @escaping (ScrollViewProxy) -> some View) -> some View {
         ScrollViewReader { scroller in
-            ScrollView { content() }
+            ScrollView { content(scroller) }
                 .onScrolled { isScrolled in
                     if isScrolled { scrolledPages.insert(id) } else { scrolledPages.remove(id) }
                 }
@@ -184,6 +185,8 @@ struct PackListView: View {
                 .contentMargins(.leading, geo.safeAreaInsets.leading, for: .automatic)
                 .contentMargins(.trailing, geo.safeAreaInsets.trailing, for: .automatic)
                 .defaultScrollAnchor(.top)
+                .scrollClipDisabled(id == .books)
+                .offset(y: id == .books ? bookGlide : 0)
                 .onChange(of: createdPackID) { _, created in
                     guard id == .packs, let created else { return }
                     withAnimation(AppMotion.repeated) { scroller.scrollTo(created, anchor: .center) }

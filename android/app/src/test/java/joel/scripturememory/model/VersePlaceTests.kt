@@ -3,6 +3,7 @@ package joel.scripturememory.model
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -36,6 +37,21 @@ class VersePlaceTests {
         }
         val groups = BookGroup.groups(references.map { it.text("book") to it.text("reference") })
         assertEquals(expected, groups.map { Triple(it.name, it.testament.title, it.indices) })
+    }
+
+    @Test
+    fun testContestStartsAtTheVerseBeingLearnt() {
+        val cases = Json.parseToJsonElement(Repo.vectors.resolve("contest_start.json").readText())
+            .jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        assertTrue(cases.isNotEmpty())
+        for (c in cases) {
+            fun keys(name: String) = c.getValue(name).jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(
+                c.text("name"),
+                c.getValue("expected").jsonPrimitive.contentOrNull,
+                ContestTest.startKey(keys("shipped"), keys("own"), c.getValue("current").jsonPrimitive.contentOrNull, keys("learnt").toSet()),
+            )
+        }
     }
 
     @Test

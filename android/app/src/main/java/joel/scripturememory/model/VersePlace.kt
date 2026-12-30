@@ -145,4 +145,14 @@ data class ContestTest(
     val lastKey: String,
     val keys: List<String>,
     val showsAnswers: Boolean = false,
-)
+) {
+    companion object {
+        fun startKey(shipped: List<String>, own: List<String>, current: String?, learnt: Set<String>): String? {
+            if (current in shipped) return current
+            val hasFinishedShipped = shipped.all { it in learnt }
+            if (hasFinishedShipped && current in own) return current
+            if (hasFinishedShipped) own.lastOrNull { it in learnt }?.let { return it }
+            return shipped.lastOrNull { it in learnt } ?: shipped.firstOrNull() ?: own.firstOrNull()
+        }
+    }
+}

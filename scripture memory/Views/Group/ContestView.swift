@@ -60,7 +60,7 @@ struct ContestView: View {
 
     private func restore() {
         guard last == nil else { return }
-        last = packs.flatMap(\.verses).first { $0.srsKey == store.lastVerse } ?? ContestStore.learningUpTo(in: packs)
+        last = ContestStore.learningUpTo(in: packs)
     }
 
     private func startOver() {

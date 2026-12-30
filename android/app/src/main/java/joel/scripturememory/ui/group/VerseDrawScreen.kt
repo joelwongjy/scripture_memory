@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -387,29 +386,32 @@ private fun PackStack(
 ) {
     val m = remember(width) { metrics(width) }
     val geometry = remember(m) { PlasticGeometry(m) }
-    val fan = remember(m, packs) {
-        StackSpread(packs.map { m.foldGap + m.cardHeight * it.titleDepth }, m.halfHeight, AppMotion.reduceMotion)
+    val steps = remember(m, packs) {
+        packs.mapIndexed { i, pack ->
+            if (i == packs.lastIndex) m.halfHeight else max(m.halfHeight * 0.62f, m.foldGap + m.cardHeight * pack.titleDepth)
+        }
     }
+    val tops = remember(steps) { steps.runningFold(0f, Float::plus) }
     val scroll = rememberScrollState()
-    val progress = { if (scroll.maxValue in 1 until Int.MAX_VALUE) scroll.value.toFloat() / scroll.maxValue else 0f }
+    var headerHeight by remember { mutableIntStateOf(0) }
     Column(
         modifier.fillMaxSize().verticalScroll(scroll)
             .padding(vertical = AppLayout.screenMargin).navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.graphicsLayer { translationY = fan.headerOffset(progress()).dp.toPx() }.width(m.pouchWidth.dp)) { header() }
+        Box(Modifier.onSizeChanged { headerHeight = it.height }.width(m.pouchWidth.dp)) { header() }
         packs.forEachIndexed { i, pack ->
             key(pack.id) {
-                val shown = if (i == packs.lastIndex) m.halfHeight else m.foldGap + m.cardHeight * pack.titleDepth
                 Box(
                     Modifier
                         .graphicsLayer {
-                            alpha = if (pack in opened) 0f else 1f
-                            translationY = fan.offset(i, progress()).dp.toPx()
+                            val passed = if (AppMotion.reduceMotion) 0f else (scroll.value - headerHeight - tops[i].dp.toPx()).coerceAtLeast(0f)
+                            alpha = if (pack in opened || passed > steps[i].dp.toPx()) 0f else 1f
+                            translationY = passed
                         }
                         .layout { measurable, constraints ->
                             val placed = measurable.measure(constraints)
-                            layout(placed.width, shown.dp.roundToPx()) { placed.place(0, 0) }
+                            layout(placed.width, steps[i].dp.roundToPx()) { placed.place(0, 0) }
                         }
                         .onGloballyPositioned { frames.byPack[pack.id] = it }
                         .semantics(mergeDescendants = true) {
@@ -423,7 +425,6 @@ private fun PackStack(
                 }
             }
         }
-        Spacer(Modifier.height(fan.tail.dp))
     }
 }
 
