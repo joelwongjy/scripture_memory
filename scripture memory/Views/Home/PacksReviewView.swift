@@ -13,7 +13,7 @@ struct PacksReviewView: View {
     @AppStorage(NewCardCap.unitKey)   private var newCapUnit:   NewCapUnit = NewCardCap.fallback.unit
     @AppStorage(NewCardCap.dailyReviewCapKey) private var dailyReviewCap: Int = NewCardCap.dailyReviewCapDefault
 
-    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 36
+    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 30
     @Environment(\.dynamicTypeSize) private var dynamicType
 
     private var packs: [Pack] { packPrefs.visible(from: bibleVersion.packs) }
@@ -31,13 +31,12 @@ struct PacksReviewView: View {
                         )) {
                             if dynamicType.isAccessibilitySize {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    PackRowLabel(pack: pack, titleLineLimit: 3)
+                                    label(pack, lines: 3)
                                     waiting(in: pack, today: today)
                                 }
                             } else {
-                                HStack(spacing: 8) {
-                                    PackRowLabel(pack: pack, titleLineLimit: 2)
-                                    Spacer(minLength: 0)
+                                HStack(spacing: 0) {
+                                    label(pack, lines: 2)
                                     waiting(in: pack, today: today)
                                 }
                             }
@@ -48,7 +47,11 @@ struct PacksReviewView: View {
         }
         .navigationTitle("Packs in Review")
         .bareBackButton()
-        .navigationBarTitleDisplayMode(.inline)
+        .pageBar()
+    }
+
+    private func label(_ pack: Pack, lines: Int) -> some View {
+        PackRowLabel(pack: pack, title: pack.shortName, showsBadge: true, titleLineLimit: lines) { EmptyView() }
     }
 
     /// New, Learn and Due over the pack rows' numbers, like the column titles
@@ -58,7 +61,7 @@ struct PacksReviewView: View {
             Spacer(minLength: 0)
             HStack(spacing: 0) {
                 ForEach(["New", "Learn", "Due"], id: \.self) { title in
-                    Text(title).frame(width: columnWidth)
+                    Text(title).fixedSize().frame(width: columnWidth)
                 }
             }
             Toggle("", isOn: .constant(true)).labelsHidden().hidden()

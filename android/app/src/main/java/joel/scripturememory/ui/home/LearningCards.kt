@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.LearningStore
@@ -48,6 +49,7 @@ data class LearningSpot(
 fun ContinueLearningCard(
     spot: LearningSpot,
     modifier: Modifier = Modifier,
+    fillsWidth: Boolean = false,
     onOpen: () -> Unit,
     onChangePin: () -> Unit,
 ) {
@@ -57,7 +59,7 @@ fun ContinueLearningCard(
     val label = "Read ${verse.book} ${verse.reference}"
 
     Column(
-        modifier.widthIn(max = PackListLayout.focalCardWidth(AppType.body.sizeInDp()).dp).fillMaxWidth(),
+        modifier.widthIn(max = if (fillsWidth) Dp.Infinity else PackListLayout.focalCardWidth(AppType.body.sizeInDp()).dp).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(

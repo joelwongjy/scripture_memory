@@ -13,6 +13,7 @@ struct LearningSpot {
 /// Tapping the verse opens its pack.
 struct ContinueLearningCard: View {
     let spot: LearningSpot
+    var fillsWidth = false
     let onOpen: () -> Void
     let onChangePin: () -> Void
 
@@ -44,7 +45,7 @@ struct ContinueLearningCard: View {
             .buttonStyle(CardButtonStyle())
             .accessibilityLabel("Read \(v.book) \(v.reference)")
         }
-        .frame(maxWidth: PackListLayout.focalCardWidth(bodyTextSize: dynamicType.pointSize(of: .body)))
+        .frame(maxWidth: fillsWidth ? .infinity : PackListLayout.focalCardWidth(bodyTextSize: dynamicType.pointSize(of: .body)))
         .frame(maxWidth: .infinity)
     }
 
@@ -62,6 +63,7 @@ struct ContinueLearningCard: View {
             Button(action: onChangePin) { RoundSymbol(name: spot.isPinned ? "pin.fill" : "pin") }
                 .buttonStyle(CardButtonStyle())
                 .accessibilityLabel(spot.isPinned ? "Change pinned verse" : "Pin a verse")
+                .padding(.trailing, RoundSymbol.sideInset)
         }
     }
 }

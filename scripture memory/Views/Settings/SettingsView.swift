@@ -102,8 +102,7 @@ struct SettingsView: View {
                 aboutSection
             }
         }
-        .navigationTitle("Settings")
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .tabTitle("Settings")
         .analyticsScreen(.settings)
     }
 

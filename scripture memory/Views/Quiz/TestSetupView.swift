@@ -113,8 +113,7 @@ struct TestSetupView: View {
         }
         .animation(AppMotion.content, value: expandedPackIds)
         .animation(AppMotion.content, value: savedSession != nil)
-        .navigationTitle("Quiz")
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .tabTitle("Quiz")
         .analyticsScreen(.quiz)
         .toolbar {
             BarItem(.trailing) { deselectAllButton }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -73,7 +72,7 @@ import joel.scripturememory.ui.components.PackVerseMarker
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.SegmentedControl
-import joel.scripturememory.ui.components.SelectionMark
+import joel.scripturememory.ui.components.Checkbox
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
@@ -217,7 +216,7 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
             }
         },
     ) {
-        item(key = "header") { SectionHeader("Test up to", note = "Every pack before the one you pick is included.") }
+        item(key = "header") { SectionHeader("Test up to", note = "Tick the last pack to test. Every pack before it is ticked too.") }
         items(packs.size, key = { packs[it].id }) { i ->
             val pack = packs[i]
             val isIncluded = i <= last
@@ -229,22 +228,18 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
                         .semantics(mergeDescendants = true) {
                             contentDescription = "${pack.name}, ${Wording.verses(pack.verses.size)}"
                             stateDescription = if (isIncluded) "Included" else "Not included"
-                            selected = i == last
+                            selected = isIncluded
                         }
                         .pressable(pressedScale = 1f, pressedAlpha = 0.55f) {
-                            lastKey = pack.verses.lastOrNull()?.srsKey
-                            HapticEngine.light()
+                            packs.getOrNull(if (i == last) i - 1 else i)?.let {
+                                lastKey = it.verses.lastOrNull()?.srsKey
+                                HapticEngine.light()
+                            }
                         }
                         .padding(vertical = 10.dp),
                     showsBadge = true,
                 ) {
-                    if (isIncluded && i != last) {
-                        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                            Icon(R.drawable.ic_check, size = 18.dp, tint = AppTheme.colors.secondaryLabel)
-                        }
-                    } else {
-                        SelectionMark(i == last)
-                    }
+                    Checkbox(isIncluded)
                 }
                 if (i == last && lastVerse != null) {
                     RowDivider()

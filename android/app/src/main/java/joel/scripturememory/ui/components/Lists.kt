@@ -192,6 +192,20 @@ fun SelectionMark(selected: Boolean) {
 }
 
 @Composable
+fun Checkbox(checked: Boolean) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(6.dp)
+    val fill by animateColorAsState(if (checked) colors.label else colors.label.copy(alpha = 0f), AppMotion.repeated(), label = "checkbox")
+    Box(
+        Modifier
+            .size(24.dp)
+            .background(fill, shape)
+            .then(if (checked) Modifier else Modifier.border(AppLayout.outline, colors.secondaryLabel, shape)),
+        contentAlignment = Alignment.Center,
+    ) { if (checked) Icon(R.drawable.ic_check, size = 16.dp, tint = colors.background) }
+}
+
+@Composable
 fun AddItemRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val circle = AppType.title2.sizeInDp().dp * 1.15f

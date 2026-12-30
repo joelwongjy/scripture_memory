@@ -337,7 +337,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
                     .then(if (choosing) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 BottomActionBar(Modifier.background(colors.background).background(colors.chrome).navigationBarsPadding()) {
-                    PrimaryButton("Pick a Verse", Modifier.readableColumn(), enabled = deck.isNotEmpty(), onClick = ::pick)
+                    PrimaryButton("Random Verse", Modifier.readableColumn(), enabled = deck.isNotEmpty(), onClick = ::pick)
                 }
             }
         }

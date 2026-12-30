@@ -24,7 +24,7 @@ struct AppIconPickerView: View {
         }
         .navigationTitle("App Icon")
         .bareBackButton()
-        .navigationBarTitleDisplayMode(.inline)
+        .pageBar()
         .onAppear { manager.refreshFromSystem() }
     }
 

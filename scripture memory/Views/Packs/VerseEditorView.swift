@@ -116,7 +116,7 @@ struct VerseEditorView: View {
             .undoToast($addedToast)
             .bottomAction(editing == nil ? "Add Verse" : "Save", isEnabled: canSave, action: save)
             .navigationTitle(editing != nil ? "Edit Verse" : added == 0 ? "Add Verse" : "Add Another Verse")
-            .navigationBarTitleDisplayMode(.inline)
+            .pageBar()
             .toolbar { toolbar }
             .confirmationDialog("Delete Verse?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete Verse", role: .destructive) {

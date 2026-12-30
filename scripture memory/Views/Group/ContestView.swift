@@ -21,7 +21,7 @@ struct ContestView: View {
                 }
             }
             .background(AppColour.page)
-            .navigationBarTitleDisplayMode(.inline)
+            .pageBar()
             .toolbar {
                 CloseBarItem { dismiss() }
                 if store.test != nil {
@@ -78,9 +78,9 @@ struct ContestView: View {
         ScrollViewReader { scroller in
             AppList {
                 Group {
-                    AppSection(title: "Test up to", note: "Every pack before the one you pick is included.") {
+                    AppSection(title: "Test up to", note: "Tick the last pack to test. Every pack before it is ticked too.") {
                         ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
-                            packRow(pack, isIncluded: i <= lastPackIndex, isLast: i == lastPackIndex)
+                            packRow(pack, isIncluded: i <= lastPackIndex) { choose(i) }
                             if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
                         }
                     }
@@ -104,23 +104,22 @@ struct ContestView: View {
         }
     }
 
-    private func packRow(_ pack: Pack, isIncluded: Bool, isLast: Bool) -> some View {
-        Button {
-            withAnimation(AppMotion.repeated) { last = pack.verses.last }
-            HapticEngine.light()
-        } label: {
-            PackRowLabel(pack: pack, showsBadge: true) {
-                if isLast { Radio(isOn: true) } else if isIncluded {
-                    Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(AppColour.grey)
-                        .frame(width: 24)
-                } else { Radio(isOn: false) }
-            }
+    private func choose(_ index: Int) {
+        let end = index == lastPackIndex ? index - 1 : index
+        guard packs.indices.contains(end) else { return }
+        withAnimation(AppMotion.repeated) { last = packs[end].verses.last }
+        HapticEngine.selection()
+    }
+
+    private func packRow(_ pack: Pack, isIncluded: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PackRowLabel(pack: pack, showsBadge: true) { Checkbox(isOn: isIncluded) }
         }
         .buttonStyle(.plain)
         .id(pack.name)
         .accessibilityLabel("\(pack.name), \(Wording.verses(pack.verses.count))")
         .accessibilityValue(isIncluded ? "Included" : "Not included")
-        .accessibilityAddTraits(isLast ? .isSelected : [])
+        .accessibilityAddTraits(isIncluded ? .isSelected : [])
     }
 
     private func lastVerseRow(_ verse: Verse, in pack: Pack) -> some View {

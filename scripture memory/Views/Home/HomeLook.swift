@@ -22,6 +22,7 @@ private struct FloatingCard: ViewModifier {
 }
 
 struct RoundSymbol: View {
+    static let sideInset: CGFloat = -5
     let name: String
     @Environment(\.isEnabled) private var isEnabled
 

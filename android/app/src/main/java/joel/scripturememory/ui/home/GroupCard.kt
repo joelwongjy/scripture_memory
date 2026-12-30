@@ -22,6 +22,7 @@ import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.floatingCard
 import joel.scripturememory.ui.components.pressable
+import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.isAccessibilityTextSize
@@ -32,7 +33,7 @@ internal fun GroupCard(packs: List<Pack>, onContest: () -> Unit, onDraw: () -> U
         ?.let { "${Wording.verses(it.keys.size)}, up to ${it.upTo.replace(' ', '\u00A0')}" }
         ?: "Write 15 from memory"
     val draw = @Composable { modifier: Modifier ->
-        Tile("Verse Draw", "Pick any verse from a pack", onDraw, modifier) { PackFan(packs) }
+        Tile("Verse Draw", "A random verse from any pack", onDraw, modifier) { PackFan(packs) }
     }
     val contest = @Composable { modifier: Modifier ->
         Tile("Scripture Memory Contest", detail, onContest, modifier) { TestPaperArt() }
@@ -43,7 +44,7 @@ internal fun GroupCard(packs: List<Pack>, onContest: () -> Unit, onDraw: () -> U
             draw(Modifier.fillMaxWidth())
             contest(Modifier.fillMaxWidth())
         } else {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(AppLayout.spacing)) {
                 draw(Modifier.weight(1f).fillMaxHeight())
                 contest(Modifier.weight(1f).fillMaxHeight())
             }
