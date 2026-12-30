@@ -61,7 +61,7 @@ struct PackVersePicker: View {
 }
 
 /// One pack's verses, one of which may be marked. Tapping selects and pops.
-private struct VersePickList: View {
+struct VersePickList: View {
     let pack: Pack
     var selectedKey: String?
     var marker: PackVersePicker.Marker

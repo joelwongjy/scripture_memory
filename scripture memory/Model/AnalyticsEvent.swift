@@ -117,11 +117,12 @@ enum AnalyticsScreen: String, CaseIterable {
     case home, packs, quiz, settings, search
     case pack, dailyReview, quizSession, practice
     case streak, organizePacks, pinPicker, currentVersePicker, onboarding
+    case books, contest, verseDraw
 }
 
 enum OnboardingStart: String { case beginning, pickedVerse, restoredFromICloud }
 enum WidgetDestination: String { case read, review }
-enum PackSource: String { case shelf, search, homeCard, widget, onboarding }
+enum PackSource: String { case shelf, search, homeCard, widget, onboarding, books }
 enum OwnPackSource: String { case newPack, ankiImport }
 enum OwnVerseSource: String { case typed, pasted, bundledText }
 enum PackCloseMethod: String { case edgeSwipe, closeButton }

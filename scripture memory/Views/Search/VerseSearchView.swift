@@ -40,6 +40,7 @@ struct VerseSearchView: View {
         .background(Color(.systemGroupedBackground))
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Search")
+        .toolbarTitleDisplayMode(.inlineLarge)
         .analyticsScreen(.search)
         .task(id: searchText) {
             guard !searchText.isEmpty else { return }

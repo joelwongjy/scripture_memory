@@ -30,6 +30,8 @@ fun ReadableList(
     state: LazyListState = rememberLazyListState(),
     showsLargeTitle: Boolean = false,
     onBack: (() -> Unit)? = null,
+    leading: (@Composable RowScope.() -> Unit)? = null,
+    titleContent: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     maxContentWidth: Dp = AppLayout.readableWidth,
     verticalSpacing: Dp = AppLayout.spacing,
@@ -52,7 +54,7 @@ fun ReadableList(
             contentPadding = PaddingValues(
                 start = margin,
                 end = margin,
-                top = barContentTop() + if (showsLargeTitle) 0.dp else 8.dp,
+                top = if (showsLargeTitle) largeTitleTop(sharesBar = onBack == null && leading == null) else barContentTop() + 8.dp,
                 bottom = LocalBottomBarPadding.current + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
@@ -65,6 +67,8 @@ fun ReadableList(
             showsBackground = if (showsLargeTitle) collapsed else scrolled,
             titleAlpha = titleAlpha,
             onBack = onBack,
+            leading = leading,
+            titleContent = titleContent,
             actions = actions,
         )
     }

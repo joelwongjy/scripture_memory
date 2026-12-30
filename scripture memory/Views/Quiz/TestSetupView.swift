@@ -114,6 +114,7 @@ struct TestSetupView: View {
         .animation(AppMotion.content, value: savedSession != nil)
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Quiz")
+        .toolbarTitleDisplayMode(.inlineLarge)
         .analyticsScreen(.quiz)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { deselectAllButton }

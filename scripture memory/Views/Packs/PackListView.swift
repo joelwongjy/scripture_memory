@@ -13,6 +13,7 @@ struct PackListView: View {
     @ObservedObject private var learning  = LearningStore.shared
     @ObservedObject private var favorites = FavoritesStore.shared
     @ObservedObject private var userPacks = UserPackStore.shared
+    @AppStorage(PackArrangement.storageKey) private var arrangement: PackArrangement = .packs
     @State private var knownPackIDs: [String] = UserPackStore.shared.userPacks.map(\.id)
 
     @State private var opened:        OpenedPack?       = nil
@@ -72,7 +73,11 @@ struct PackListView: View {
                     // on re-selection (blanking the screen even after the tip is dismissed).
                     TipView(addPackTip)
                         .padding(.horizontal, AppLayout.screenMargin)
-                    packGrid
+                    arrangementPicker
+                    switch arrangement {
+                    case .packs: packGrid
+                    case .books: BookList(packs: visiblePacks, onOpen: openFromBook)
+                    }
                 } else {
                     let results = VerseSearch.results(for: searchText, in: visiblePacks)
                     VerseSearchResultsList(
@@ -105,7 +110,7 @@ struct PackListView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Packs")
         .analyticsScreen(.packs)
-        .navigationBarTitleDisplayMode(.large)
+        .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Edit") { showOrganizer = true }
@@ -209,10 +214,26 @@ struct PackListView: View {
         .padding(.vertical, 12)
     }
 
+    private var arrangementPicker: some View {
+        Picker("Arrange by", selection: $arrangement) {
+            ForEach(PackArrangement.allCases, id: \.self) { Text($0.rawValue) }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, AppLayout.screenMargin)
+        .padding(.top, 4)
+        .readableColumn()
+    }
+
+    private func openFromBook(_ pack: Pack, _ index: Int) {
+        Analytics.log(.packOpened(pack: pack.name, from: .books))
+        opened = OpenedPack(pack: pack, index: index, fromSearch: true)
+    }
+
     private func revealNewPack() {
         let known = Set(knownPackIDs)
         knownPackIDs = userPacks.userPacks.map(\.id)
         guard let new = userPacks.userPacks.last(where: { !known.contains($0.id) }) else { return }
+        arrangement = .packs
         createdPackID = new.name
     }
 

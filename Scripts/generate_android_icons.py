@@ -39,6 +39,7 @@ ICONS = {
     "keyboard": "regular/keyboard",
     "lightbulb": "regular/lightbulb",
     "list": "regular/list",
+    "list_numbers": "regular/list-numbers",
     "magnifying_glass": "regular/magnifying-glass",
     "magnifying_glass_bold": "bold/magnifying-glass-bold",
     "microphone": "regular/microphone",

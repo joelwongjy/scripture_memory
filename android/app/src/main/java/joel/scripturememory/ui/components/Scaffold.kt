@@ -61,6 +61,7 @@ fun TopBar(
     subtitle: String? = null,
     showsBackground: Boolean = true,
     titleAlpha: Float = 1f,
+    titleContent: (@Composable () -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -82,7 +83,9 @@ fun TopBar(
                 if (onBack != null) BackChevronButton(onBack)
                 if (leading != null) leading()
             }
-            if (title != null) {
+            if (titleContent != null) {
+                Box(Modifier.align(Alignment.Center)) { titleContent() }
+            } else if (title != null) {
                 Column(
                     Modifier
                         .align(Alignment.Center)
@@ -125,6 +128,10 @@ fun LargeTitle(title: String, modifier: Modifier = Modifier) {
 fun barContentTop(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + BarHeight
 
 @Composable
+fun largeTitleTop(sharesBar: Boolean): Dp =
+    if (sharesBar) barContentTop() - BarHeight + 2.dp else barContentTop()
+
+@Composable
 fun LargeTitleList(
     title: String,
     modifier: Modifier = Modifier,
@@ -144,7 +151,7 @@ fun LargeTitleList(
             state = state,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = barContentTop(),
+                top = largeTitleTop(sharesBar = onBack == null),
                 bottom = LocalBottomBarPadding.current + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
@@ -174,7 +181,7 @@ fun LargeTitleColumn(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(top = barContentTop(), bottom = LocalBottomBarPadding.current + 24.dp),
+                .padding(top = largeTitleTop(sharesBar = onBack == null), bottom = LocalBottomBarPadding.current + 24.dp),
         ) {
             Column(Modifier.readableColumn(maxContentWidth)) {
                 LargeTitle(title)

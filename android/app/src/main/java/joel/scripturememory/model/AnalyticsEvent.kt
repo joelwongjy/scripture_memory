@@ -102,7 +102,8 @@ sealed class AnalyticsEvent {
 enum class AnalyticsScreen {
     home, packs, quiz, settings, search,
     pack, dailyReview, quizSession, practice,
-    streak, organizePacks, pinPicker, currentVersePicker, onboarding;
+    streak, organizePacks, pinPicker, currentVersePicker, onboarding,
+    books, contest, verseDraw;
 
     val rawValue: String get() = name
 }
@@ -120,7 +121,7 @@ enum class WidgetDestination {
 }
 
 enum class PackSource {
-    shelf, search, homeCard, widget, onboarding;
+    shelf, search, homeCard, widget, onboarding, books;
 
     val rawValue: String get() = name
 }
