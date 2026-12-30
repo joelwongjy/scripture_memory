@@ -1,1 +1,1 @@
-Battery fixes: old Anki dates no longer keep the app busy, dictation stops when you leave the app, and the contest page lets the screen sleep after an hour.
+Contest tests now start at the verse you're learning. Verse Draw packs follow your finger as you scroll. In Books, opening one book closes the last.
