@@ -84,6 +84,7 @@ import joel.scripturememory.ui.components.SegmentedControl
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
+import joel.scripturememory.ui.components.ToggleRow
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.VersePickList
 import joel.scripturememory.ui.components.pressable
@@ -105,16 +106,17 @@ internal fun ContestScreen(onClose: () -> Unit) {
     DismissOnBack(onBack = onClose)
     val store = ContestStore.shared
     val packs = BibleVersion.saved().bundledPacks
+    val ownPacks = ContestStore.ownPacks
     val test = store.test
     val navigator = remember { Navigator() }
     var confirmsNewTest by remember { mutableStateOf(false) }
 
     when {
         test == null -> StackHost(navigator, Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalBottomBarPadding provides 0.dp) { Setup(packs, onClose) }
+            CompositionLocalProvider(LocalBottomBarPadding provides 0.dp) { Setup(packs, ownPacks, onClose) }
         }
-        test.showsAnswers -> Answers(test, packs, onClose) { confirmsNewTest = true }
-        else -> TestPaper(test, packs, onClose) { confirmsNewTest = true }
+        test.showsAnswers -> Answers(test, packs, ownPacks, onClose) { confirmsNewTest = true }
+        else -> TestPaper(test, packs + ownPacks, onClose) { confirmsNewTest = true }
     }
 
     if (confirmsNewTest) {
@@ -214,7 +216,7 @@ private fun Modifier.packStrip(index: Int, last: Int): Modifier {
 }
 
 @Composable
-private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
+private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) {
     val store = ContestStore.shared
     var lastKey by rememberSaveable {
         val start = packs.firstOrNull { it.name == LearningStore.shared.currentVerse?.packName }
@@ -227,7 +229,10 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     val included = remember(packs, lastKey) { ContestStore.verses(lastKey, packs) }
     val lastVerse = included.lastOrNull()
     val last = packs.indexOfFirst { it.name == lastVerse?.packName }
-    val available = remember(included) { VersePassage.separateCount(included.map { it.passage }) }
+    val own = ownPacks.filter(store::includes)
+    val available = remember(included, own) {
+        VersePassage.separateCount((included + own.flatMap(ContestStore::testable)).map { it.passage })
+    }
     val navigator = LocalNavigator.current
     val state = rememberLazyListState(initialFirstVisibleItemIndex = if (last > 5) last - 2 else 0)
 
@@ -241,10 +246,11 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
             CountActions(count, available, { count = it }, entry, "Create Test") {
                 if (lastVerse != null) {
                     val verses = count.coerceAtMost(available)
-                    store.create(lastVerse, packs, verses)
+                    store.create(lastVerse, packs, own, verses)
                     Analytics.log(
                         AnalyticsEvent.ContestCreated(
                             verses, lastVerse.packName, packs.any { it.verses.lastOrNull()?.srsKey == lastVerse.srsKey },
+                            own.size,
                         ),
                     )
                 }
@@ -299,6 +305,16 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
                             }
                         },
                     )
+                    ownPacks.forEach { mine ->
+                        RowDivider(packTextInset)
+                        ToggleRow(
+                            "Include ${mine.name}",
+                            checked = store.includes(mine),
+                            onCheckedChange = { store.include(mine, it) },
+                            modifier = Modifier.padding(start = packTextInset),
+                            subtitle = Wording.verses(ContestStore.testable(mine).size),
+                        )
+                    }
                 }
             }
         }
@@ -364,12 +380,13 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
 }
 
 @Composable
-private fun Answers(test: ContestTest, packs: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
+private fun Answers(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
     KeepScreenOn()
-    val verses = rememberVerses(test, packs)
-    val sources = remember(test, packs) {
-        val byName = packs.associateBy { it.name }
-        ContestStore.verses(test.lastKey, packs).groupBy({ it.identity }, { it.packName })
+    val verses = rememberVerses(test, packs + ownPacks)
+    val sources = remember(test, packs, ownPacks) {
+        val own = ownPacks.filter { it.userPackID in test.ownPacks }
+        val byName = (packs + own).associateBy { it.name }
+        (ContestStore.verses(test.lastKey, packs) + own.flatMap(ContestStore::testable)).groupBy({ it.identity }, { it.packName })
             .mapValues { (_, names) -> names.distinct().mapNotNull(byName::get) }
     }
     ContestPage(

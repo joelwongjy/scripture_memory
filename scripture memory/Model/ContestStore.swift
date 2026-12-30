@@ -9,12 +9,18 @@ final class ContestStore: ObservableObject {
     private static let testKey = "contest.test.v1"
     private static let lastVerseKey = "contest.lastVerse.v1"
 
+    private static let leftOutKey = "contest.leftOutOwnPacks.v1"
+
     private let defaults: UserDefaults
 
     @Published var test: ContestTest? {
         didSet {
             defaults.set(test.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.testKey)
         }
+    }
+
+    @Published private(set) var leftOut: Set<String> {
+        didSet { defaults.set(leftOut.sorted(), forKey: Self.leftOutKey) }
     }
 
     var lastVerse: String? {
@@ -26,6 +32,7 @@ final class ContestStore: ObservableObject {
         self.defaults = defaults
         let saved = defaults.data(forKey: Self.testKey)
             .flatMap { try? JSONDecoder().decode(ContestTest.self, from: $0) }
+        leftOut = Set(defaults.stringArray(forKey: Self.leftOutKey) ?? [])
         test = saved?.keys.isEmpty == false ? saved : nil
     }
 
@@ -35,14 +42,28 @@ final class ContestStore: ObservableObject {
         return Array(all[...last])
     }
 
-    func create(upTo last: Verse, in packs: [Pack], count: Int) {
-        let verses = Self.verses(upTo: last.srsKey, in: packs)
+    static var ownPacks: [Pack] { UserPackStore.packs.filter { !testable($0).isEmpty } }
+
+    static func testable(_ pack: Pack) -> [Verse] {
+        pack.verses.filter { !$0.book.isEmpty && !$0.reference.isEmpty }
+    }
+
+    func includes(_ pack: Pack) -> Bool { !leftOut.contains(pack.userPackID ?? "") }
+
+    func include(_ pack: Pack, _ isIncluded: Bool) {
+        guard let id = pack.userPackID else { return }
+        if isIncluded { leftOut.remove(id) } else { leftOut.insert(id) }
+    }
+
+    func create(upTo last: Verse, in packs: [Pack], adding own: [Pack], count: Int) {
+        let verses = Self.verses(upTo: last.srsKey, in: packs) + own.flatMap(Self.testable)
         let picked = VerseDraw.pickSeparate(count, from: verses.map(\.passage)).map { verses[$0].srsKey }
         guard !picked.isEmpty else { return }
         let isWholePack = packs.contains { $0.verses.last?.srsKey == last.srsKey }
         lastVerse = last.srsKey
-        test = ContestTest(upTo: isWholePack ? last.packName : VerseNumbering.code(for: last) ?? last.packName,
-                           lastKey: last.srsKey, keys: picked)
+        let base = isWholePack ? last.packName : VerseNumbering.code(for: last) ?? last.packName
+        test = ContestTest(upTo: ContestTest.label(base, adding: own.map(\.name)),
+                           lastKey: last.srsKey, keys: picked, ownPacks: own.compactMap(\.userPackID))
     }
 }
 

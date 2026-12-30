@@ -168,4 +168,10 @@ struct ContestTest: Codable, Equatable {
     let lastKey: String
     let keys: [String]
     var showsAnswers = false
+    var ownPacks: [String]? = nil
+
+    static func label(_ base: String, adding names: [String]) -> String {
+        guard let last = names.last else { return base }
+        return "\(([base] + names.dropLast()).joined(separator: ", ")) and \(last)"
+    }
 }

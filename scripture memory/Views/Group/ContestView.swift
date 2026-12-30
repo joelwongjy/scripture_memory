@@ -10,6 +10,8 @@ struct ContestView: View {
     @State private var confirmsNewTest = false
 
     private var packs: [Pack] { bibleVersion.bundledPacks }
+    private var ownPacks: [Pack] { ContestStore.ownPacks }
+    private var includedOwnPacks: [Pack] { ownPacks.filter(store.includes) }
 
     var body: some View {
         NavigationStack {
@@ -71,7 +73,8 @@ struct ContestView: View {
     private var lastPackIndex: Int { packs.firstIndex { $0.name == last?.packName } ?? -1 }
 
     private var available: Int {
-        VersePassage.separateCount(ContestStore.verses(upTo: last?.srsKey, in: packs).map(\.passage))
+        let verses = ContestStore.verses(upTo: last?.srsKey, in: packs) + includedOwnPacks.flatMap(ContestStore.testable)
+        return VersePassage.separateCount(verses.map(\.passage))
     }
 
     private var setup: some View {
@@ -85,7 +88,10 @@ struct ContestView: View {
                     .padding(.bottom, 12)
                     ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
                         packRow(pack, at: i)
-                        if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
+                        if i == lastPackIndex, let last {
+                            lastVerseRow(last, in: pack)
+                            ForEach(ownPacks, content: ownPackRow)
+                        }
                     }
                 }
                 .padding(.horizontal, AppLayout.screenMargin)
@@ -100,11 +106,13 @@ struct ContestView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             CountActionBar(count: $count, maximum: available, title: "Create Test", isEnabled: available > 0) {
                 guard let last else { return }
+                let own = includedOwnPacks
                 withAnimation(AppMotion.content) {
-                    store.create(upTo: last, in: packs, count: min(count, available))
+                    store.create(upTo: last, in: packs, adding: own, count: min(count, available))
                 }
                 Analytics.log(.contestCreated(verses: min(count, available), pack: last.packName,
-                                              wholePack: packs.contains { $0.verses.last?.srsKey == last.srsKey }))
+                                              wholePack: packs.contains { $0.verses.last?.srsKey == last.srsKey },
+                                              ownPacks: own.count))
                 HapticEngine.success()
             }
         }
@@ -184,10 +192,25 @@ struct ContestView: View {
         .buttonStyle(.plain)
     }
 
+    private func ownPackRow(_ pack: Pack) -> some View {
+        Toggle(isOn: Binding(get: { store.includes(pack) }, set: { store.include(pack, $0) })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Include \(pack.name)").foregroundStyle(AppColour.ink)
+                Text(Wording.verses(ContestStore.testable(pack).count))
+                    .font(.subheadline)
+                    .foregroundStyle(AppColour.grey)
+            }
+        }
+        .toggleStyle(InkSwitchStyle())
+        .padding(.leading, Self.textInset)
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { rowRule }
+    }
+
     // MARK: - Paper
 
     private var verses: [Verse?] {
-        let byKey = Dictionary(packs.flatMap(\.verses).map { ($0.srsKey, $0) }, uniquingKeysWith: { a, _ in a })
+        let byKey = Dictionary((packs + ownPacks).flatMap(\.verses).map { ($0.srsKey, $0) }, uniquingKeysWith: { a, _ in a })
         return store.test?.keys.map { byKey[$0] } ?? []
     }
 
@@ -261,7 +284,11 @@ struct ContestView: View {
     private func sources(of verse: Verse) -> [Pack] {
         let names = Set(ContestStore.verses(upTo: store.test?.lastKey, in: packs)
             .filter { $0.identity == verse.identity }.map(\.packName))
-        return packs.filter { names.contains($0.name) }
+        let own = ownPacks.filter { pack in
+            store.test?.ownPacks?.contains(pack.userPackID ?? "") == true
+                && pack.verses.contains { $0.identity == verse.identity }
+        }
+        return packs.filter { names.contains($0.name) } + own
     }
 }
 

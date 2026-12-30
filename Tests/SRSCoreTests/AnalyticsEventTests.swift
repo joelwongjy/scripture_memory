@@ -74,9 +74,9 @@ final class AnalyticsEventTests: XCTestCase {
     }
 
     func testTestingEachOtherSaysHowItWasUsed() {
-        let contest = AnalyticsEvent.contestCreated(verses: 15, pack: "TMS 60", wholePack: false)
+        let contest = AnalyticsEvent.contestCreated(verses: 15, pack: "TMS 60", wholePack: false, ownPacks: 1)
         XCTAssertEqual(contest.name, "Contest.created")
-        XCTAssertEqual(contest.parameters, ["verses": "11-20", "pack": "TMS 60", "wholePack": "false"])
+        XCTAssertEqual(contest.parameters, ["verses": "11-20", "pack": "TMS 60", "wholePack": "false", "ownPacks": "1"])
         XCTAssertEqual(AnalyticsEvent.contestAnswersViewed.name, "Contest.answersViewed")
         let draw = AnalyticsEvent.verseDrawEnded(packs: 2, picks: 7, narrowed: true)
         XCTAssertEqual(draw.name, "VerseDraw.ended")
