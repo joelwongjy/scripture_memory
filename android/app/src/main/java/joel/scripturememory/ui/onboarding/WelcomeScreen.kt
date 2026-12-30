@@ -71,7 +71,7 @@ fun WelcomeScreen(onContinue: () -> Unit) {
                         )
                         FeatureRow(
                             R.drawable.ic_arrows_clockwise,
-                            "Reviews that stick",
+                            "Review regularly",
                             "Verses come back right before you’d forget them.",
                         )
                         FeatureRow(

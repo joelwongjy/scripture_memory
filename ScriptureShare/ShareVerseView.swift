@@ -96,14 +96,9 @@ struct ShareVerseView: View {
             .navigationTitle("Add Verse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onCancel)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add", action: add)
-                        .disabled(reference == nil || trimmedText.isEmpty)
-                }
+                CloseBarItem(action: onCancel)
             }
+            .bottomAction("Add Verse", isEnabled: reference != nil && !trimmedText.isEmpty, action: add)
         }
     }
 

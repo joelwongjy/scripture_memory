@@ -40,9 +40,7 @@ struct PinVersePicker: View {
             .analyticsScreen(.pinPicker)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
+                CloseBarItem { dismiss() }
             }
         }
     }

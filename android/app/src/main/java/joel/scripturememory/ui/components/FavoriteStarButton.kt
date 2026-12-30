@@ -55,8 +55,8 @@ fun FavoriteStarButton(
         ) { favorite ->
             Icon(
                 if (favorite) R.drawable.ic_star_fill else R.drawable.ic_star,
-                size = 18.dp,
-                tint = if (favorite) colors.yellow else colors.tertiaryLabel,
+                size = 20.dp,
+                tint = if (favorite) colors.yellow else colors.label,
             )
         }
     }

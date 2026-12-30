@@ -1,6 +1,5 @@
 package joel.scripturememory.ui.group
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -45,10 +45,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -66,10 +66,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.zIndex
 import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsScreen
@@ -86,10 +86,9 @@ import joel.scripturememory.model.shortReference
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AppSheet
 import joel.scripturememory.ui.components.BarIconButton
-import joel.scripturememory.ui.components.BarIconInset
 import joel.scripturememory.ui.components.BottomActionBar
 import joel.scripturememory.ui.components.BoxShape
-import joel.scripturememory.ui.components.ChromeIconButton
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.DismissOnBack
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Icon
@@ -265,7 +264,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().background(colors.background)) {
         TopBar(
             title,
-            leading = { BarIconButton(R.drawable.ic_x, "Close", Modifier.offset(x = -BarIconInset), onClick = onClose) },
+            leading = { CloseButton(onClose) },
             actions = {
                 if (!choosing) {
                     TextButton("Packs", onClick = ::putAllBack)
@@ -314,7 +313,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
                         isAdding = true
                         choosing = true
                     },
-                    modifier = if (isAdding) Modifier.graphicsLayer { alpha = 1f - stackAlpha } else Modifier,
+                    modifier = if (isAdding) Modifier.zIndex(if (choosing) -1f else 0f).graphicsLayer { alpha = 1f - stackAlpha } else Modifier,
                 )
             }
             Box(
@@ -438,7 +437,7 @@ private fun Table(
                         }
                         .size(m.pouchWidth.dp, m.halfHeight.dp)
                         .semantics(mergeDescendants = true) { contentDescription = pack.name }
-                        .pressable(enabled = enabled, label = "Put this pack back") { onPutBack(pack) },
+                        .pressable(enabled = enabled, label = "Choose which verses to draw from") { onEditSpan(pack) },
                 ) {
                     val open = { if (from == null) 0f else openness() }
                     PouchScene(
@@ -452,6 +451,26 @@ private fun Table(
                         face = {},
                         cover = { PackCover(pack, cornerRadius = 2.dp, showsShadow = false) },
                     )
+                }
+                if (opened.size > 1) Box(
+                    Modifier
+                        .graphicsLayer {
+                            translationX = (layout.dockX(i) + m.pouchWidth - 30).dp.toPx()
+                            translationY = (layout.dockTop - 18).dp.toPx()
+                            alpha = if (from == null) 1f else spread()
+                        }
+                        .size(44.dp)
+                        .semantics { contentDescription = "Remove ${pack.shortName}" }
+                        .pressable(enabled = enabled, pressedScale = 0.92f) { onPutBack(pack) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .background(AppTheme.colors.fill, CircleShape)
+                            .border(2.dp, AppTheme.colors.background, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(R.drawable.ic_x, size = 13.dp, tint = AppTheme.colors.label) }
                 }
                 SpanButton(
                     pack, span(pack), m, enabled, { onEditSpan(pack) },
@@ -550,11 +569,17 @@ private fun SpanButton(
             .size(m.pouchWidth.dp, rangeHeight.dp)
             .semantics(mergeDescendants = true) { contentDescription = "${pack.name}, $label" }
             .dimOnPress(enabled = enabled, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = AppType.subheadline.copy(fontWeight = FontWeight.Medium), color = accent, maxLines = 1)
-        Icon(R.drawable.ic_caret_up_down, size = 14.dp, tint = accent)
+        Row(
+            Modifier.heightIn(min = 34.dp).background(AppTheme.colors.fill, CircleShape).padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, Modifier.weight(1f, fill = false), style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = accent, maxLines = 1)
+            Icon(R.drawable.ic_caret_down, size = 12.dp, tint = accent)
+        }
     }
 }
 
@@ -566,18 +591,17 @@ private fun Pack.sections(): List<IntRange> {
     return starts.mapIndexed { i, start -> start until (starts.getOrNull(i + 1) ?: verses.size) }
 }
 
-private enum class SpanStep { First, Last }
+private enum class SpanEnd { First, Last }
 
 @Composable
 private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) -> Unit, onDismiss: () -> Unit) {
     val colors = AppTheme.colors
-    var step by remember { mutableStateOf(SpanStep.First) }
-    val firstList = rememberLazyListState((span.first - 1).coerceAtLeast(0))
-    val lastList = rememberLazyListState()
-    val opening by animateFloatAsState(if (step == SpanStep.First) 0f else 1f, AppMotion.content(), label = "step")
+    val scope = rememberCoroutineScope()
+    var end by remember { mutableStateOf(SpanEnd.First) }
+    val list = rememberLazyListState((span.first - 1).coerceAtLeast(0))
 
     AppSheet(onDismiss = onDismiss, fullHeight = true) { sheet ->
-        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 16.dp), contentAlignment = Alignment.Center) {
             Column(
                 Modifier.padding(horizontal = 52.dp).semantics(mergeDescendants = true) { heading() },
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -586,42 +610,40 @@ private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) ->
                 PackBadge(pack, width = 60.dp)
                 Text(pack.shortName, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.label, maxLines = 1)
             }
-            ChromeIconButton(R.drawable.ic_x, "Close", Modifier.align(Alignment.CenterEnd), onClick = sheet.dismiss)
+            BarIconButton(R.drawable.ic_x, "Close", Modifier.align(Alignment.CenterStart).offset(x = (-7).dp), onClick = sheet.dismiss)
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
-            val shut = maxOf(60.dp, with(LocalDensity.current) { AppType.subheadline.fontSize.toDp() * 3 })
-            val open = maxHeight - shut - 12.dp
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SpanCard(
-                    title = "Start from?",
-                    label = "From",
-                    answer = pack.place(span.first),
-                    isOpen = step == SpanStep.First,
-                    height = lerp(open, shut, opening),
-                    onOpen = { step = SpanStep.First },
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SpanEnd.entries.forEach { kind ->
+                val index = if (kind == SpanEnd.First) span.first else span.last
+                SpanField(
+                    label = if (kind == SpanEnd.First) "From" else "Up to",
+                    answer = if (kind == SpanEnd.Last && index == span.count - 1) "The last verse" else pack.place(index),
+                    isOn = end == kind,
+                    modifier = Modifier.weight(1f),
                 ) {
-                    SpanChoices(pack, lower = 0, chosen = span.first, state = firstList) {
-                        lastList.requestScrollToItem(0)
-                        onChange(span.startingAt(it))
-                        step = SpanStep.Last
-                    }
-                }
-                SpanCard(
-                    title = "Up to?",
-                    label = "Up to",
-                    answer = if (span.last == span.count - 1) "The last verse" else pack.place(span.last),
-                    isOpen = step == SpanStep.Last,
-                    height = lerp(shut, open, opening),
-                    onOpen = { step = SpanStep.Last },
-                ) {
-                    SpanChoices(pack, lower = span.first, chosen = span.last, state = lastList, offersEnd = true) {
-                        onChange(span.endingAt(it))
-                    }
+                    HapticEngine.soft()
+                    end = kind
+                    scope.launch { list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
                 }
             }
         }
+        SpanVerses(pack, span, list) {
+            if (end == SpanEnd.First) {
+                onChange(span.startingAt(it))
+                end = SpanEnd.Last
+            } else {
+                onChange(span.endingAt(it))
+            }
+        }
+        Divider()
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 24.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -629,146 +651,94 @@ private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) ->
                 onChange(VerseSpan(span.count))
                 sheet.dismiss()
             }
-            val isNext = step == SpanStep.First
             Box(
                 Modifier
-                    .pressable { if (isNext) step = SpanStep.Last else sheet.dismiss() }
-                    .background(if (isNext) colors.label else colors.accent, BoxShape)
+                    .pressable { sheet.dismiss() }
+                    .background(colors.accent, BoxShape)
                     .heightIn(min = 50.dp)
                     .padding(horizontal = 28.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    if (isNext) "Next" else "Draw from ${Wording.verses(span.size)}",
-                    style = AppType.headline,
-                    color = if (isNext) colors.background else colors.onAccent,
-                )
+                Text("Draw from ${Wording.verses(span.size)}", style = AppType.headline, color = colors.onAccent)
             }
         }
     }
 }
 
-private fun Pack.place(index: Int) = "${number(index)} · ${verses[index].shortReference}"
+private fun Pack.place(index: Int) = "${number(index)}  ${verses[index].shortReference}"
 
 @Composable
-private fun SpanCard(
-    title: String,
-    label: String,
-    answer: String,
-    isOpen: Boolean,
-    height: Dp,
-    onOpen: () -> Unit,
-    choices: @Composable () -> Unit,
-) {
+private fun SpanField(label: String, answer: String, isOn: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(if (isOpen) 32.dp else 20.dp)
-    Crossfade(
-        isOpen,
-        Modifier
-            .fillMaxWidth()
-            .height(height)
-            .shadow(
-                if (isOpen) 16.dp else 4.dp,
-                shape,
-                ambientColor = colors.shadow,
-                spotColor = colors.shadow,
-            )
-            .background(colors.panel, shape),
-        animationSpec = AppMotion.repeated(),
-        label = title,
-    ) { showsChoices ->
-        if (showsChoices) {
-            Column(Modifier.fillMaxSize()) {
-                Text(
-                    title,
-                    Modifier.padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 12.dp).semantics { heading() },
-                    style = AppType.title1,
-                    color = colors.label,
-                )
-                choices()
-            }
-        } else {
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .semantics(mergeDescendants = true) {}
-                    .dimOnPress(onClick = onOpen)
-                    .padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(label, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 1)
-                Text(
-                    answer,
-                    style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.label,
-                    maxLines = 1,
-                )
-            }
-        }
+    val outline by animateColorAsState(if (isOn) colors.accent else colors.line, AppMotion.repeated(), label = "field")
+    Column(
+        modifier
+            .semantics(mergeDescendants = true) { selected = isOn }
+            .dimOnPress(onClick = onClick)
+            .border(if (isOn) 2.dp else 1.dp, outline, BoxShape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(label, style = AppType.caption.copy(fontWeight = FontWeight.Medium), color = colors.secondaryLabel, maxLines = 1)
+        Text(answer, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.label, maxLines = 1)
     }
 }
 
 @Composable
-private fun ColumnScope.SpanChoices(
-    pack: Pack,
-    lower: Int,
-    chosen: Int,
-    state: LazyListState,
-    offersEnd: Boolean = false,
-    onPick: (Int) -> Unit,
-) {
+private fun ColumnScope.SpanVerses(pack: Pack, span: VerseSpan, state: LazyListState, onPick: (Int) -> Unit) {
     val colors = AppTheme.colors
     val scope = rememberCoroutineScope()
-    val end = pack.verses.lastIndex
-    val lead = if (offersEnd) 1 else 0
-    val starts = remember(pack, lower) {
-        pack.sections().filter { it.last >= lower }.map { maxOf(lower, it.first) }
-    }
+    val starts = remember(pack) { pack.sections().map { it.first } }
     val hasParts = starts.size > 1
+    val tile = maxOf(52.dp, with(LocalDensity.current) { AppType.subheadline.fontSize.toDp() * 3.4f })
+    val band = pack.tint.copy(alpha = 0.14f)
     LazyColumn(
         Modifier.weight(1f).fillMaxWidth(),
         state = state,
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp),
     ) {
-        if (offersEnd) item(key = "end") {
-            val verse = pack.verses[end]
-            SpanChoice(
-                "The last verse",
-                "${pack.number(end)} · ${verse.book} ${verse.reference}",
-                pack.tint,
-                isOn = chosen == end,
-                onClick = { onPick(end) },
-            ) { Icon(R.drawable.ic_arrow_line_up, Modifier.rotate(180f), size = 20.dp, tint = it) }
-        }
-        items((lower..end).toList(), key = { it }) { index ->
+        items(pack.verses.indices.toList(), key = { it }) { index ->
             val verse = pack.verses[index]
+            val joinsAbove = index > span.first && index <= span.last
+            val joinsBelow = index >= span.first && index < span.last
             Column {
                 if (hasParts && index in starts && verse.part.isNotEmpty()) Text(
                     verse.part,
-                    Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+                    Modifier
+                        .fillMaxWidth()
+                        .drawBehind { if (joinsAbove) drawRect(band, size = Size(tile.toPx(), size.height)) }
+                        .padding(start = tile + 16.dp, top = 12.dp, bottom = 4.dp)
+                        .semantics { heading() },
                     style = AppType.footnote.copy(fontWeight = FontWeight.Medium),
                     color = colors.secondaryLabel,
                 )
-                SpanChoice(
-                    "${verse.book} ${verse.reference}",
-                    verse.title,
-                    pack.tint,
-                    isOn = index == chosen,
+                SpanRow(
+                    number = pack.number(index),
+                    title = "${verse.book} ${verse.reference}",
+                    subtitle = verse.title,
+                    preview = verse.verse,
+                    tile = tile,
+                    isEnd = index == span.first || index == span.last,
+                    isInside = index in span.first..span.last,
+                    spoken = when {
+                        index == span.first && index == span.last -> "The only verse"
+                        index == span.first -> "From"
+                        index == span.last -> "Up to"
+                        index in span.first..span.last -> "Included"
+                        else -> ""
+                    },
                     onClick = { onPick(index) },
-                ) {
-                    Text(
-                        pack.number(index),
-                        style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
-                        color = it,
-                        maxLines = 1,
-                    )
-                }
+                    modifier = Modifier.drawBehind {
+                        val half = size.height / 2
+                        if (joinsAbove) drawRect(band, size = Size(tile.toPx(), half))
+                        if (joinsBelow) drawRect(band, topLeft = Offset(0f, half), size = Size(tile.toPx(), half))
+                    },
+                )
             }
         }
     }
     if (hasParts) {
-        val shown by remember(lower, lead) { derivedStateOf { lower + (state.firstVisibleItemIndex - lead).coerceAtLeast(0) } }
+        val shown by remember { derivedStateOf { state.firstVisibleItemIndex } }
         Divider()
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
@@ -779,7 +749,10 @@ private fun ColumnScope.SpanChoices(
                 Box(
                     Modifier
                         .semantics(mergeDescendants = true) { selected = isOn }
-                        .pressable { scope.launch { state.animateScrollToItem(start - lower + lead) } }
+                        .pressable {
+                            HapticEngine.soft()
+                            scope.launch { state.animateScrollToItem(start) }
+                        }
                         .border(
                             if (isOn) 1.5.dp else 1.dp,
                             if (isOn) colors.label else colors.line,
@@ -802,21 +775,28 @@ private fun ColumnScope.SpanChoices(
 }
 
 @Composable
-private fun SpanChoice(
+private fun SpanRow(
+    number: String,
     title: String,
     subtitle: String,
-    tint: Color,
-    isOn: Boolean,
+    preview: String,
+    tile: Dp,
+    isEnd: Boolean,
+    isInside: Boolean,
+    spoken: String,
     onClick: () -> Unit,
-    tile: @Composable (Color) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
-    val fill by animateColorAsState(if (isOn) colors.accent else tint.copy(alpha = 0.14f), AppMotion.repeated(), label = "tile")
+    val fill by animateColorAsState(if (isEnd) colors.accent else colors.accent.copy(alpha = 0f), AppMotion.repeated(), label = "tile")
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) { selected = isOn }
-            .pressable {
+            .semantics(mergeDescendants = true) {
+                selected = isEnd
+                if (spoken.isNotEmpty()) stateDescription = spoken
+            }
+            .dimOnPress {
                 HapticEngine.soft()
                 onClick()
             }
@@ -824,17 +804,19 @@ private fun SpanChoice(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(
-            Modifier
-                .size(maxOf(52.dp, with(LocalDensity.current) { AppType.subheadline.fontSize.toDp() * 3.4f }))
-                .background(fill, BoxShape),
-            contentAlignment = Alignment.Center,
-        ) { tile(if (isOn) colors.onAccent else colors.label) }
+        Box(Modifier.size(tile).background(fill, BoxShape), contentAlignment = Alignment.Center) {
+            Text(
+                number,
+                style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                color = if (isEnd) colors.onAccent else if (isInside) colors.label else colors.secondaryLabel,
+                maxLines = 1,
+            )
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = AppType.headline, color = colors.label)
             if (subtitle.isNotEmpty()) Text(subtitle, style = AppType.subheadline, color = colors.secondaryLabel)
+            Text(preview, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 1)
         }
-        if (isOn) Icon(R.drawable.ic_check, size = 18.dp, tint = colors.accent)
     }
 }
 
@@ -858,7 +840,7 @@ private fun ResumeRow(packs: List<Pack>, span: (Pack) -> VerseSpan, onClick: () 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PackBadge(pack)
                     Text(
-                        "${pack.shortName} · ${span(pack).label(pack::number)}",
+                        "${pack.shortName}, ${span(pack).label(pack::number)}",
                         style = AppType.subheadline,
                         color = colors.secondaryLabel,
                     )

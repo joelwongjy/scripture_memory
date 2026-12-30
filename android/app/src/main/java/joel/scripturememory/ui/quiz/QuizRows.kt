@@ -164,6 +164,7 @@ internal fun VerseSelectRow(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             VerseRowLabel(
                 verse = verse,
+                previewLines = 1,
                 modifier = Modifier
                     .weight(1f)
                     .semantics(mergeDescendants = true) {

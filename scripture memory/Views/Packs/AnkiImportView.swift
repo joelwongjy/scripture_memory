@@ -31,7 +31,8 @@ struct AnkiImportView: View {
             content
                 .navigationTitle("Import from Anki")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { toolbar }
+                .toolbar { CloseBarItem { dismiss() } }
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: Self.types) { result in
             if case .success(let url) = result { read(url) }
@@ -158,7 +159,7 @@ struct AnkiImportView: View {
                 }
                 if let first = deck.verses.first {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text([first.reference.display, first.version].compactMap { $0 }.joined(separator: " · "))
+                        Text([first.reference.display, first.version].compactMap { $0 }.joined(separator: " "))
                         Text(first.text)
                             .font(.subheadline)
                             .foregroundStyle(AppColour.grey)
@@ -185,25 +186,20 @@ struct AnkiImportView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
+    @ViewBuilder
+    private var bottomBar: some View {
         switch stage {
         case .review(let plan):
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Import") { apply(plan) }
-                    .disabled(!decks.contains(where: \.include) && !(includeMatches && !plan.matches.isEmpty))
+            BottomActionBar {
+                PrimaryActionButton(title: "Import",
+                                    isEnabled: decks.contains(where: \.include) || (includeMatches && !plan.matches.isEmpty)) {
+                    apply(plan)
+                }
             }
         case .done:
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
-            }
+            BottomActionBar { PrimaryActionButton(title: "Done") { dismiss() } }
         default:
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
+            EmptyView()
         }
     }
 

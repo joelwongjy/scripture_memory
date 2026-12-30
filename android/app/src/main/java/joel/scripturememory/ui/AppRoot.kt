@@ -278,10 +278,12 @@ fun AppRoot(deepLinks: ReceiveChannel<DeepLink>, openedFiles: ReceiveChannel<Ope
                             holder = holders[selected],
                         ) { TabRoot(selected) }
                     }
-                    val currentPack = LearningStore.shared.currentVerse?.packName
-                        ?.let { name -> BibleVersion.saved().packs.firstOrNull { it.name == name } }
+                    val currentPackName = LearningStore.shared.currentVerse?.packName
+                    val packCovers = PackPreferencesStore.shared.visible(BibleVersion.saved().packs)
+                        .dropWhile { it.name != currentPackName }
+                        .take(2)
                     TabBar(
-                        tabs.map { if (it.title == "Packs") it.copy(cover = currentPack) else it },
+                        tabs.map { if (it.title == "Packs") it.copy(covers = packCovers) else it },
                         selected,
                         onSelect = { index ->
                             if (index == selected) navigators[index].popToRootAnimated() else selected = index

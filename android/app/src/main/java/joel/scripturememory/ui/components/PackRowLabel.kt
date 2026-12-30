@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Wording
 import joel.scripturememory.ui.packs.PackBadge
+import joel.scripturememory.ui.packs.fullName
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.isAccessibilityTextSize
@@ -35,7 +36,7 @@ fun PackRowLabel(
         if (showsBadge) PackBadge(pack)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                title ?: pack.name,
+                title ?: pack.fullName,
                 style = AppType.body.copy(fontWeight = FontWeight.Medium),
                 color = colors.label,
                 maxLines = if (isAccessibilityTextSize()) Int.MAX_VALUE else titleLineLimit,

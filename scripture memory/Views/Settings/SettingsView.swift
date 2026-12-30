@@ -59,7 +59,7 @@ struct SettingsView: View {
             // doesn't self-dismiss — a sheet anchored to a lazy List section can tear
             // down on its initial layout pass.
             .sheet(isPresented: $showLearningSetup) {
-                LearningSetupView()
+                LearningSetupView().closeHaptic()
             }
             .sheet(item: $exportedFile) { file in
                 ActivityView(items: [file.url])

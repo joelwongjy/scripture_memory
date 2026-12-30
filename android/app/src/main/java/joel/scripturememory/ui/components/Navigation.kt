@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import kotlinx.coroutines.CancellationException
@@ -203,7 +204,10 @@ private fun CoverLayer(entry: CoverEntry, isCovered: Boolean, onGone: () -> Unit
     }
     LaunchedEffect(entry.closing) {
         if (entry.closing) {
-            if (entry.transition != CoverTransition.None) offset.animateTo(1f, AppMotion.snappy(280))
+            if (entry.transition != CoverTransition.None) {
+                HapticEngine.closed()
+                offset.animateTo(1f, AppMotion.snappy(280))
+            }
             onGone()
         }
     }

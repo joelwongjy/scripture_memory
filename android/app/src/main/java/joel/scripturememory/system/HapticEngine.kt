@@ -2,6 +2,7 @@ package joel.scripturememory.system
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -30,6 +31,7 @@ object HapticEngine {
     )
 
     private var vibrator: Vibrator? = null
+    private var lastPlayed = 0L
     private val supportedEffects = mutableMapOf<Int, Boolean>()
 
     fun start(context: Context) {
@@ -43,6 +45,7 @@ object HapticEngine {
     }
 
     private fun predefined(effect: Int) {
+        lastPlayed = SystemClock.uptimeMillis()
         val v = vibrator ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         val supported = supportedEffects.getOrPut(effect) {
@@ -64,8 +67,13 @@ object HapticEngine {
     fun success() = predefined(EFFECT_DOUBLE_CLICK)
     fun error() = predefined(EFFECT_HEAVY_CLICK)
 
+    fun closed() {
+        if (SystemClock.uptimeMillis() - lastPlayed > 400) light()
+    }
+
     fun play(beats: List<Beat>) {
         stop()
+        lastPlayed = SystemClock.uptimeMillis() + (beats.lastOrNull()?.timeMillis ?: 0)
         val v = vibrator ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !v.hasVibrator() || !hasPrimitives(v)) return
         val composition = VibrationEffect.startComposition()

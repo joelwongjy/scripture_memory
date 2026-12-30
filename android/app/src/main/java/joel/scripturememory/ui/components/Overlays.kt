@@ -61,6 +61,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.view.WindowCompat
+import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -107,6 +108,7 @@ fun AppSheet(
     fun close() {
         if (closing) return
         closing = true
+        HapticEngine.closed()
         scope.launch {
             offset.animateTo(1f, AppMotion.snappy(240))
             onDismiss()
@@ -205,6 +207,11 @@ fun SheetHeader(
         title = { Text(title, style = AppType.headline, maxLines = 1) },
         trailing = { trailing?.invoke() },
     )
+}
+
+@Composable
+fun SheetAction(title: String, enabled: Boolean = true, onClick: () -> Unit) {
+    BottomActionBar { PrimaryButton(title, enabled = enabled, onClick = onClick) }
 }
 
 data class AlertAction(

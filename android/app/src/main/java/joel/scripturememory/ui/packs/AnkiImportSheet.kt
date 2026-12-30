@@ -55,11 +55,12 @@ import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ProgressPanel
 import joel.scripturememory.ui.components.RowDivider
+import joel.scripturememory.ui.components.CloseButton
+import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.StepNumber
 import joel.scripturememory.ui.components.SymbolDisc
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.ToggleRow
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
@@ -151,20 +152,7 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
         val current = stage
         SheetHeader(
             "Import from Anki",
-            leading = {
-                if (current !is Stage.Done) TextButton("Cancel", onClick = sheet.dismiss)
-            },
-            trailing = {
-                when (current) {
-                    is Stage.Review -> TextButton(
-                        "Import",
-                        enabled = includes.any { it } || (includeMatches && current.plan.matches.isNotEmpty()),
-                        onClick = { apply(current.plan) },
-                    )
-                    is Stage.Done -> TextButton("Done", onClick = sheet.dismiss)
-                    else -> Unit
-                }
-            },
+            leading = { CloseButton(sheet.dismiss) },
         )
         when (current) {
             Stage.Reading -> Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -172,11 +160,7 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
             }
             Stage.Intro -> {
                 ScrollingSections { Intro() }
-                PrimaryButton(
-                    "Choose File",
-                    Modifier.padding(horizontal = AppLayout.screenMargin).padding(top = 8.dp, bottom = 8.dp),
-                    onClick = { chooser.launch(documentTypes) },
-                )
+                SheetAction("Choose File") { chooser.launch(documentTypes) }
             }
             is Stage.Failed -> Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
                 ContentUnavailable(
@@ -192,9 +176,9 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
                     },
                 )
             }
-            else -> ScrollingSections {
-                when (current) {
-                    is Stage.Review -> Review(
+            is Stage.Review -> {
+                ScrollingSections {
+                    Review(
                         plan = current.plan,
                         includes = includes,
                         names = names,
@@ -204,8 +188,15 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
                         showsSkipped = showsSkipped,
                         onToggleSkipped = { showsSkipped = !showsSkipped },
                     )
-                    is Stage.Done -> Done(current.summary)
                 }
+                SheetAction(
+                    "Import",
+                    enabled = includes.any { it } || (includeMatches && current.plan.matches.isNotEmpty()),
+                ) { apply(current.plan) }
+            }
+            is Stage.Done -> {
+                ScrollingSections { Done(current.summary) }
+                SheetAction("Done", onClick = sheet.dismiss)
             }
         }
     }
@@ -309,7 +300,7 @@ private fun Review(
                             .padding(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(listOfNotNull(first.reference.display, first.version).joinToString(" · "), style = AppType.body, color = colors.label)
+                        Text(listOfNotNull(first.reference.display, first.version).joinToString(" "), style = AppType.body, color = colors.label)
                         Text(first.text, style = AppType.subheadline, color = colors.secondaryLabel, maxLines = 2)
                     }
                 }

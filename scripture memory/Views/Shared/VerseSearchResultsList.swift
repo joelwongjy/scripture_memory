@@ -10,7 +10,7 @@ struct VerseSearchSections: View {
 
     var body: some View {
         ForEach(VerseSearchGroup.grouping(results)) { group in
-            TitledSection(group.pack.name) {
+            TitledSection(group.pack.fullName) {
                 ForEach(group.results) { result in
                     Button { onSelect(result) } label: {
                         VerseSearchRow(result: result, query: query)
@@ -42,7 +42,7 @@ struct VerseSearchResultsList: View {
                     .padding(.top, 48)
             } else {
                 ForEach(VerseSearchGroup.grouping(results)) { group in
-                    ListHeading(group.pack.name)
+                    ListHeading(group.pack.fullName)
                         .padding(.top, 22)
                         .padding(.bottom, 7)
                     VStack(spacing: 0) {
@@ -82,7 +82,7 @@ private struct VerseSearchRow: View {
     @ObservedObject private var favorites = FavoritesStore.shared
 
     var body: some View {
-        VerseRowLabel(verse: result.verse, showsPreview: true, highlight: query) {
+        VerseRowLabel(verse: result.verse, previewLines: 2, highlight: query) {
             if favorites.isFavorite(result.verse) {
                 Image(systemName: "star.fill")
                     .font(.footnote)

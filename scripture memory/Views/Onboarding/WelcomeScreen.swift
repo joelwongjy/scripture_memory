@@ -32,7 +32,7 @@ struct WelcomeScreen: View {
                                title: "Learn verse by verse",
                                subtitle: "One card at a time, in order, at your own pace.")
                     FeatureRow(icon: "arrow.triangle.2.circlepath",
-                               title: "Reviews that stick",
+                               title: "Review regularly",
                                subtitle: "Verses come back right before you’d forget them.")
                     FeatureRow(icon: "person.2.fill",
                                title: "Test each other",

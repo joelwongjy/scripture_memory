@@ -5,6 +5,10 @@ enum PackArrangement: String, CaseIterable {
     case books = "Books"
 
     static let storageKey = "packs.arrangement.v1"
+
+    static func saved() -> PackArrangement {
+        UserDefaults.standard.string(forKey: storageKey).flatMap(PackArrangement.init) ?? .packs
+    }
 }
 
 struct BookList: View {
@@ -50,7 +54,6 @@ struct BookList: View {
         .padding(.horizontal, AppLayout.screenMargin)
         .padding(.bottom, 24)
         .readableColumn()
-        .analyticsScreen(.books)
     }
 
     private var shelves: [Shelf] {
@@ -110,7 +113,7 @@ struct BookList: View {
                     Spacer(minLength: 0)
                     PackBadge(pack: entry.pack, width: 32)
                 }
-                Text(VerseNumbering.subtitle(for: entry.verse))
+                VerseNumbering.subtitle(for: entry.verse)
                     .font(.footnote)
                     .foregroundStyle(AppColour.grey)
                     .fixedSize(horizontal: false, vertical: true)
@@ -122,7 +125,7 @@ struct BookList: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(entry.verse.book) \(entry.verse.reference), \(VerseNumbering.subtitle(for: entry.verse))")
+        .accessibilityLabel("\(entry.verse.book) \(entry.verse.reference), \(entry.verse.title)")
         .accessibilityHint("Opens \(entry.pack.name)")
     }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// ```
 /// Hebrews 11:6
-/// E-9 · Faith
+/// E-9  Faith
 /// [optional verse preview]
 /// ```
 ///
@@ -13,7 +13,7 @@ import SwiftUI
 /// in `trailing`; a selection control goes in `leading`.
 struct VerseRowLabel<Leading: View, Trailing: View>: View {
     let verse: Verse
-    var showsPreview = false
+    var previewLines = 0
     var highlight: String? = nil
     @ViewBuilder var leading:  Leading
     @ViewBuilder var trailing: Trailing
@@ -34,16 +34,15 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
                             .foregroundStyle(AppColour.grey)
                     }
                 }
-                Text(subtitle)
+                VerseNumbering.subtitle(for: verse)
                     .font(Self.titleFont)
                     .foregroundStyle(AppColour.grey)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                if showsPreview {
+                if previewLines > 0 {
                     preview
                         .font(Self.previewFont)
                         .foregroundStyle(AppColour.grey)
-                        .lineLimit(2)
-                        .padding(.top, 2)
+                        .lineLimit(previewLines)
                 }
             }
             Spacer(minLength: 0)
@@ -53,8 +52,6 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
-
-    private var subtitle: String { VerseNumbering.subtitle(for: verse) }
 
     private var preview: Text {
         let text = verse.verse
@@ -91,16 +88,16 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
 }
 
 extension VerseRowLabel where Leading == EmptyView {
-    init(verse: Verse, showsPreview: Bool = false, highlight: String? = nil,
+    init(verse: Verse, previewLines: Int = 0, highlight: String? = nil,
          @ViewBuilder trailing: () -> Trailing) {
-        self.init(verse: verse, showsPreview: showsPreview, highlight: highlight,
+        self.init(verse: verse, previewLines: previewLines, highlight: highlight,
                   leading: { EmptyView() }, trailing: trailing)
     }
 }
 
 extension VerseNumbering {
-    static func subtitle(for verse: Verse) -> String {
-        guard let code = code(for: verse) else { return verse.title }
-        return "\(code) · \(verse.title)"
+    static func subtitle(for verse: Verse) -> Text {
+        guard let code = code(for: verse) else { return Text(verse.title) }
+        return Text(code).fontWeight(.semibold) + Text("  \(verse.title)")
     }
 }

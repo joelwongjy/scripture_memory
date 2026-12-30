@@ -26,13 +26,13 @@ import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
 import joel.scripturememory.ui.components.BottomActionBar
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.GroupedSection
 import joel.scripturememory.ui.components.InlineScreen
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.PackVersePicker
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.SelectionMark
-import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
@@ -57,7 +57,7 @@ fun StartingPointScreen(
 
     InlineScreen(
         title = if (isOnboarding) "Your Starting Point" else "Current Verse",
-        leading = if (isOnboarding) null else ({ TextButton("Cancel", onClick = onCancel) }),
+        leading = if (isOnboarding) null else ({ CloseButton(onCancel) }),
         bottomBar = {
             Box(Modifier.background(colors.chrome).navigationBarsPadding()) {
                 BottomActionBar {

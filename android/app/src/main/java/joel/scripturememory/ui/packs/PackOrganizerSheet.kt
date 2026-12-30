@@ -36,6 +36,7 @@ import joel.scripturememory.ui.components.PackRowLabel
 import joel.scripturememory.ui.components.ReorderGrip
 import joel.scripturememory.ui.components.ReorderHandle
 import joel.scripturememory.ui.components.ReorderableRows
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
@@ -63,17 +64,12 @@ fun PackOrganizerSheet(allPacks: List<Pack>, onDismiss: () -> Unit) {
     AppSheet(onDismiss = onDismiss, fullHeight = true) { sheet ->
         SheetHeader(
             "Edit Packs",
-            leading = {
+            leading = { CloseButton(sheet.dismiss) },
+            trailing = {
                 TextButton(
                     "Reset",
                     enabled = store.hasCustomization,
                     onClick = { showResetConfirm = true },
-                )
-            },
-            trailing = {
-                TextButton(
-                    "Done",
-                    onClick = sheet.dismiss,
                 )
             },
         )

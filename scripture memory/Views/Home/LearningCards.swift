@@ -54,7 +54,7 @@ struct ContinueLearningCard: View {
                 Text(spot.isPinned ? "Pinned" : "Continue learning")
                     .font(.title2.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
-                Text("\(spot.pack.shortName) · \(spot.indexInPack + 1) of \(spot.pack.verses.count)")
+                Text("\(spot.indexInPack + 1) of \(spot.pack.verses.count) in \(spot.pack.shortName)")
                     .font(.subheadline)
                     .foregroundStyle(AppColour.grey)
             }

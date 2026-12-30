@@ -57,8 +57,7 @@ import joel.scripturememory.model.identity
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
-import joel.scripturememory.ui.components.BarIconButton
-import joel.scripturememory.ui.components.BarIconInset
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.BottomActionBar
 import joel.scripturememory.ui.components.DismissOnBack
 import joel.scripturememory.ui.components.Icon
@@ -141,7 +140,7 @@ private fun ContestPage(
                 state = state,
                 showsLargeTitle = showsLargeTitle,
                 verticalSpacing = 0.dp,
-                leading = { BarIconButton(R.drawable.ic_x, "Close", Modifier.offset(x = -BarIconInset), onClick = onClose) },
+                leading = { CloseButton(onClose) },
                 titleContent = if (onNewTest == null) null else ({ PagePicker() }),
                 actions = onNewTest?.let {
                     { TextButton("New", Modifier.semantics { contentDescription = "New Test" }, onClick = it) }
@@ -308,7 +307,7 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
                 }
             }
         }
-        item(key = "footer") { ListNote("Copy these onto the test paper. They stay here until you start a new test.", Modifier.padding(top = 8.dp)) }
+        item(key = "footer") { ListNote("Write these on the test paper. The list is saved for marking later.", Modifier.padding(top = 8.dp)) }
     }
 }
 

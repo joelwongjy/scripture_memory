@@ -56,9 +56,7 @@ struct StartingPointScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { confirmBar }
         .toolbar {
             if !isOnboarding {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { onCancel() }
-                }
+                CloseBarItem { onCancel() }
             }
         }
     }

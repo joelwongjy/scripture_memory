@@ -27,7 +27,7 @@ struct PeekHoldButton: View {
                 .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(isPeeking ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
                 .frame(width: StudyControlMetrics.buttonSize, height: StudyControlMetrics.buttonSize)
-                .systemGlass(in: Circle())
+                .background(AppColour.quiet, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(PressReportingButtonStyle { pressed in

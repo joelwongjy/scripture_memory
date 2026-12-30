@@ -73,7 +73,8 @@ struct VersePickList: View {
                 }
             }
         }
-        .navigationTitle(pack.name)
+        .navigationTitle(pack.fullName)
+        .bareBackButton()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -95,7 +96,7 @@ struct VersePickList: View {
             onSelect(verse)
             dismiss()
         } label: {
-            VerseRowLabel(verse: verse) {
+            VerseRowLabel(verse: verse, previewLines: 1) {
                 if verse.srsKey == selectedKey { marker.view }
             }
         }

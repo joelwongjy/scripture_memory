@@ -66,11 +66,11 @@ enum AppIconOption: String, CaseIterable, Identifiable {
         case .dep6:           return "DEP 6: Witnessing"
         case .dep7:           return "DEP 7: The Lordship of Christ"
         case .dep8:           return "DEP 8: World Vision"
-        case .tms180S1:       return "TMS 180 · Getting to Know God"
-        case .tms180S2:       return "TMS 180 · Growing in Love"
-        case .tms180S3:       return "TMS 180 · Growing in Faith"
-        case .tms180S4:       return "TMS 180 · Walking in Victory"
-        case .tms180S5:       return "TMS 180 · Sharing Christ with Others"
+        case .tms180S1:       return "TMS 180: Getting to Know God"
+        case .tms180S2:       return "TMS 180: Growing in Love"
+        case .tms180S3:       return "TMS 180: Growing in Faith"
+        case .tms180S4:       return "TMS 180: Walking in Victory"
+        case .tms180S5:       return "TMS 180: Sharing Christ with Others"
         }
     }
 

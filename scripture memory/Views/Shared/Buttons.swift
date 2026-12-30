@@ -1,0 +1,253 @@
+import SwiftUI
+
+struct InkButtonStyle: ButtonStyle {
+    var fills = true
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(fills ? .headline : .subheadline.weight(.semibold))
+            .foregroundStyle(AppColour.onInk)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, fills ? 20 : 16)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 52 : 44)
+            .background(AppColour.ink, in: .rect(cornerRadius: fills ? 12 : 8, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.3)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(AppMotion.repeated, value: configuration.isPressed)
+    }
+}
+
+struct QuietButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(AppColour.ink)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(AppColour.quiet, in: .rect(cornerRadius: 12, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(AppMotion.repeated, value: configuration.isPressed)
+    }
+}
+
+struct RoundButtonStyle: ButtonStyle {
+    var size: CGFloat = 44
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(AppColour.ink)
+            .frame(width: size, height: size)
+            .background(AppColour.quiet, in: Circle())
+            .contentShape(Circle().inset(by: (size - 44) / 2))
+            .opacity(isEnabled ? 1 : 0.4)
+            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .animation(AppMotion.repeated, value: configuration.isPressed)
+    }
+}
+
+struct PillButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(AppColour.ink)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 16)
+            .frame(minHeight: AppLayout.barButtonSize)
+            .background(AppColour.quiet, in: Capsule())
+            .contentShape(Capsule().inset(by: -4))
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(AppMotion.repeated, value: configuration.isPressed)
+    }
+}
+
+struct BareButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .opacity(!isEnabled ? 0.3 : configuration.isPressed ? 0.4 : 1)
+            .animation(AppMotion.repeated, value: configuration.isPressed)
+    }
+}
+
+struct BarIconButton: View {
+    let title: String
+    let symbol: String
+    let action: () -> Void
+
+    init(_ title: String, _ symbol: String, action: @escaping () -> Void) {
+        self.title = title
+        self.symbol = symbol
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(AppColour.ink)
+                .frame(width: 44, height: 44, alignment: .leading)
+        }
+        .buttonStyle(BareButtonStyle())
+        .accessibilityLabel(title)
+    }
+}
+
+struct BarTextButton: View {
+    let title: String
+    let action: () -> Void
+
+    init(_ title: String, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .textAction(.callout)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(BareButtonStyle())
+    }
+}
+
+struct BarItem<Content: View>: ToolbarContent {
+    let edge: HorizontalEdge
+    @ViewBuilder let content: Content
+
+    init(_ edge: HorizontalEdge, @ViewBuilder content: () -> Content) {
+        self.edge = edge
+        self.content = content()
+    }
+
+    private var placement: ToolbarItemPlacement { edge == .leading ? .topBarLeading : .topBarTrailing }
+    private var nudge: CGFloat { edge == .leading ? -5 : 5 }
+
+    var body: some ToolbarContent {
+        if #available(iOS 26, *) {
+            ToolbarItem(placement: placement) { content.offset(x: nudge) }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: placement) { content }
+        }
+    }
+}
+
+struct CloseBarItem: ToolbarContent {
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        BarItem(.leading) {
+            BarIconButton("Close", "xmark", action: action)
+                .keyboardShortcut(.cancelAction)
+        }
+    }
+}
+
+struct BottomActionBar<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+                .padding(.horizontal, AppLayout.screenMargin)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+        }
+        .background {
+            AppColour.page
+                .shadow(color: .black.opacity(0.08), radius: 8, y: -2)
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+}
+
+struct PrimaryActionButton: View {
+    let title: String
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+        }
+        .buttonStyle(InkButtonStyle())
+        .disabled(!isEnabled)
+    }
+}
+
+extension View {
+    func bottomAction(_ title: String, isEnabled: Bool = true, action: @escaping () -> Void) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            BottomActionBar { PrimaryActionButton(title: title, isEnabled: isEnabled, action: action) }
+        }
+    }
+
+    func bareBackButton() -> some View { modifier(BareBackButton()) }
+}
+
+private struct BareBackButton: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content
+            .navigationBarBackButtonHidden()
+            .toolbar {
+                BarItem(.leading) { BarIconButton("Back", "arrow.left") { dismiss() } }
+            }
+            .background(SwipeBack().frame(width: 0, height: 0))
+    }
+}
+
+private struct SwipeBack: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        private var saved: [(gesture: UIGestureRecognizer, delegate: UIGestureRecognizerDelegate?, isEnabled: Bool)] = []
+
+        private var gestures: [UIGestureRecognizer] {
+            guard let navigation = navigationController else { return [] }
+            var found = [navigation.interactivePopGestureRecognizer].compactMap { $0 }
+            if #available(iOS 26, *), let content = navigation.interactiveContentPopGestureRecognizer { found.append(content) }
+            return found
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            guard saved.isEmpty else { return }
+            saved = gestures.map { ($0, $0.delegate, $0.isEnabled) }
+            for gesture in gestures {
+                gesture.delegate = self
+                gesture.isEnabled = true
+            }
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            for (gesture, delegate, isEnabled) in saved {
+                gesture.delegate = delegate
+                gesture.isEnabled = isEnabled || gesture.state != .possible
+            }
+            saved = []
+        }
+
+        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+            guard let navigation = navigationController else { return false }
+            return navigation.viewControllers.count > 1 && navigation.transitionCoordinator == nil
+        }
+    }
+}

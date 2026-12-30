@@ -114,6 +114,7 @@ struct VerseEditorView: View {
             .background(AppColour.page)
             .dismissesKeyboardOnTap()
             .undoToast($addedToast)
+            .bottomAction(editing == nil ? "Add Verse" : "Save", isEnabled: canSave, action: save)
             .navigationTitle(editing != nil ? "Edit Verse" : added == 0 ? "Add Verse" : "Add Another Verse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -305,18 +306,14 @@ struct VerseEditorView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button(editing == nil && added > 0 && !hasChanges ? "Done" : "Cancel") {
+        BarItem(.leading) {
+            BarIconButton("Close", "xmark") {
                 if hasChanges { confirmDiscard = true } else { dismiss() }
             }
             .confirmationDialog(editing == nil ? "Discard this verse?" : "Discard your changes?", isPresented: $confirmDiscard) {
                 Button(editing == nil ? "Discard Verse" : "Discard Changes", role: .destructive) { dismiss() }
                 Button("Keep Editing", role: .cancel) {}
             }
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            Button(editing == nil ? "Add" : "Save", action: save)
-                .disabled(!canSave)
         }
     }
 

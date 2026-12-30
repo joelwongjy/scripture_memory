@@ -54,13 +54,13 @@ import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
+import joel.scripturememory.ui.components.BarPillButton
 import joel.scripturememory.ui.components.BottomActionBar
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
-import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.study.TestSessionScreen
@@ -237,7 +237,7 @@ fun TestSetupScreen() {
                 verticalSpacing = 0.dp,
                 actions = {
                     if (selectedVerseIds.isNotEmpty()) {
-                        TextButton("Deselect All") {
+                        BarPillButton("Deselect All") {
                             selectedVerseIds = emptySet()
                             HapticEngine.light()
                         }
@@ -283,7 +283,7 @@ fun TestSetupScreen() {
                         val shortcuts = buildList {
                             currentPack()?.let {
                                 val soFar = currentPackUpToCurrent()
-                                add(Triple("This pack so far", "${it.shortName} · ${soFar.size}", soFar))
+                                add(Triple("${it.shortName} so far", Wording.verses(soFar.size), soFar))
                             }
                             if (upToCurrent.isNotEmpty()) add(Triple("Everything so far", Wording.verses(upToCurrent.size), upToCurrent))
                             if (starred.isNotEmpty()) add(Triple("Favourites", "${starred.size}", starred))

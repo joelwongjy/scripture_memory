@@ -37,7 +37,7 @@ object VerseRowMetrics {
 fun VerseRowLabel(
     verse: Verse,
     modifier: Modifier = Modifier,
-    showsPreview: Boolean = false,
+    previewLines: Int = 0,
     highlight: String? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
@@ -75,13 +75,12 @@ fun VerseRowLabel(
                 color = colors.secondaryLabel,
                 maxLines = lineLimit,
             )
-            if (showsPreview) {
+            if (previewLines > 0) {
                 Text(
                     versePreview(verse.verse, highlight, colors.label),
-                    Modifier.padding(top = 2.dp),
                     style = VerseRowMetrics.previewStyle,
                     color = colors.secondaryLabel,
-                    maxLines = 2,
+                    maxLines = previewLines,
                 )
             }
         }
@@ -89,9 +88,12 @@ fun VerseRowLabel(
     }
 }
 
-fun verseRowSubtitle(verse: Verse): String {
-    val code = VerseNumbering.code(verse) ?: return verse.title
-    return "$code · ${verse.title}"
+fun verseRowSubtitle(verse: Verse): AnnotatedString = buildAnnotatedString {
+    VerseNumbering.code(verse)?.let { code ->
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(code) }
+        append("  ")
+    }
+    append(verse.title)
 }
 
 private const val leadInLimit = 50

@@ -20,6 +20,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import joel.scripturememory.R
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.StreakStore
+import joel.scripturememory.ui.components.BarButtonSize
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.NumericText
 import joel.scripturememory.ui.components.pressable
@@ -51,7 +52,7 @@ internal fun StreakBadge(onClick: () -> Unit) {
     }
     Row(
         Modifier
-            .height(44.dp)
+            .height(BarButtonSize)
             .semantics(mergeDescendants = true) {
                 contentDescription =
                     if (lit || count == 0) "$count day streak" else "$count day streak, open the app today to keep it"

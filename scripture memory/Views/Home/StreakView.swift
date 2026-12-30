@@ -20,6 +20,7 @@ struct StreakView: View {
         }
         .background(AppColour.page)
         .navigationTitle("Streak")
+        .bareBackButton()
         .analyticsScreen(.streak)
         .navigationBarTitleDisplayMode(.inline)
     }

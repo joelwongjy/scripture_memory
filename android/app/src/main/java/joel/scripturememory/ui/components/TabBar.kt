@@ -35,7 +35,7 @@ import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
-data class TabItem(val title: String, val icon: Int, val selectedIcon: Int, val cover: Pack? = null)
+data class TabItem(val title: String, val icon: Int, val selectedIcon: Int, val covers: List<Pack> = emptyList())
 
 val TabBarHeight = 58.dp
 private const val maxLabelFontScale = 1.3f
@@ -75,8 +75,8 @@ fun TabBar(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    if (tab.cover != null) {
-                        CoverIcon(tab.cover, tint)
+                    if (tab.covers.isNotEmpty()) {
+                        CoverIcon(tab.covers.first(), tab.covers.getOrNull(1), tint)
                     } else {
                         Icon(if (isSelected) tab.selectedIcon else tab.icon, size = 24.dp, tint = tint)
                     }
@@ -88,16 +88,15 @@ fun TabBar(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier
 }
 
 @Composable
-private fun CoverIcon(pack: Pack, tint: Color) {
+private fun CoverIcon(pack: Pack, next: Pack?, tint: Color) {
     val shape = RoundedCornerShape(3.dp)
     Box(Modifier.size(width = 34.dp, height = 24.dp), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .offset(x = 3.dp, y = (-1).dp)
-                .rotate(10f)
-                .size(width = 27.dp, height = 17.dp)
-                .border(1.5.dp, tint, shape),
-        )
+        val behind = Modifier.offset(x = 3.dp, y = (-1).dp).rotate(10f)
+        if (next != null) {
+            PackCover(next, behind.width(27.dp), cornerRadius = 3.dp, showsShadow = false)
+        } else {
+            Box(behind.size(width = 27.dp, height = 17.dp).border(1.5.dp, tint, shape))
+        }
         PackCover(
             pack,
             Modifier

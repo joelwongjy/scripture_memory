@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +39,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,6 +48,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +60,7 @@ import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import kotlinx.coroutines.launch
 
 val BarHeight = 52.dp
 
@@ -66,6 +71,11 @@ private const val maxTitleTabScale = 1.2f
 internal val BarIconInset = 11.dp
 
 val LocalBottomBarPadding = compositionLocalOf { 0.dp }
+
+@Composable
+fun CloseButton(onClose: () -> Unit) {
+    BarIconButton(R.drawable.ic_x, "Close", Modifier.offset(x = -BarIconInset), onClick = onClose)
+}
 
 @Composable
 fun BackChevronButton(onBack: () -> Unit) {
@@ -183,7 +193,6 @@ fun largeTitleTop(sharesBar: Boolean): Dp =
 fun LargeTitleList(
     title: String,
     modifier: Modifier = Modifier,
-    titleTabs: (@Composable RowScope.() -> Unit)? = null,
     state: LazyListState = rememberLazyListState(),
     onBack: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -206,17 +215,53 @@ fun LargeTitleList(
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
         ) {
             item(key = "largeTitle") {
-                if (titleTabs == null) LargeTitle(title) else Box(Modifier.height(BarHeight))
+                LargeTitle(title)
             }
             item(key = "contentPaddingGuard") { Box(Modifier.height(0.dp)) }
             content()
         }
         TopBar(
-            title.takeIf { titleTabs == null },
+            title,
             showsBackground = collapsed,
             titleAlpha = titleAlpha,
             onBack = onBack,
-            leading = titleTabs,
+            actions = actions,
+        )
+    }
+}
+
+@Composable
+fun PagedTitleLists(
+    title: String,
+    tabs: List<String>,
+    pager: PagerState,
+    states: List<LazyListState>,
+    actions: @Composable RowScope.() -> Unit,
+    pages: LazyListScope.(Int) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val collapsed by remember(pager, states) {
+        derivedStateOf {
+            val state = states[pager.currentPage]
+            state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 44
+        }
+    }
+    Box(Modifier.fillMaxSize().background(AppTheme.colors.background)) {
+        HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+            LazyColumn(
+                state = states[page],
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = barContentTop() + 2.dp,
+                    bottom = LocalBottomBarPadding.current + 24.dp,
+                ),
+            ) { pages(page) }
+        }
+        TopBar(
+            title = null,
+            modifier = Modifier.semantics { paneTitle = title },
+            showsBackground = collapsed,
+            leading = { TitleTabs(tabs, pager.targetPage) { scope.launch { pager.animateScrollToPage(it) } } },
             actions = actions,
         )
     }

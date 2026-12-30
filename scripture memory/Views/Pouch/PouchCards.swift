@@ -17,10 +17,7 @@ enum PouchInk {
     static let body      = adaptive(light: (0.14, 0.14, 0.14), dark: (0.90, 0.90, 0.88))
     static let printInk  = adaptive(light: (0.21, 0.21, 0.21), dark: (0.88, 0.88, 0.86))
     static let caption   = adaptive(light: (0.30, 0.30, 0.30), dark: (0.62, 0.62, 0.60))
-    static let activityInk  = adaptive(light: (0.20, 0.29, 0.39), dark: (0.86, 0.91, 0.97))
-    static let activityFill = adaptive(light: (0.88, 0.92, 0.96), dark: (0.19, 0.24, 0.31))
     private static let jade: (CGFloat, CGFloat, CGFloat) = (8 / 255, 120 / 255, 96 / 255)
-    static let completeFill = Color(red: jade.0, green: jade.1, blue: jade.2)
     static let green     = adaptive(light: jade, dark: (0.514, 0.816, 0.725))
     static let edgeLine  = adaptive(light: (0, 0, 0), dark: (1, 1, 1)).opacity(0.10)
 
@@ -102,13 +99,13 @@ private struct ActivityBadge: ViewModifier {
                 .overlay(alignment: .topTrailing) {
                     if let activity {
                         Text(activity.timestamp)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.custom(AppFont.family, fixedSize: 12).weight(.semibold))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .foregroundStyle(contrast == .increased ? Color.primary : PouchInk.activityInk)
-                            .padding(.horizontal, 8)
-                            .frame(height: 19)
-                            .background(PouchInk.activityFill, in: Capsule())
+                            .foregroundStyle(AppColour.ink)
+                            .padding(.horizontal, 10)
+                            .frame(height: 24)
+                            .background(AppColour.card, in: Capsule())
+                            .shadow(color: .black.opacity(0.16), radius: 4, y: 1)
                             .overlay {
                                 if contrast == .increased {
                                     Capsule().strokeBorder(.primary.opacity(0.6), lineWidth: 1)
@@ -116,7 +113,7 @@ private struct ActivityBadge: ViewModifier {
                             }
                             .paperAppearance()
                             .padding(.horizontal, 10)
-                            .offset(y: -9)
+                            .offset(y: -12)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
@@ -194,6 +191,7 @@ struct PouchVerseCard<Accessory: View>: View {
                             .font(.system(size: 3.2 * u, weight: .bold))
                             .foregroundStyle(PouchInk.green)
                             .accessibilityLabel("Learnt")
+                            .padding(.trailing, 1.6 * u)
                     }
                     accessory()
                 }

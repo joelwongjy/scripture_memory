@@ -28,8 +28,8 @@ struct FavoriteStarButton: View {
             withAnimation(AppMotion.control) { favorites.toggle(verse) }
         } label: {
             Image(systemName: isFavorite ? "star.fill" : "star")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isFavorite ? AppColour.star : AppColour.grey)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(isFavorite ? AppColour.star : AppColour.ink)
                 // `.offUp` over the default `.downUp`: one glyph leaves as the
                 // other arrives instead of the two crossing, which halves the
                 // distance the swap has to cover.

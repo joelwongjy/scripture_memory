@@ -225,16 +225,14 @@ struct TestSessionView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button("Close", systemImage: "xmark") {
-                if speech.isListening { speech.stopListening() }
-                if showSessionSummary { finishSession() } else { dismiss() }
-            }
+        CloseBarItem {
+            if speech.isListening { speech.stopListening() }
+            if showSessionSummary { finishSession() } else { dismiss() }
         }
         if isReview {
             // On the leading edge so it stays reachable while the keyboard is up.
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Undo Last Rating", systemImage: "arrow.uturn.backward", action: undoLastGrade)
+            BarItem(.leading) {
+                BarIconButton("Undo Last Rating", "arrow.uturn.backward", action: undoLastGrade)
                     .disabled(vm.gradedOrder.isEmpty)
             }
         }
@@ -255,8 +253,8 @@ struct TestSessionView: View {
             }
         }
         if isEditing {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Hide Keyboard", systemImage: "keyboard.chevron.compact.down") {
+            BarItem(.trailing) {
+                BarIconButton("Hide Keyboard", "keyboard.chevron.compact.down") {
                     isInputFocused = false
                     submitFocus = nil
                 }

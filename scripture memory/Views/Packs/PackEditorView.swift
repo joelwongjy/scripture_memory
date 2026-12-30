@@ -46,8 +46,13 @@ struct PackEditorView: View {
             .navigationTitle(pack == nil ? "New Pack" : "Edit Pack")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if pack == nil {
+                    BottomActionBar { PrimaryActionButton(title: "Create Pack", action: create) }
+                }
+            }
             .sheet(item: $verseSheet) { sheet in
-                if let packID { VerseEditorView(packID: packID, editing: sheet.verse) }
+                if let packID { VerseEditorView(packID: packID, editing: sheet.verse).closeHaptic() }
             }
             .alert("Delete \(pack?.name ?? "this pack")?", isPresented: $confirmDelete) {
                 Button("Cancel", role: .cancel) {}
@@ -160,20 +165,9 @@ struct PackEditorView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        if pack == nil {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Create", action: create)
-            }
-        } else {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
-                    commitDetails()
-                    dismiss()
-                }
-            }
+        CloseBarItem {
+            commitDetails()
+            dismiss()
         }
     }
 

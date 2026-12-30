@@ -34,9 +34,10 @@ import joel.scripturememory.ui.components.LabelledChoice
 import joel.scripturememory.ui.components.LabelledField
 import joel.scripturememory.ui.components.PickerSheet
 import joel.scripturememory.ui.components.PillRow
+import joel.scripturememory.ui.components.CloseButton
+import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.StatusLine
-import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 
@@ -95,17 +96,7 @@ fun ShareVerseSheet(
     AppSheet(onDismiss = onDismiss, fullHeight = true) { sheet ->
         SheetHeader(
             "Add Verse",
-            leading = { TextButton("Cancel", onClick = sheet.dismiss) },
-            trailing = {
-                TextButton(
-                    "Add",
-                    enabled = reference != null && trimmedText.isNotEmpty(),
-                    onClick = {
-                        add()
-                        sheet.dismiss()
-                    },
-                )
-            },
+            leading = { CloseButton(sheet.dismiss) },
         )
         Column(
             Modifier
@@ -164,6 +155,10 @@ fun ShareVerseSheet(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             LabelledChoice("Pack", packName(packID)) { choosingPack = true }
+        }
+        SheetAction("Add Verse", enabled = reference != null && trimmedText.isNotEmpty()) {
+            add()
+            sheet.dismiss()
         }
     }
 

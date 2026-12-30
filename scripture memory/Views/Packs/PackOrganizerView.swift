@@ -31,12 +31,10 @@ struct PackOrganizerView: View {
             // uses `.borderless`, so it still toggles in edit mode.
             .environment(\.editMode, .constant(.active))
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Reset") { showResetConfirm = true }
+                CloseBarItem { dismiss() }
+                BarItem(.trailing) {
+                    BarTextButton("Reset") { showResetConfirm = true }
                         .disabled(!store.hasCustomization)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
                 }
             }
             .alert("Reset Pack Order?", isPresented: $showResetConfirm) {

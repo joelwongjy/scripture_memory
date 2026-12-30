@@ -36,6 +36,8 @@ import joel.scripturememory.ui.theme.sizeInDp
 
 private val Capsule = RoundedCornerShape(percent = 50)
 
+val BarButtonSize = 40.dp
+
 @Composable
 fun PrimaryButton(
     title: String,
@@ -129,6 +131,33 @@ fun BarIconButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, size = 22.dp, tint = AppTheme.colors.label)
+    }
+}
+
+@Composable
+fun BarCircleButton(
+    icon: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) = ChromeIconButton(icon, label, modifier, size = BarButtonSize, onClick = onClick)
+
+@Composable
+fun BarPillButton(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .heightIn(min = BarButtonSize)
+            .pressable(pressedScale = 0.95f, onClick = onClick)
+            .clip(Capsule)
+            .background(AppTheme.colors.fill)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = AppTheme.colors.label, maxLines = 1)
     }
 }
 

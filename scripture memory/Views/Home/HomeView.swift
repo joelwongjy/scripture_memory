@@ -72,21 +72,26 @@ struct HomeView: View {
         .analyticsScreen(.home)
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            BarItem(.trailing) {
                 NavigationLink { StreakView() } label: { StreakBadge() }
+                    .buttonStyle(PillButtonStyle())
             }
         }
         .fullScreenCover(item: $cover) { c in
-            switch c {
-            case .review(let s): DailyReviewScreen(session: s, onFinished: { cover = nil })
-            case .pack(let pack, let index): PouchView(pack: pack, startIndex: index)
-            case .contest: ContestView()
-            case .verseDraw: VerseDrawView(packs: packs)
+            Group {
+                switch c {
+                case .review(let s): DailyReviewScreen(session: s, onFinished: { cover = nil })
+                case .pack(let pack, let index): PouchView(pack: pack, startIndex: index)
+                case .contest: ContestView()
+                case .verseDraw: VerseDrawView(packs: packs)
+                }
             }
+            .closeHaptic()
         }
         .sheet(isPresented: $showPinPicker) {
             PinVersePicker(packs: packs, pinnedKey: learning.pinnedKey,
                            onPick: { learning.pin($0) }, onUnpin: { learning.unpin() })
+                .closeHaptic()
         }
     }
 

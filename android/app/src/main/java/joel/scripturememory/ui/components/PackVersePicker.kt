@@ -19,6 +19,7 @@ import joel.scripturememory.model.CardFooter
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.system.HapticEngine
+import joel.scripturememory.ui.packs.fullName
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
@@ -91,7 +92,7 @@ internal fun VersePickList(
 ) {
     val navigator = LocalNavigator.current
     Column(Modifier.fillMaxSize()) {
-        TopBar(pack.name, onBack = navigator::pop)
+        TopBar(pack.fullName, onBack = navigator::pop)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(
@@ -130,6 +131,7 @@ internal fun VersePickList(
                                     navigator.pop()
                                 }
                                 .padding(vertical = 10.dp),
+                            previewLines = 1,
                             trailing = { if (verse.srsKey == selectedKey) marker.Mark() },
                         )
                         if (index < group.lastIndex) RowDivider()

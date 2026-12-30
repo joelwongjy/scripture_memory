@@ -59,6 +59,8 @@ import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.ReorderGrip
 import joel.scripturememory.ui.components.ReorderableRows
+import joel.scripturememory.ui.components.CloseButton
+import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
@@ -131,15 +133,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
     ) { sheet ->
         SheetHeader(
             if (pack == null) "New Pack" else "Edit Pack",
-            leading = {
-                if (pack == null) TextButton("Cancel", onClick = sheet.dismiss)
-            },
-            trailing = {
-                TextButton(
-                    if (pack == null) "Create" else "Done",
-                    onClick = { if (pack == null) create() else sheet.dismiss() },
-                )
-            },
+            leading = { CloseButton(sheet.dismiss) },
         )
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val sheetWidth = maxWidth
@@ -243,6 +237,8 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                 }
             }
         }
+
+        if (pack == null) SheetAction("Create Pack", onClick = ::create)
 
         deletingVerse?.let { verse ->
             AppAlert(

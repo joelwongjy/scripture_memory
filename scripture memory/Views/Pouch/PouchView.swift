@@ -121,10 +121,11 @@ struct PouchView: View {
         .fullScreenCover(item: $practice, onDismiss: returnToPractisedCard) { session in
             TestSessionView(session: session, onSessionEnded: { practice = nil },
                             onCardShown: { lastPractised = $0 })
+                .closeHaptic()
         }
         .onAppear { appeared() }
         .sheet(isPresented: $editingPack) {
-            if let id = pack.userPackID { PackEditorView(packID: id) }
+            if let id = pack.userPackID { PackEditorView(packID: id).closeHaptic() }
         }
         .onChange(of: verses.count) { _, count in
             expanded = nil
@@ -392,13 +393,7 @@ struct PouchView: View {
                     closeButton
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { closeWidth = $0 }
                     Spacer()
-                    Button { startPractice(from: index, entry: .titleButton) } label: {
-                        Text("Practice")
-                            .fontWeight(.medium)
-                            .frame(height: 30)
-                            .padding(.horizontal, 4)
-                    }
-                    .systemGlassButton()
+                    BarTextButton("Practice") { startPractice(from: index, entry: .titleButton) }
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { practiceWidth = $0 }
                 }
             }
@@ -510,27 +505,19 @@ struct PouchView: View {
     }
 
     private var closeButton: some View {
-        Button { close(.closeButton) } label: {
-            Image(systemName: "xmark")
-                .font(.body.weight(.medium))
-                .frame(width: 30, height: 30)
-        }
-        .accessibilityLabel("Close")
-        .buttonBorderShape(.circle)
-        .systemGlassButton()
+        BarIconButton("Close", "xmark") { close(.closeButton) }
     }
 
     private var sideButtons: some View {
         VStack(spacing: 12) {
-            closeButton
+            Button { close(.closeButton) } label: { Image(systemName: "xmark") }
+                .accessibilityLabel("Close")
+                .buttonStyle(RoundButtonStyle())
             Button { startPractice(from: index, entry: .sideButton) } label: {
                 Image(systemName: "keyboard")
-                    .font(.body.weight(.medium))
-                    .frame(width: 30, height: 30)
             }
             .accessibilityLabel("Practice")
-            .buttonBorderShape(.circle)
-            .systemGlassButton()
+            .buttonStyle(RoundButtonStyle())
         }
         .opacity(Double(1 - flight))
         .disabled(!fanned)
@@ -596,14 +583,16 @@ struct PouchView: View {
     private func cardAccessory(_ verse: Verse) -> some View {
         if learning.isCurrent(verse) {
             Button { markComplete(verse, from: .card) } label: {
-                Label("Complete", systemImage: "checkmark")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white)
+                Text("Complete")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(AppColour.onInk)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 30)
+                    .background(AppColour.ink, in: .rect(cornerRadius: 8, style: .continuous))
+                    .minimumTapTarget(visibleSize: 30)
             }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.small)
-            .tint(PouchInk.completeFill)
+            .buttonStyle(CardButtonStyle())
+            .padding(.trailing, 8)
         }
         FavoriteStarButton(verse: verse, alignment: .trailing)
             .fixedSize()

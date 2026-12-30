@@ -23,6 +23,7 @@ struct AppIconPickerView: View {
             iconSection("TMS 180", options: AppIconOption.tms180Options)
         }
         .navigationTitle("App Icon")
+        .bareBackButton()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { manager.refreshFromSystem() }
     }

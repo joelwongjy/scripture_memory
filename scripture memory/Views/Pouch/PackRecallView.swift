@@ -60,11 +60,8 @@ struct PackRecallView<ListCard: View>: View {
             .overlay(alignment: .topLeading) {
                 Button { close() } label: {
                     Image(systemName: "xmark")
-                        .font(.body.weight(.medium))
-                        .frame(width: 30, height: 30)
                 }
-                .buttonBorderShape(.circle)
-                .systemGlassButton()
+                .buttonStyle(RoundButtonStyle())
                 .accessibilityLabel("Close reference")
                 .padding(.horizontal, AppLayout.screenMargin)
                 .padding(.top, 8)

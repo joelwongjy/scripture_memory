@@ -22,6 +22,8 @@ extension Pack {
         return name
     }
 
+    var fullName: String { name.replacingOccurrences(of: " · ", with: ": ") }
+
     var seriesCode: String? {
         shortName == name ? nil : VerseNumbering.packCode(for: name)
     }

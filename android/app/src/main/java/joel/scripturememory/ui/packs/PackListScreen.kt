@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberBasicTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,18 +62,16 @@ import joel.scripturememory.model.VerseSearch
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AppMenu
-import joel.scripturememory.ui.components.BarIconButton
-import joel.scripturememory.ui.components.BarIconInset
+import joel.scripturememory.ui.components.BarCircleButton
+import joel.scripturememory.ui.components.BarPillButton
 import joel.scripturememory.ui.components.BelowAnchor
 import joel.scripturememory.ui.components.CoverTransition
 import joel.scripturememory.ui.components.Icon
-import joel.scripturememory.ui.components.LargeTitleList
 import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.MenuAction
+import joel.scripturememory.ui.components.PagedTitleLists
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.TextButton
-import joel.scripturememory.ui.components.TitleTabs
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.floatingCard
 import joel.scripturememory.ui.components.pressable
@@ -90,8 +88,6 @@ import kotlinx.coroutines.withContext
 
 private val minimumTileWidth = 160.dp
 private const val minimumColumns = 2
-private const val listHeaderItems = 2
-
 private class EditedPack(val packID: String?, val addsVerse: Boolean = false)
 
 private class TileFrames {
@@ -134,7 +130,7 @@ private fun AddPackButton(onClick: () -> Unit) {
             }
         },
     ) {
-        BarIconButton(R.drawable.ic_plus, "Add Pack or Verse", Modifier.offset(x = BarIconInset)) {
+        BarCircleButton(R.drawable.ic_plus, "Add Pack or Verse") {
             tip.dismiss()
             onClick()
         }
@@ -162,16 +158,18 @@ fun PackListScreen() {
     var knownPackIDs by remember { mutableStateOf(userPacks.userPacks.map { it.id }) }
     var createdPackID by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+    val bookState = rememberLazyListState()
+    val pager = rememberPagerState(PackArrangement.saved().ordinal) { PackArrangement.entries.size }
     val scope = rememberCoroutineScope()
 
-    val arrangement = PackArrangement.saved()
+    val arrangement = PackArrangement.entries[pager.currentPage]
+    LaunchedEffect(arrangement) { PackArrangement.save(arrangement) }
     var expandedBooks by remember { mutableStateOf(emptySet<String>()) }
 
     fun revealNewPack() {
         val known = knownPackIDs.toSet()
         knownPackIDs = userPacks.userPacks.map { it.id }
         val created = userPacks.userPacks.lastOrNull { it.id !in known }?.name ?: return
-        PackArrangement.save(PackArrangement.packs)
         createdPackID = created
     }
 
@@ -185,9 +183,7 @@ fun PackListScreen() {
     val ownTiles = remember(visiblePacks) { split?.let { visiblePacks.drop(it) }.orEmpty() }
     val currentPackName = learning.currentVerse?.packName
 
-    val shelves = remember(visiblePacks, arrangement) {
-        if (arrangement == PackArrangement.books) bookShelves(visiblePacks) else emptyList()
-    }
+    val shelves = remember(visiblePacks) { bookShelves(visiblePacks) }
 
     TrackScreen(AnalyticsScreen.packs)
     if (arrangement == PackArrangement.books) TrackScreen(AnalyticsScreen.books)
@@ -307,24 +303,20 @@ fun PackListScreen() {
                 ?: ownRows.indexOfFirst { r -> r.any { it.id == name } }.takeIf { it >= 0 }?.let { rows.size + 1 + it }
                 ?: return@LaunchedEffect
             createdPackID = null
-            val index = row + listHeaderItems
             scope.launch {
+                pager.animateScrollToPage(PackArrangement.packs.ordinal)
                 val viewport = listState.layoutInfo.viewportSize.height
                 val rowHeight = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.size ?: 0
-                listState.animateScrollToItem(index, -(viewport - rowHeight) / 2)
+                listState.animateScrollToItem(row, -(viewport - rowHeight) / 2)
             }
         }
-        LargeTitleList(
+        PagedTitleLists(
             title = "Packs",
-            titleTabs = {
-                TitleTabs(PackArrangement.entries.map { it.title }, arrangement.ordinal) {
-                    PackArrangement.save(PackArrangement.entries[it])
-                }
-            },
-            state = listState,
-            verticalSpacing = 0.dp,
+            tabs = PackArrangement.entries.map { it.title },
+            pager = pager,
+            states = listOf(listState, bookState),
             actions = {
-                TextButton(
+                BarPillButton(
                     "Edit",
                     Modifier.semantics { contentDescription = "Edit packs" },
                     onClick = { showOrganizer = true },
@@ -343,8 +335,8 @@ fun PackListScreen() {
                     }
                 }
             },
-        ) {
-            if (arrangement == PackArrangement.books) {
+        ) { page ->
+            if (page == PackArrangement.books.ordinal) {
                 bookSections(
                     shelves = shelves,
                     expanded = expandedBooks,
@@ -352,7 +344,7 @@ fun PackListScreen() {
                     onOpen = ::openFromBook,
                     columns = bookColumns,
                 )
-                return@LargeTitleList
+                return@PagedTitleLists
             }
             items(rows.size, key = { rows[it].first().id }) { i -> PackRow(rows[i], columns, isFirst = i == 0) }
             if (ownRows.isNotEmpty()) {

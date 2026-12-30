@@ -79,6 +79,8 @@ import joel.scripturememory.ui.components.PickerSheet
 import joel.scripturememory.ui.components.PillRow
 import joel.scripturememory.ui.components.QuietButton
 import joel.scripturememory.ui.components.RowDivider
+import joel.scripturememory.ui.components.CloseButton
+import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.StatusLine
 import joel.scripturememory.ui.components.TextButton
@@ -290,17 +292,7 @@ fun VerseEditorSheet(
                 else -> "Add Another Verse"
             },
             leading = {
-                TextButton(
-                    if (editing == null && added > 0 && !hasChanges) "Done" else "Cancel",
-                    onClick = { if (hasChanges) confirmDiscard = true else sheet.dismiss() },
-                )
-            },
-            trailing = {
-                TextButton(
-                    if (editing == null) "Add" else "Save",
-                    enabled = canSave,
-                    onClick = { save(sheet.dismiss) },
-                )
+                CloseButton { if (hasChanges) confirmDiscard = true else sheet.dismiss() }
             },
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -473,6 +465,7 @@ fun VerseEditorSheet(
             }
             UndoToastHost(addedToast) { addedToast = it }
         }
+        SheetAction(if (editing == null) "Add Verse" else "Save", enabled = canSave) { save(sheet.dismiss) }
 
         if (confirmDiscard) {
             AppAlert(

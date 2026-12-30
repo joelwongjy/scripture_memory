@@ -72,41 +72,6 @@ extension EmptyMessage where Actions == EmptyView {
     }
 }
 
-struct InkButtonStyle: ButtonStyle {
-    var fills = true
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(fills ? .headline : .subheadline.weight(.semibold))
-            .foregroundStyle(AppColour.onInk)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, fills ? 20 : 16)
-            .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 52 : 44)
-            .background(AppColour.ink, in: .rect(cornerRadius: fills ? 12 : 8, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.3)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(AppMotion.repeated, value: configuration.isPressed)
-    }
-}
-
-struct QuietButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline)
-            .foregroundStyle(AppColour.ink)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(AppColour.quiet, in: .rect(cornerRadius: 12, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(AppMotion.repeated, value: configuration.isPressed)
-    }
-}
-
 struct CountStepper: View {
     let title: String
     @Binding var value: Int

@@ -23,13 +23,11 @@ struct ContestView: View {
             .background(AppColour.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                }
+                CloseBarItem { dismiss() }
                 if store.test != nil {
                     ToolbarItem(placement: .principal) { pagePicker }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("New") { confirmsNewTest = true }
+                    BarItem(.trailing) {
+                        BarTextButton("New") { confirmsNewTest = true }
                             .accessibilityLabel("New Test")
                     }
                 }
@@ -145,7 +143,7 @@ struct ContestView: View {
     private var paper: some View {
         AppList {
             Group {
-                AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Copy these onto the test paper. They stay here until you start a new test.") {
+                AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Write these on the test paper. The list is saved for marking later.") {
                     ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text("\(i + 1)")
@@ -157,6 +155,7 @@ struct ContestView: View {
                         }
                         .font(.title3)
                         .accessibilityElement(children: .combine)
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 40 }
                     }
                 }
             }

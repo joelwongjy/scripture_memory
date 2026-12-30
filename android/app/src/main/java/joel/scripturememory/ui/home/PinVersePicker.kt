@@ -24,9 +24,9 @@ import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.Navigator
 import joel.scripturememory.ui.components.PackVerseMarker
 import joel.scripturememory.ui.components.PackVersePicker
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.StackHost
-import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
@@ -48,7 +48,7 @@ fun PinVersePicker(
                 Column(Modifier.fillMaxSize()) {
                     SheetHeader(
                         "Pin a Verse",
-                        leading = { TextButton("Cancel", onClick = sheet.dismiss) },
+                        leading = { CloseButton(sheet.dismiss) },
                     )
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth(),

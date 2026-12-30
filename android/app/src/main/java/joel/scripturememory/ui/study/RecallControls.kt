@@ -285,12 +285,9 @@ fun TryAgainButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 @Composable
 fun MarkCompleteButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val colors = AppTheme.colors
     Box(modifier.semantics { contentDescription = "Mark current verse as complete" }) {
         StudyActionButton(
             "Complete",
-            icon = R.drawable.ic_check_circle_fill,
-            iconTint = colors.green,
             onClick = onClick,
         )
     }

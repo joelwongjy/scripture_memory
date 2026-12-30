@@ -48,15 +48,13 @@ struct VerseDrawView: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                }
+                CloseBarItem { dismiss() }
                 if isAdding || !choosing {
-                    ToolbarItem(placement: .primaryAction) {
+                    BarItem(.trailing) {
                         if choosing {
-                            Button("Back") { withAnimation(AppMotion.content) { choosing = false } }
+                            BarTextButton("Back") { withAnimation(AppMotion.content) { choosing = false } }
                         } else {
-                            Button("Packs", action: putAllBack)
+                            BarTextButton("Packs", action: putAllBack)
                                 .accessibilityHint("Puts the cards away and shows every pack")
                         }
                     }
@@ -74,6 +72,7 @@ struct VerseDrawView: View {
         .analyticsScreen(.verseDraw)
         .fullScreenCover(item: $editing) { pack in
             VerseSpanSheet(pack: pack, span: Binding(get: { span(of: pack) }, set: { memory.remember($0, of: pack); memory.save(); deal() }))
+                .closeHaptic()
         }
     }
 
@@ -189,7 +188,7 @@ struct VerseDrawView: View {
         let from = isArriving ? arriving?.from : nil
         let t = from == nil ? 0 : flight
         let scale = 1 + ((from?.width ?? m.pouchWidth) / m.pouchWidth - 1) * t
-        return Button { putBack(pack) } label: {
+        return Button { editing = pack } label: {
             PouchScene(openness: isArriving ? openness : 0, m: m, style: PlasticStyle(colorScheme),
                        slots: PouchSlots(top: .none, bottom: .none, topEdges: 0, bottomEdges: 0),
                        face: { _ in Color.clear },
@@ -200,7 +199,16 @@ struct VerseDrawView: View {
         }
         .buttonStyle(CardButtonStyle())
         .accessibilityLabel(pack.name)
-        .accessibilityHint("Puts this pack back")
+        .accessibilityHint("Chooses which verses to draw from")
+        .overlay(alignment: .topTrailing) {
+            if opened.count > 1 {
+                Button("Remove \(pack.shortName)", systemImage: "xmark") { putBack(pack) }
+                    .buttonStyle(RoundButtonStyle(size: 30))
+                    .background(AppColour.page, in: Circle().inset(by: -2))
+                    .offset(x: 8, y: -10)
+                    .opacity(isArriving ? Double(spread) : 1)
+            }
+        }
         .scaleEffect(scale)
         .position(x: centre.x + ((from?.midX ?? centre.x) - centre.x) * t,
                   y: centre.y + ((from?.midY ?? centre.y) - centre.y) * t)
@@ -211,12 +219,15 @@ struct VerseDrawView: View {
     private func spanButton(_ pack: Pack, width: CGFloat) -> some View {
         let label = span(of: pack).label(pack.number)
         return Button { editing = pack } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 Text(label).lineLimit(1).minimumScaleFactor(0.7)
-                Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                Image(systemName: "chevron.down").font(.caption2.weight(.bold))
             }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(Color.accentColor)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(AppColour.ink)
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            .background(AppColour.quiet, in: Capsule())
             .frame(width: width, height: Layout.rangeHeight)
             .contentShape(Rectangle())
         }
@@ -326,7 +337,7 @@ struct VerseDrawView: View {
                     ForEach(lastTime) { pack in
                         HStack(spacing: 8) {
                             PackBadge(pack: pack)
-                            Text("\(pack.shortName) · \(span(of: pack).label(pack.number))")
+                            Text("\(pack.shortName), \(span(of: pack).label(pack.number))")
                                 .font(.subheadline)
                                 .foregroundStyle(AppColour.grey)
                                 .multilineTextAlignment(.leading)
@@ -394,38 +405,46 @@ struct VerseDrawView: View {
 }
 
 private struct VerseSpanSheet: View {
-    private enum Step { case first, last }
+    private enum End { case first, last }
 
-    private struct Choice: Identifiable {
+    private struct Choice: Identifiable, Equatable {
         let index: Int
-        let isOn: Bool
+        let first: Int
+        let last: Int
         var id: Int { index }
+        var isEnd: Bool { index == first || index == last }
+        var isInside: Bool { (first...last).contains(index) }
+        var joinsAbove: Bool { index > first && index <= last }
+        var joinsBelow: Bool { index >= first && index < last }
+        var spoken: String {
+            if first == last, index == first { return "The only verse" }
+            if index == first { return "From" }
+            if index == last { return "Up to" }
+            return isInside ? "Included" : ""
+        }
     }
 
     let pack: Pack
     @Binding var span: VerseSpan
-    @State private var step = Step.first
+    @State private var end = End.first
     @State private var top: Int?
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .body) private var tile = 52
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             header
-            card(.first)
-            card(.last)
+            fields
+            verses
             footer
         }
-        .padding(.horizontal, 12)
         .readableColumn()
-        .presentationBackground(colorScheme == .dark ? AnyShapeStyle(AppColour.page) : AnyShapeStyle(.thickMaterial))
-        .sensoryFeedback(.selection, trigger: span)
+        .presentationBackground(AppColour.page)
         .onAppear { top = max(0, span.first - 1) }
     }
 
     private var header: some View {
-        ZStack(alignment: .trailing) {
+        ZStack(alignment: .leading) {
             VStack(spacing: 6) {
                 PackBadge(pack: pack, width: 60)
                 Text(pack.shortName)
@@ -436,33 +455,79 @@ private struct VerseSpanSheet: View {
             .padding(.horizontal, 52)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
+            BarIconButton("Close", "xmark") { dismiss() }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 16)
+    }
+
+    private var fields: some View {
+        HStack(spacing: 8) {
+            field(.first)
+            field(.last)
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 12)
+    }
+
+    private func field(_ kind: End) -> some View {
+        let isOn = end == kind
+        let label = kind == .first ? "From" : "Up to"
+        return Button {
+            HapticEngine.selection()
+            withAnimation(AppMotion.content) {
+                end = kind
+                top = max(0, (kind == .first ? span.first : span.last) - 1)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(AppColour.grey)
+                Text(summary(kind))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppColour.ink)
-                    .frame(width: 44, height: 44)
-                    .background(AppColour.card, in: Circle())
-                    .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
-            .accessibilityLabel("Close")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(isOn ? AppColour.ink : AppColour.line, lineWidth: isOn ? 2 : 1)
+            }
+            .contentShape(Rectangle())
         }
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(summary(kind))
+        .accessibilityHint("Then choose a verse from the list")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func summary(_ kind: End) -> String {
+        if kind == .last, span.last == span.count - 1 { return "The last verse" }
+        let index = kind == .first ? span.first : span.last
+        return "\(pack.number(index))  \(pack.verses[index].shortReference)"
     }
 
     private var footer: some View {
         HStack {
-            Button("Use All") {
+            Button {
                 span = VerseSpan(count: span.count)
                 dismiss()
+            } label: {
+                Text("Use All").underline()
             }
             .font(.headline)
             .foregroundStyle(AppColour.ink)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
             Spacer()
-            Button { step == .first ? go(to: .last) : dismiss() } label: {
-                Text(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")
+            Button { dismiss() } label: {
+                Text("Draw from \(Wording.verses(span.size))")
                     .font(.headline)
                     .contentTransition(.numericText())
                     .foregroundStyle(AppColour.onInk)
@@ -471,89 +536,38 @@ private struct VerseSpanSheet: View {
                     .background(AppColour.ink, in: .rect(cornerRadius: 12, style: .continuous))
             }
             .buttonStyle(CardButtonStyle())
-            .accessibilityLabel(step == .first ? "Next" : "Draw from \(Wording.verses(span.size))")
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 8)
+        .padding(.leading, 12)
+        .padding(.trailing, 24)
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { Divider() }
     }
 
-    private func go(to next: Step) {
-        withAnimation(AppMotion.content) {
-            step = next
-            top = next == .first ? max(0, span.first - 1) : span.first
-        }
-    }
-
-    @ViewBuilder private func card(_ kind: Step) -> some View {
-        let isOpen = step == kind
-        let shape = RoundedRectangle(cornerRadius: isOpen ? 32 : 20, style: .continuous)
-        VStack(spacing: 0) {
-            if isOpen { question(kind) } else { answer(kind) }
-        }
-        .frame(maxWidth: .infinity, maxHeight: isOpen ? .infinity : nil)
-        .background(AppColour.card, in: shape)
-        .clipShape(shape)
-        .shadow(color: .black.opacity(isOpen ? 0.14 : 0.06), radius: isOpen ? 20 : 8, y: isOpen ? 8 : 2)
-    }
-
-    private func answer(_ kind: Step) -> some View {
-        Button { go(to: kind) } label: {
-            HStack {
-                Text(kind == .first ? "From" : "Up to")
-                    .foregroundStyle(AppColour.grey)
-                Spacer(minLength: 16)
-                Text(summary(kind))
-                    .fontWeight(.semibold)
-                    .foregroundStyle(AppColour.ink)
-                    .lineLimit(1)
+    private func pick(_ index: Int) {
+        HapticEngine.selection()
+        withAnimation(AppMotion.repeated) {
+            switch end {
+            case .first:
+                span.start(at: index)
+                end = .last
+            case .last:
+                span.end(at: index)
             }
-            .font(.subheadline)
-            .padding(.horizontal, 24)
-            .frame(minHeight: 60)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .transition(.opacity)
     }
 
-    private func summary(_ kind: Step) -> String {
-        if kind == .last, span.last == span.count - 1 { return "The last verse" }
-        let index = kind == .first ? span.first : span.last
-        return "\(pack.number(index)) · \(pack.verses[index].shortReference)"
-    }
-
-    private func question(_ kind: Step) -> some View {
-        let lower = kind == .first ? 0 : span.first
-        let sections = pack.sections.compactMap { $0.upperBound > lower ? max(lower, $0.lowerBound)..<$0.upperBound : nil }
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(kind == .first ? "Start from?" : "Up to?")
-                .font(.title.bold())
-                .padding(.horizontal, 24)
-                .padding(.top, 24)
-                .padding(.bottom, 12)
-                .accessibilityAddTraits(.isHeader)
+    private var verses: some View {
+        let sections = pack.sections
+        let headed = sections.count > 1 ? Set(sections.map(\.lowerBound)) : []
+        return VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    if kind == .last {
-                        choice(tile: Image(systemName: "arrow.down.to.line"), title: "The last verse",
-                               subtitle: "\(pack.number(span.count - 1)) · \(pack.verses[span.count - 1].book) \(pack.verses[span.count - 1].reference)",
-                               isOn: span.last == span.count - 1) { withAnimation(AppMotion.repeated) { span.end(at: span.count - 1) } }
-                            .id(-1)
-                    }
-                    let headed = sections.count > 1 ? Set(sections.map(\.lowerBound)) : []
-                    let chosen = kind == .first ? span.first : span.last
-                    ForEach((lower..<span.count).map { Choice(index: $0, isOn: $0 == chosen) }) { item in
-                        let index = item.index
+                    ForEach((0..<span.count).map { Choice(index: $0, first: span.first, last: span.last) }) { item in
                         VStack(alignment: .leading, spacing: 0) {
-                            if headed.contains(index), !pack.verses[index].part.isEmpty {
-                                Text(pack.verses[index].part)
-                                    .font(.footnote.weight(.medium))
-                                    .foregroundStyle(AppColour.grey)
-                                    .padding(.top, 12)
-                                    .padding(.bottom, 4)
-                                    .accessibilityAddTraits(.isHeader)
+                            if headed.contains(item.index), !pack.verses[item.index].part.isEmpty {
+                                heading(pack.verses[item.index].part, item)
                             }
-                            verse(index, kind, isOn: item.isOn)
+                            row(item)
                         }
                     }
                 }
@@ -564,59 +578,67 @@ private struct VerseSpanSheet: View {
             .scrollPosition(id: $top, anchor: .top)
             if sections.count > 1 { chips(sections) }
         }
-        .transition(.opacity)
     }
 
-    private func verse(_ index: Int, _ kind: Step, isOn: Bool) -> some View {
-        let verse = pack.verses[index]
-        return choice(tile: Text(pack.number(index)), title: "\(verse.book) \(verse.reference)", subtitle: verse.title,
-                      isOn: isOn) {
-            switch kind {
-            case .first:
-                span.start(at: index)
-                go(to: .last)
-            case .last:
-                withAnimation(AppMotion.repeated) { span.end(at: index) }
-            }
-        }
+    private func strip(_ isOn: Bool) -> some View {
+        Rectangle().fill(isOn ? pack.tint.opacity(0.14) : .clear)
     }
 
-    private func choice(tile label: some View, title: String, subtitle: String, isOn: Bool,
-                        action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func heading(_ part: String, _ item: Choice) -> some View {
+        Text(part)
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(AppColour.grey)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            .padding(.leading, tile + 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(alignment: .leading) { strip(item.joinsAbove).frame(width: tile) }
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func row(_ item: Choice) -> some View {
+        let verse = pack.verses[item.index]
+        return Button { pick(item.index) } label: {
             HStack(spacing: 16) {
-                label
+                Text(pack.number(item.index))
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .foregroundStyle(isOn ? AppColour.onInk : AppColour.ink)
+                    .foregroundStyle(item.isEnd ? AppColour.onInk : item.isInside ? AppColour.ink : AppColour.grey)
                     .padding(4)
                     .frame(width: tile, height: tile)
-                    .background(isOn ? AppColour.ink : pack.tint.opacity(0.14), in: .rect(cornerRadius: 12, style: .continuous))
+                    .background(item.isEnd ? AppColour.ink : .clear, in: .rect(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
+                    Text("\(verse.book) \(verse.reference)")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(AppColour.ink)
-                    if !subtitle.isEmpty {
-                        Text(subtitle)
+                    if !verse.title.isEmpty {
+                        Text(verse.title)
                             .font(.subheadline)
                             .foregroundStyle(AppColour.grey)
                     }
+                    Text(verse.verse)
+                        .font(.subheadline)
+                        .foregroundStyle(AppColour.grey)
+                        .lineLimit(1)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if isOn {
-                    Image(systemName: "checkmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(AppColour.ink)
-                }
             }
             .padding(.vertical, 8)
+            .background(alignment: .leading) {
+                VStack(spacing: 0) {
+                    strip(item.joinsAbove)
+                    strip(item.joinsBelow)
+                }
+                .frame(width: tile)
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(CardButtonStyle())
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .buttonStyle(.plain)
+        .accessibilityValue(item.spoken)
+        .accessibilityAddTraits(item.isEnd ? .isSelected : [])
     }
 
     private func chips(_ sections: [Range<Int>]) -> some View {
@@ -626,7 +648,10 @@ private struct VerseSpanSheet: View {
                 HStack(spacing: 8) {
                     ForEach(sections, id: \.lowerBound) { section in
                         let isOn = section.contains(max(top ?? 0, sections[0].lowerBound))
-                        Button { withAnimation(AppMotion.content) { top = section.lowerBound } } label: {
+                        Button {
+                            HapticEngine.selection()
+                            withAnimation(AppMotion.content) { top = section.lowerBound }
+                        } label: {
                             Text(pack.verses[section.lowerBound].part)
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(AppColour.ink)

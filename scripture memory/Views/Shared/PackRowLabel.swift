@@ -16,7 +16,7 @@ struct PackRowLabel<Trailing: View>: View {
         HStack(spacing: VerseRowLabel<EmptyView, EmptyView>.accessorySpacing) {
             if showsBadge, !typeSize.isAccessibilitySize { PackBadge(pack: pack) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title ?? pack.name)
+                Text(title ?? pack.fullName)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : titleLineLimit)

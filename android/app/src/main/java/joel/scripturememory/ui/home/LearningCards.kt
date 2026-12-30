@@ -68,7 +68,7 @@ fun ContinueLearningCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ListHeading(if (spot.isPinned) "Pinned" else "Continue learning")
                 Text(
-                    "${spot.pack.shortName} · ${spot.indexInPack + 1} of ${spot.pack.verses.size}",
+                    "${spot.indexInPack + 1} of ${spot.pack.verses.size} in ${spot.pack.shortName}",
                     style = AppType.subheadline,
                     color = colors.secondaryLabel,
                 )

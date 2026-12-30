@@ -47,6 +47,7 @@ struct PacksReviewView: View {
             }
         }
         .navigationTitle("Packs in Review")
+        .bareBackButton()
         .navigationBarTitleDisplayMode(.inline)
     }
 

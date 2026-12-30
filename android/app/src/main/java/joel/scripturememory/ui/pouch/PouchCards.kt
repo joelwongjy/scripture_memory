@@ -121,22 +121,30 @@ internal fun verseActivity(verse: Verse): SRSCardState.Activity? {
 internal fun ActivityBadge(activity: SRSCardState.Activity, modifier: Modifier = Modifier) {
     PaperAppearance {
         val increasedContrast = LocalIncreasedContrast.current
-        val ink = PouchInk.activityInk(AppTheme.isDark, increasedContrast)
+        val colors = AppTheme.colors
+        val ink = colors.label
         val density = LocalDensity.current
         Box(
-            modifier.padding(horizontal = 10.dp).offset(y = (-9).dp)
-                .height(19.dp)
-                .background(PouchInk.activityFill(AppTheme.isDark), CircleShape)
+            modifier.padding(horizontal = 10.dp).offset(y = (-12).dp)
+                .height(24.dp)
+                .dropShadow(CircleShape) {
+                    radius = 4.dp.toPx() * ShadowRadiusScale
+                    color = Color.Black
+                    alpha = 0.16f
+                    offset = Offset(0f, 1.dp.toPx())
+                }
+                .background(colors.panel, CircleShape)
                 .then(if (increasedContrast) Modifier.border(1.dp, ink.copy(alpha = 0.6f), CircleShape) else Modifier)
-                .padding(horizontal = 8.dp)
+                .padding(horizontal = 10.dp)
                 .clearAndSetSemantics { contentDescription = activity.label },
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 activity.timestamp,
-                style = AppType.caption2.copy(fontFamily = InterText, 
-                    fontSize = with(density) { 11.dp.toSp() },
-                    lineHeight = with(density) { 14.dp.toSp() },
+                style = AppType.caption.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = with(density) { 12.dp.toSp() },
+                    lineHeight = with(density) { 16.dp.toSp() },
                 ),
                 color = ink,
                 maxLines = 1,
@@ -323,7 +331,7 @@ internal fun PouchVerseCard(
                 )
                 CardFooterCaption(footer, isPrintedDEP, style, caption, (1.6f * u).dp, Modifier.weight(1f))
                 if (isLearnt) {
-                    Icon(R.drawable.ic_check, size = (3.2f * u).dp, tint = PouchInk.green(dark), contentDescription = "Learnt")
+                    Icon(R.drawable.ic_check, Modifier.padding(end = (1.6f * u).dp), size = (3.2f * u).dp, tint = PouchInk.green(dark), contentDescription = "Learnt")
                 }
                 accessory()
             }

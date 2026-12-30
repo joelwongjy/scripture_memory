@@ -35,16 +35,19 @@ struct ContentView: View {
     var body: some View {
         tabs
         .fullScreenCover(item: $cover, onDismiss: openStartingVerse) { c in
-            switch c {
-            case .onboarding(let showsWelcome):
-                LearningSetupView(isOnboarding: true,
-                                  showsWelcome: showsWelcome,
-                                  onComplete: finishOnboarding)
-            case .read(let pack, let index):
-                PouchView(pack: pack, startIndex: index)
-            case .review(let session):
-                DailyReviewScreen(session: session, onFinished: { cover = nil })
+            Group {
+                switch c {
+                case .onboarding(let showsWelcome):
+                    LearningSetupView(isOnboarding: true,
+                                      showsWelcome: showsWelcome,
+                                      onComplete: finishOnboarding)
+                case .read(let pack, let index):
+                    PouchView(pack: pack, startIndex: index)
+                case .review(let session):
+                    DailyReviewScreen(session: session, onFinished: { cover = nil })
+                }
             }
+            .closeHaptic()
         }
         .onAppear {
             syncWidget()
@@ -93,7 +96,7 @@ struct ContentView: View {
         }
         .onOpenURL { handleDeepLink($0) }
         .sheet(item: $ankiFile) { file in
-            AnkiImportView(initialURL: file.url)
+            AnkiImportView(initialURL: file.url).closeHaptic()
         }
     }
 
@@ -119,12 +122,13 @@ struct ContentView: View {
     }
 
     private var packsLabel: some View {
-        Label {
+        let packs = packPrefs.visible(from: bibleVersion.packs)
+        return Label {
             Text("Packs")
         } icon: {
             if let name = learning.currentVerse?.packName,
-               let pack = bibleVersion.packs.first(where: { $0.name == name }),
-               let cover = TabCover.image(for: pack) {
+               let index = packs.firstIndex(where: { $0.name == name }),
+               let cover = TabCover.image(for: packs[index], next: packs.dropFirst(index + 1).first) {
                 Image(uiImage: cover)
             } else {
                 Image(systemName: "rectangle.stack.fill")

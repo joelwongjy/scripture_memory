@@ -16,36 +16,53 @@ struct VerseScrubberRow: View {
             HStack(spacing: 12) {
                 Button("Previous Verse", systemImage: "chevron.left", action: onStepBack)
                     .disabled(currentIndex == 0)
-                Slider(value: position, in: 0...Double(verseCount - 1), step: 1) { editing in
-                    if editing {
-                        isScrubbing = true
-                    } else {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + AppMotion.settle) {
-                            isScrubbing = false
-                        }
-                    }
-                }
-                .accessibilityLabel("Verse position")
-                .accessibilityValue("\(currentIndex + 1) of \(verseCount)")
+                track
+                    .accessibilityElement()
+                    .accessibilityLabel("Verse position")
+                    .accessibilityValue("\(currentIndex + 1) of \(verseCount)")
+                    .accessibilityAdjustableAction { move(to: Double(currentIndex + ($0 == .increment ? 1 : -1))) }
                 Button("Next Verse", systemImage: "chevron.right", action: onStepForward)
                     .disabled(currentIndex >= verseCount - 1)
             }
-            .labelStyle(.iconOnly)
-            .buttonBorderShape(.circle)
-            .systemGlassButton()
+            .buttonStyle(RoundButtonStyle())
         }
     }
 
-    private var position: Binding<Double> {
-        Binding {
-            Double(currentIndex)
-        } set: { value in
-            guard abs(value - Double(currentIndex)) >= 0.6 else { return }
-            let index = Int(value.rounded())
-            guard index != currentIndex, (0..<verseCount).contains(index) else { return }
-            currentIndex = index
-            onScrubIndexChange?()
-            HapticEngine.light()
+    private static let thumb: CGFloat = 26
+
+    private var track: some View {
+        GeometryReader { geo in
+            let room = max(1, geo.size.width - Self.thumb)
+            ZStack(alignment: .leading) {
+                Capsule().fill(AppColour.line).frame(height: 4)
+                Circle()
+                    .fill(AppColour.ink)
+                    .frame(width: Self.thumb, height: Self.thumb)
+                    .offset(x: room * CGFloat(currentIndex) / CGFloat(verseCount - 1))
+                    .animation(AppMotion.control, value: currentIndex)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        isScrubbing = true
+                        move(to: Double((drag.location.x - Self.thumb / 2) / room) * Double(verseCount - 1))
+                    }
+                    .onEnded { _ in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + AppMotion.settle) { isScrubbing = false }
+                    }
+            )
         }
+        .frame(height: 44)
+    }
+
+    private func move(to value: Double) {
+        guard abs(value - Double(currentIndex)) >= 0.6 else { return }
+        let index = min(max(Int(value.rounded()), 0), verseCount - 1)
+        guard index != currentIndex else { return }
+        currentIndex = index
+        onScrubIndexChange?()
+        HapticEngine.light()
     }
 }

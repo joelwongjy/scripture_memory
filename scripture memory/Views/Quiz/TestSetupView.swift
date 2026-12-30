@@ -117,7 +117,7 @@ struct TestSetupView: View {
         .toolbarTitleDisplayMode(.inlineLarge)
         .analyticsScreen(.quiz)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { deselectAllButton }
+            BarItem(.trailing) { deselectAllButton }
         }
         .onAppear {
             loadPersistedQuizCount()
@@ -143,6 +143,7 @@ struct TestSetupView: View {
         }
         .fullScreenCover(item: $activeSession) { session in
             TestSessionView(session: session, onSessionEnded: clearSession)
+                .closeHaptic()
         }
     }
 
@@ -195,7 +196,7 @@ struct TestSetupView: View {
     @ViewBuilder
     private var shortcutRows: some View {
         if let pack = currentPack {
-            shortcutRow(title: "This pack so far", detail: "\(pack.shortName) · \(currentPackUpToCurrent.count)") { select(currentPackUpToCurrent) }
+            shortcutRow(title: "\(pack.shortName) so far", detail: Wording.verses(currentPackUpToCurrent.count)) { select(currentPackUpToCurrent) }
         }
 
         let upToCurrent = versesUpToCurrent()
@@ -220,6 +221,7 @@ struct TestSetupView: View {
                 selectedVerseIds = []
                 HapticEngine.light()
             }
+            .buttonStyle(PillButtonStyle())
         }
     }
 
@@ -309,7 +311,7 @@ struct TestSetupView: View {
             else          { selectedVerseIds.insert(verse.id) }
             HapticEngine.light()
         } label: {
-            VerseRowLabel(verse: verse, leading: {
+            VerseRowLabel(verse: verse, previewLines: 1, leading: {
                 SelectionCircle(isSelected: isSelected)
             }, trailing: {})
             .padding(.vertical, 2)

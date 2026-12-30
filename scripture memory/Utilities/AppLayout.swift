@@ -50,6 +50,7 @@ enum AppLayout {
     static let cardAspect: CGFloat = 5.0 / 3.0
 
     static let minimumTapSize: CGFloat = 44
+    static let barButtonSize: CGFloat = 40
 }
 
 extension View {

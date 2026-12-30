@@ -76,10 +76,10 @@ import joel.scripturememory.ui.components.PickerSheet
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.SegmentedControl
 import joel.scripturememory.ui.components.SelectionMark
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.SheetHeader
 import joel.scripturememory.ui.components.Stepper
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TimeWheelPicker
 import joel.scripturememory.ui.components.ToggleRow
 import joel.scripturememory.ui.components.TrackScreen
@@ -465,7 +465,7 @@ fun SettingsScreen() {
         AppSheet(onDismiss = { showTimePicker = false }) { sheet ->
             SheetHeader(
                 title = "Time",
-                trailing = { TextButton("Done", onClick = sheet.dismiss) },
+                leading = { CloseButton(sheet.dismiss) },
             )
             TimeWheelPicker(
                 hour = reminderHour,

@@ -2,24 +2,31 @@ import SwiftUI
 
 @MainActor
 enum TabCover {
-    private static var cached: (name: String, image: UIImage)?
+    private static var cached: (names: [String], image: UIImage)?
 
-    static func image(for pack: Pack) -> UIImage? {
-        if let cached, cached.name == pack.name { return cached.image }
-        let renderer = ImageRenderer(content: Artwork(pack: pack))
+    static func image(for pack: Pack, next: Pack?) -> UIImage? {
+        let names = [pack.name, next?.name ?? ""]
+        if let cached, cached.names == names { return cached.image }
+        let renderer = ImageRenderer(content: Artwork(pack: pack, next: next))
         renderer.scale = 3
         guard let image = renderer.uiImage?.withRenderingMode(.alwaysOriginal) else { return nil }
-        cached = (pack.name, image)
+        cached = (names, image)
         return image
     }
 
     private struct Artwork: View {
         let pack: Pack
+        let next: Pack?
 
         var body: some View {
             ZStack {
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(Color(white: 0.72))
+                Group {
+                    if let next {
+                        PackCover(pack: next, cornerRadius: 3, showsShadow: false)
+                    } else {
+                        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Color(white: 0.72))
+                    }
+                }
                     .frame(width: 27, height: 27 / AppLayout.cardAspect)
                     .rotationEffect(.degrees(10))
                     .offset(x: 3, y: -1)

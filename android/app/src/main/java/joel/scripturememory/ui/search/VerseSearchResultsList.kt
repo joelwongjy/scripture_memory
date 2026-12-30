@@ -19,6 +19,7 @@ import joel.scripturememory.ui.components.RowChevron
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.VerseRowLabel
 import joel.scripturememory.ui.components.pressable
+import joel.scripturememory.ui.packs.fullName
 import joel.scripturememory.ui.theme.AppTheme
 
 fun LazyListScope.verseSearchSections(
@@ -29,7 +30,7 @@ fun LazyListScope.verseSearchSections(
     VerseSearchGroup.grouping(results).forEach { group ->
         item(key = "pack-${group.id}") {
             ListHeading(
-                group.pack.name,
+                group.pack.fullName,
                 Modifier
                     .animateItem()
                     .padding(top = 24.dp, bottom = 4.dp),
@@ -64,7 +65,7 @@ private fun VerseSearchRow(result: VerseSearchResult, query: String, onClick: ()
             .fillMaxWidth()
             .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onClick)
             .padding(vertical = 11.dp),
-        showsPreview = true,
+        previewLines = 2,
         highlight = query,
         trailing = {
             if (isFavorite) {
