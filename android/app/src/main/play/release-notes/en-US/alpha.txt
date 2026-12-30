@@ -1,1 +1,1 @@
-Version 2.0. A new look on every screen. Browse your verses by Bible book, test each other with Verse Draw, and prepare for the Scripture Memory Contest.
+Contest tests no longer ask for the same verse twice, and the range you pick is clearer. Also fixes spacing, wording and missing close buttons.
