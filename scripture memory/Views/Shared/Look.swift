@@ -132,6 +132,40 @@ struct TitleTabs<Value: Hashable>: View {
     }
 }
 
+struct UnderlineTabs<Value: Hashable>: View {
+    let options: [(title: String, value: Value)]
+    @Binding var selection: Value
+    @Namespace private var line
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let isSelected = option.value == selection
+                Button {
+                    withAnimation(AppMotion.repeated) { selection = option.value }
+                } label: {
+                    Text(option.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isSelected ? AppColour.ink : AppColour.grey)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .overlay(alignment: .bottom) {
+                            if isSelected {
+                                Rectangle().fill(AppColour.ink).frame(height: 2)
+                                    .matchedGeometryEffect(id: "line", in: line)
+                            }
+                        }
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityElement(children: .contain)
+    }
+}
+
 struct StatRow: View {
     let stats: [(label: String, value: String)]
     @Environment(\.dynamicTypeSize) private var dynamicType

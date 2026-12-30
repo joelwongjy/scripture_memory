@@ -81,14 +81,11 @@ final class VersePlaceTests: XCTestCase {
         XCTAssertEqual(VerseDraw.pickSeparate(0, from: passages), [])
     }
 
-    func testContestNamesTheOwnPacksItIncludes() throws {
-        XCTAssertEqual(ContestTest.label("DEP 2", adding: []), "DEP 2")
-        XCTAssertEqual(ContestTest.label("DEP 2", adding: ["OYO"]), "DEP 2 and OYO")
-        XCTAssertEqual(ContestTest.label("DEP 2", adding: ["OYO", "Romans"]), "DEP 2, OYO and Romans")
+    func testContestSavedByAnEarlierVersionStillOpens() throws {
         let old = try JSONDecoder().decode(ContestTest.self, from: Data("""
-            {"upTo":"DEP 2","lastKey":"a","keys":["a"],"showsAnswers":true}
+            {"upTo":"DEP 2 and OYO","lastKey":"a","keys":["a"],"showsAnswers":true,"ownPacks":["1"]}
             """.utf8))
-        XCTAssertNil(old.ownPacks)
+        XCTAssertEqual(old, ContestTest(upTo: "DEP 2 and OYO", lastKey: "a", keys: ["a"], showsAnswers: true))
     }
 
     func testBooksFollowTheBibleAndVersesFollowTheBook() {

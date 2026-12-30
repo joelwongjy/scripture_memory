@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
@@ -44,7 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -56,6 +57,8 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,6 +70,8 @@ import joel.scripturememory.ui.theme.AppType
 import kotlinx.coroutines.launch
 
 val BarHeight = 52.dp
+
+val BarTabsHeight = 48.dp
 
 private val BarTitleGap = 8.dp
 
@@ -93,6 +98,7 @@ fun TopBar(
     subtitle: String? = null,
     showsBackground: Boolean = true,
     titleContent: (@Composable () -> Unit)? = null,
+    tabs: (@Composable () -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -105,26 +111,29 @@ fun TopBar(
             .background(colors.chrome.copy(alpha = colors.chrome.alpha * backgroundAlpha))
             .statusBarsPadding(),
     ) {
-        CenteredBar(
-            leading = {
-                if (onBack != null) BackChevronButton(onBack)
-                if (leading != null) leading()
-            },
-            title = {
-                if (titleContent != null) {
-                    titleContent()
-                } else if (title != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(title, style = AppType.headline, color = colors.label, maxLines = 1)
-                        if (subtitle != null) {
-                            Text(subtitle, style = AppType.caption, color = colors.secondaryLabel, maxLines = 1)
+        Column {
+            CenteredBar(
+                leading = {
+                    if (onBack != null) BackChevronButton(onBack)
+                    if (leading != null) leading()
+                },
+                title = {
+                    if (titleContent != null) {
+                        titleContent()
+                    } else if (title != null) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(title, style = AppType.headline, color = colors.label, maxLines = 1)
+                            if (subtitle != null) {
+                                Text(subtitle, style = AppType.caption, color = colors.secondaryLabel, maxLines = 1)
+                            }
                         }
                     }
-                }
-            },
-            trailing = { if (actions != null) actions() },
-        )
-        if (showsBackground) Divider(Modifier.align(Alignment.BottomCenter))
+                },
+                trailing = { if (actions != null) actions() },
+            )
+            if (tabs != null) tabs()
+        }
+        if (showsBackground || tabs != null) Divider(Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -242,6 +251,43 @@ fun TitleTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                         .heightIn(min = 48.dp)
                         .wrapContentHeight(),
                     style = AppType.title1,
+                    color = tint,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun UnderlineTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val colors = AppTheme.colors
+    val density = LocalDensity.current
+    val position by animateFloatAsState(selected.toFloat(), AppMotion.repeated(), label = "underline")
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(maxTitleTabScale))) {
+        Row(
+            Modifier.selectableGroup().fillMaxWidth().drawWithContent {
+                drawContent()
+                val tab = size.width / titles.size
+                val line = 2.dp.toPx()
+                drawRect(colors.label, Offset(tab * position, size.height - line), Size(tab, line))
+            },
+        ) {
+            titles.forEachIndexed { i, title ->
+                val isSelected = i == selected
+                val tint by animateColorAsState(if (isSelected) colors.label else colors.secondaryLabel, AppMotion.repeated(), label = "tab")
+                Text(
+                    title,
+                    Modifier
+                        .weight(1f)
+                        .semantics {
+                            this.selected = isSelected
+                            role = Role.Tab
+                        }
+                        .dimOnPress { onSelect(i) }
+                        .heightIn(min = BarTabsHeight)
+                        .wrapContentHeight(),
+                    style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
                     color = tint,
                     maxLines = 1,
                 )

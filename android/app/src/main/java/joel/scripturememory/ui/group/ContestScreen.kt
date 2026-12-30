@@ -1,5 +1,6 @@
 package joel.scripturememory.ui.group
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,10 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -39,8 +38,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -50,18 +50,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
-import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.ContestStore
 import joel.scripturememory.model.ContestTest
-import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
-import joel.scripturememory.model.Wording
 import joel.scripturememory.model.VersePassage
+import joel.scripturememory.model.Wording
 import joel.scripturememory.model.identity
 import joel.scripturememory.model.passage
 import joel.scripturememory.system.Analytics
@@ -80,16 +77,16 @@ import joel.scripturememory.ui.components.PackRowLabel
 import joel.scripturememory.ui.components.PackVerseMarker
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
-import joel.scripturememory.ui.components.SegmentedControl
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
-import joel.scripturememory.ui.components.ToggleRow
 import joel.scripturememory.ui.components.TrackScreen
+import joel.scripturememory.ui.components.UnderlineTabs
 import joel.scripturememory.ui.components.VersePickList
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.packs.PackBadge
+import joel.scripturememory.ui.packs.tint
 import joel.scripturememory.ui.pouch.PaperAppearance
 import joel.scripturememory.ui.pouch.PouchVerseCard
 import joel.scripturememory.ui.pouch.listCardShadow
@@ -97,6 +94,7 @@ import joel.scripturememory.ui.quiz.CountActions
 import joel.scripturememory.ui.quiz.QuizCountEntry
 import joel.scripturememory.ui.quiz.SectionHeader
 import joel.scripturememory.ui.theme.AppLayout
+import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
@@ -105,18 +103,17 @@ internal fun ContestScreen(onClose: () -> Unit) {
     TrackScreen(AnalyticsScreen.contest)
     DismissOnBack(onBack = onClose)
     val store = ContestStore.shared
-    val packs = BibleVersion.saved().bundledPacks
-    val ownPacks = ContestStore.ownPacks
+    val packs = remember { ContestStore.packs }
     val test = store.test
     val navigator = remember { Navigator() }
     var confirmsNewTest by remember { mutableStateOf(false) }
 
     when {
         test == null -> StackHost(navigator, Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalBottomBarPadding provides 0.dp) { Setup(packs, ownPacks, onClose) }
+            CompositionLocalProvider(LocalBottomBarPadding provides 0.dp) { Setup(packs, onClose) }
         }
-        test.showsAnswers -> Answers(test, packs, ownPacks, onClose) { confirmsNewTest = true }
-        else -> TestPaper(test, packs + ownPacks, onClose) { confirmsNewTest = true }
+        test.showsAnswers -> Answers(test, packs, onClose) { confirmsNewTest = true }
+        else -> TestPaper(test, packs, onClose) { confirmsNewTest = true }
     }
 
     if (confirmsNewTest) {
@@ -150,7 +147,7 @@ private fun ContestPage(
                 state = state,
                 verticalSpacing = 0.dp,
                 leading = { CloseButton(onClose) },
-                titleContent = if (onNewTest == null) null else ({ PagePicker() }),
+                tabs = if (onNewTest == null) null else ({ PageTabs() }),
                 actions = onNewTest?.let {
                     { TextButton("New", Modifier.semantics { contentDescription = "New test" }, onClick = it) }
                 },
@@ -165,72 +162,38 @@ private fun ContestPage(
     }
 }
 
-private const val maxPickerScale = 1.2f
-
 @Composable
-private fun PagePicker() {
+private fun PageTabs() {
     val store = ContestStore.shared
-    val density = LocalDensity.current
-    val scale = density.fontScale.coerceAtMost(maxPickerScale)
-    CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
-        SegmentedControl(
-            options = listOf("Verse list", "Answers"),
-            selected = if (store.test?.showsAnswers == true) 1 else 0,
-            onSelect = {
-                if (it == 1 && store.test?.showsAnswers == false) Analytics.log(AnalyticsEvent.ContestAnswersViewed)
-                store.test = store.test?.copy(showsAnswers = it == 1)
-            },
-            modifier = Modifier.width(176.dp * maxOf(1f, scale)),
-        )
-    }
-}
-
-private val packStripWidth = 60.dp
-private val packTileHeight = 42.dp
-private val packTextInset = 74.dp
-
-@Composable
-private fun Modifier.packStrip(index: Int, last: Int): Modifier {
-    val fill = AppTheme.colors.line
-    val rule = AppTheme.colors.separator
-    return drawBehind {
-        if (index > 0) {
-            drawRect(rule, Offset(packTextInset.toPx(), 0f), Size(size.width - packTextInset.toPx(), AppLayout.outline.toPx()))
+    val shown = if (store.test?.showsAnswers == true) 1 else 0
+    UnderlineTabs(listOf("Verse list", "Answers"), shown) {
+        if (it != shown) {
+            if (it == 1) Analytics.log(AnalyticsEvent.ContestAnswersViewed)
+            store.test = store.test?.copy(showsAnswers = it == 1)
+            HapticEngine.light()
         }
-        if (index > last) return@drawBehind
-        val end = (size.height - packTileHeight.toPx()) / 2
-        val top = if (index == 0) end else 0f
-        val bottom = if (index == last) size.height - end else size.height
-        val corner = CornerRadius(12.dp.toPx())
-        val head = if (index == 0) corner else CornerRadius.Zero
-        val tail = if (index == last) corner else CornerRadius.Zero
-        drawPath(
-            Path().apply {
-                addRoundRect(RoundRect(0f, top, packStripWidth.toPx(), bottom, head, head, tail, tail))
-            },
-            fill,
-        )
     }
 }
 
 @Composable
-private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) {
+private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     val store = ContestStore.shared
     var lastKey by rememberSaveable {
-        val start = packs.firstOrNull { it.name == LearningStore.shared.currentVerse?.packName }
-            ?: packs.firstOrNull { it.verses.size >= ContestStore.defaultCount }
         val saved = store.lastVerse?.takeIf { key -> packs.any { pack -> pack.verses.any { it.srsKey == key } } }
-        mutableStateOf(saved ?: start?.verses?.lastOrNull()?.srsKey)
+        mutableStateOf(saved ?: ContestStore.learningUpTo(packs)?.srsKey)
     }
     var count by rememberSaveable { mutableIntStateOf(ContestStore.defaultCount) }
     val entry = remember { QuizCountEntry() }
     val included = remember(packs, lastKey) { ContestStore.verses(lastKey, packs) }
     val lastVerse = included.lastOrNull()
-    val last = packs.indexOfFirst { it.name == lastVerse?.packName }
-    val own = ownPacks.filter(store::includes)
-    val available = remember(included, own) {
-        VersePassage.separateCount((included + own.flatMap(ContestStore::testable)).map { it.passage })
-    }
+    val last = packs.indexOfFirst { pack -> pack.verses.any { it.srsKey == lastVerse?.srsKey } }
+    val available = remember(included) { VersePassage.separateCount(included.map { it.passage }) }
+    val tint = packs.getOrNull(last)?.tint ?: AppTheme.colors.line
+    val stripColour by animateColorAsState(
+        if (AppTheme.isDark) tint.copy(alpha = 0.4f).compositeOver(Color.White.copy(alpha = 0.1f)) else tint.copy(alpha = 0.28f),
+        AppMotion.repeated(),
+        label = "strip",
+    )
     val navigator = LocalNavigator.current
     val state = rememberLazyListState(initialFirstVisibleItemIndex = if (last > 5) last - 2 else 0)
 
@@ -243,11 +206,11 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
             CountActions(count, available, { count = it }, entry, "Create test") {
                 if (lastVerse != null) {
                     val verses = count.coerceAtMost(available)
-                    store.create(lastVerse, packs, own, verses)
+                    store.create(lastVerse, packs, verses)
                     Analytics.log(
                         AnalyticsEvent.ContestCreated(
                             verses, lastVerse.packName, packs.any { it.verses.lastOrNull()?.srsKey == lastVerse.srsKey },
-                            own.size,
+                            packs.take(last + 1).count { it.isUserMade },
                         ),
                     )
                 }
@@ -260,33 +223,16 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
             val pack = packs[i]
             val isIncluded = i <= last
             Column(Modifier) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = "${pack.name}, ${Wording.verses(pack.verses.size)}"
-                            stateDescription = if (i == last) "Up to here" else if (isIncluded) "Included" else "Not included"
-                            selected = i == last
-                        }
-                        .pressable(pressedScale = 1f, pressedAlpha = 0.55f) {
-                            lastKey = pack.verses.lastOrNull()?.srsKey
-                            HapticEngine.light()
-                        }
-                        .packStrip(i, last)
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(packTextInset - packStripWidth),
-                ) {
-                    Box(
-                        Modifier
-                            .size(packStripWidth, packTileHeight),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        PackBadge(pack)
-                        if (i == last) Box(Modifier.size(50.dp, 31.6.dp).border(1.dp, AppTheme.colors.label, RoundedCornerShape(6.dp)))
-                    }
-                    PackRowLabel(pack, Modifier.weight(1f))
-                }
+                PackChoiceRow(
+                    pack,
+                    i > 0,
+                    if (isIncluded) PackStrip(isTop = i == 0, isBottom = i == last, colour = stripColour) else null,
+                    i == last,
+                    Modifier.semantics {
+                        stateDescription = if (i == last) "Up to here" else if (isIncluded) "Included" else "Not included"
+                        selected = i == last
+                    },
+                ) { lastKey = pack.verses.lastOrNull()?.srsKey }
                 if (i == last && lastVerse != null) {
                     RowDivider(packTextInset)
                     ListRow(
@@ -302,21 +248,69 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
                             }
                         },
                     )
-                    ownPacks.forEach { mine ->
-                        RowDivider(packTextInset)
-                        ToggleRow(
-                            "Include ${mine.name}",
-                            checked = store.includes(mine),
-                            onCheckedChange = { store.include(mine, it) },
-                            modifier = Modifier.padding(start = packTextInset),
-                            subtitle = Wording.verses(ContestStore.testable(mine).size),
-                        )
-                    }
                 }
             }
         }
     }
 }
+
+private val packStripWidth = 60.dp
+private val packTileHeight = 42.dp
+private val packTextInset = 74.dp
+
+private data class PackStrip(val isTop: Boolean, val isBottom: Boolean, val colour: Color)
+
+@Composable
+private fun Modifier.packStrip(strip: PackStrip?, showsRule: Boolean): Modifier {
+    val rule = AppTheme.colors.separator
+    return drawBehind {
+        if (showsRule) drawRect(rule, Offset(packTextInset.toPx(), 0f), Size(size.width - packTextInset.toPx(), AppLayout.outline.toPx()))
+        if (strip == null) return@drawBehind
+        val end = (size.height - packTileHeight.toPx()) / 2
+        val top = if (strip.isTop) end else 0f
+        val bottom = if (strip.isBottom) size.height - end else size.height
+        val corner = CornerRadius(12.dp.toPx())
+        val head = if (strip.isTop) corner else CornerRadius.Zero
+        val tail = if (strip.isBottom) corner else CornerRadius.Zero
+        drawPath(
+            Path().apply { addRoundRect(RoundRect(0f, top, packStripWidth.toPx(), bottom, head, head, tail, tail)) },
+            strip.colour,
+        )
+    }
+}
+
+@Composable
+private fun PackChoiceRow(pack: Pack, showsRule: Boolean, strip: PackStrip?, isOutlined: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .pressable(pressedScale = 1f, pressedAlpha = 0.55f) {
+                onClick()
+                HapticEngine.light()
+            }
+            .packStrip(strip, showsRule)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(packTextInset - packStripWidth),
+    ) {
+        Box(Modifier.size(packStripWidth, packTileHeight), contentAlignment = Alignment.Center) {
+            PackBadge(pack)
+            if (isOutlined) Box(Modifier.size(50.dp, 31.6.dp).border(1.dp, AppTheme.colors.label, RoundedCornerShape(6.dp)))
+        }
+        PackRowLabel(pack, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun rememberSources(test: ContestTest, packs: List<Pack>): Map<String, List<Pack>> = remember(test, packs) {
+    val byName = packs.associateBy { it.name }
+    ContestStore.verses(test.lastKey, packs).groupBy({ it.identity }, { it.packName })
+        .mapValues { (_, names) -> names.distinct().mapNotNull(byName::get) }
+}
+
+private fun spoken(verse: Verse?, number: Int, sources: List<Pack>): String =
+    (listOf("$number. ${heading(verse)}") + sources.map { it.name }).joinToString(", ")
 
 @Composable
 private fun rememberVerses(test: ContestTest, packs: List<Pack>): List<Verse?> = remember(test.keys, packs) {
@@ -340,20 +334,22 @@ private fun KeepScreenOn() {
 private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
     KeepScreenOn()
     val verses = rememberVerses(test, packs)
+    val sources = rememberSources(test, packs)
     ContestPage(
-        title = "Verse list",
+        title = "Scripture Memory Contest",
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
     ) {
         item(key = "header") { SectionHeader("Up to ${test.upTo}") }
         items(verses.size) { i ->
+            val printedIn = verses[i]?.let { sources[it.identity] }.orEmpty()
             Column(Modifier) {
                 if (i > 0) RowDivider()
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {}
+                        .clearAndSetSemantics { contentDescription = spoken(verses[i], i + 1, printedIn) }
                         .padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -369,6 +365,11 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
                         style = AppType.title3.copy(fontWeight = FontWeight.SemiBold),
                         color = AppTheme.colors.label,
                     )
+                    if (printedIn.isNotEmpty()) {
+                        Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            printedIn.forEach { PackBadge(it) }
+                        }
+                    }
                 }
             }
         }
@@ -377,17 +378,12 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
 }
 
 @Composable
-private fun Answers(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
+private fun Answers(test: ContestTest, packs: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
     KeepScreenOn()
-    val verses = rememberVerses(test, packs + ownPacks)
-    val sources = remember(test, packs, ownPacks) {
-        val own = ownPacks.filter { it.userPackID in test.ownPacks }
-        val byName = (packs + own).associateBy { it.name }
-        (ContestStore.verses(test.lastKey, packs) + own.flatMap(ContestStore::testable)).groupBy({ it.identity }, { it.packName })
-            .mapValues { (_, names) -> names.distinct().mapNotNull(byName::get) }
-    }
+    val verses = rememberVerses(test, packs)
+    val sources = rememberSources(test, packs)
     ContestPage(
-        title = "Answers",
+        title = "Scripture Memory Contest",
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
@@ -399,17 +395,16 @@ private fun Answers(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>, 
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val printedIn = verse?.let { sources[it.identity] }.orEmpty()
-                val title = "${i + 1}. ${heading(verse)}"
                 Row(
                     Modifier.fillMaxWidth().clearAndSetSemantics {
                         heading()
-                        contentDescription = (listOf(title) + printedIn.map { it.name }).joinToString(", ")
+                        contentDescription = spoken(verse, i + 1, printedIn)
                     },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        title,
+                        "${i + 1}. ${heading(verse)}",
                         Modifier.weight(1f),
                         style = AppType.title3.copy(fontWeight = FontWeight.Bold),
                         color = AppTheme.colors.label,

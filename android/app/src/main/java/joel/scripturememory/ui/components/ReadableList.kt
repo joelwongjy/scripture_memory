@@ -2,12 +2,14 @@ package joel.scripturememory.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -31,6 +33,7 @@ fun ReadableList(
     onBack: (() -> Unit)? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
     titleContent: (@Composable () -> Unit)? = null,
+    tabs: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     maxContentWidth: Dp = AppLayout.readableWidth,
     verticalSpacing: Dp = AppLayout.spacing,
@@ -45,7 +48,7 @@ fun ReadableList(
             contentPadding = PaddingValues(
                 start = margin,
                 end = margin,
-                top = barContentTop() + 8.dp,
+                top = barContentTop() + 8.dp + if (tabs == null) 0.dp else BarTabsHeight,
                 bottom = LocalBottomBarPadding.current + 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
@@ -59,6 +62,7 @@ fun ReadableList(
             onBack = onBack,
             leading = if (isTab) ({ PageTitle(title) }) else leading,
             titleContent = titleContent,
+            tabs = tabs?.let { { Box(Modifier.padding(horizontal = margin)) { it() } } },
             actions = actions,
         )
     }

@@ -18,33 +18,22 @@ class ContestStore(private val defaults: AppDefaults) {
             if (value == null) defaults.remove(testKey) else defaults.putString(testKey, json.encodeToString(value))
         }
 
-    val lastVerse: String? get() = defaults.getString(lastVerseKey)
+    var lastVerse: String?
+        get() = defaults.getString(lastVerseKey)
+        private set(value) {
+            if (value == null) defaults.remove(lastVerseKey) else defaults.putString(lastVerseKey, value)
+        }
 
-    private var leftOut: Set<String>
-        get() = defaults.getString(leftOutKey)
-            ?.let { runCatching { json.decodeFromString<Set<String>>(it) }.getOrNull() }
-            .orEmpty()
-        set(value) = defaults.putString(leftOutKey, json.encodeToString(value))
-
-    fun includes(pack: Pack): Boolean = pack.userPackID !in leftOut
-
-    fun include(pack: Pack, isIncluded: Boolean) {
-        val id = pack.userPackID ?: return
-        leftOut = if (isIncluded) leftOut - id else leftOut + id
-    }
-
-    fun create(upTo: Verse, packs: List<Pack>, own: List<Pack>, count: Int) {
-        val verses = verses(upTo.srsKey, packs) + own.flatMap(::testable)
+    fun create(upTo: Verse, packs: List<Pack>, count: Int) {
+        val verses = verses(upTo.srsKey, packs)
         val picked = VerseDraw.pickSeparate(count, verses.map { it.passage }).map { verses[it].srsKey }
         if (picked.isEmpty()) return
         val isWholePack = packs.any { it.verses.lastOrNull()?.srsKey == upTo.srsKey }
-        val base = if (isWholePack) upTo.packName else VerseNumbering.code(upTo) ?: upTo.packName
-        defaults.putString(lastVerseKey, upTo.srsKey)
+        lastVerse = upTo.srsKey.takeIf { it != learningUpTo(packs)?.srsKey }
         test = ContestTest(
-            ContestTest.label(base, own.map { it.name }),
+            if (isWholePack) upTo.packName.replace(" · ", ": ") else "${upTo.book} ${upTo.reference}",
             upTo.srsKey,
             picked,
-            ownPacks = own.mapNotNull { it.userPackID },
         )
     }
 
@@ -59,11 +48,18 @@ class ContestStore(private val defaults: AppDefaults) {
             return all.take(all.indexOfFirst { it.srsKey == upTo } + 1)
         }
 
-        val ownPacks: List<Pack> get() = UserPackStore.packs.filter { testable(it).isNotEmpty() }
+        val packs: List<Pack>
+            get() = BibleVersion.saved().bundledPacks + UserPackStore.packs
+                .map { pack -> pack.copy(verses = pack.verses.filter { it.book.isNotEmpty() && it.reference.isNotEmpty() }) }
+                .filter { it.verses.isNotEmpty() }
 
-        fun testable(pack: Pack): List<Verse> = pack.verses.filter { it.book.isNotEmpty() && it.reference.isNotEmpty() }
+        fun learningUpTo(packs: List<Pack>): Verse? {
+            val all = packs.flatMap { it.verses }
+            val learning = LearningStore.shared
+            val current = learning.currentKey
+            return all.firstOrNull { it.srsKey == current } ?: all.lastOrNull(learning::isLearnt) ?: all.firstOrNull()
+        }
 
-        private const val leftOutKey = "contest.leftOutOwnPacks.v1"
         private const val testKey = "contest.test.v1"
         private const val lastVerseKey = "contest.lastVerse.v1"
     }
