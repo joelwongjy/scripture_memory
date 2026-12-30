@@ -37,11 +37,22 @@ struct PouchScene<CardFace: View, Cover: View>: View, Animatable {
         let bottomFade: CGFloat = max(0, (180 - lidAngle) / 60 - 0.5)
         let shine = min(1, max(0, 0.35 + (1 - openness) * 0.3))
 
+        let lean = Double(sin(lidAngle * .pi / 180))
+
         ZStack(alignment: .top) {
+            PouchShadow(m: m, openness: openness)
+                .zIndex(-1)
+
             // Bottom half.
             let stackIsOut = lift > 0.02
             PouchPocket(m: m, style: style, stackEdges: stackIsOut ? 0 : slots.bottomEdges, shine: shine) {
                 face(stackIsOut ? .none : slots.bottom)
+            }
+            .overlay {
+                HalfSheetShape(m: m)
+                    .fill(LinearGradient(colors: [.black.opacity(0.14), .clear],
+                                         startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.9)))
+                    .opacity(lean)
             }
             .offset(y: m.halfHeight)
             // Shut, the lid's outside is all you see.
@@ -63,6 +74,12 @@ struct PouchScene<CardFace: View, Cover: View>: View, Animatable {
                 }
             }
             .frame(width: m.pouchWidth, height: m.halfHeight)
+            .overlay {
+                HalfSheetShape(m: m)
+                    .fill(.black.opacity(0.1))
+                    .rotationEffect(.degrees(180))
+                    .opacity(lean)
+            }
             .rotation3DEffect(.degrees(-lidAngle), axis: (x: 1, y: 0, z: 0),
                               anchor: .bottom, perspective: 0.35)
             .zIndex(lidAngle > 0.5 ? 3 : 0)
@@ -71,5 +88,35 @@ struct PouchScene<CardFace: View, Cover: View>: View, Animatable {
         .frame(width: m.pouchWidth, height: m.halfHeight * 2, alignment: .top)
         // Shut, only the bottom half's footprint is left: keep it centred.
         .offset(y: -(1 - openness) * m.halfHeight / 2)
+    }
+}
+
+/// The shadow round the pouch, never under it: the plastic is clear, so a
+/// shadow drawn beneath would show through and dirty the cards.
+private struct PouchShadow: View {
+    let m: PouchMetrics
+    let openness: CGFloat
+
+    var body: some View {
+        let flat = Double(min(1, max(0, 2 * openness - 1)))
+        ZStack(alignment: .bottom) {
+            ring(UnevenRoundedRectangle(bottomLeadingRadius: m.corner, bottomTrailingRadius: m.corner),
+                 height: m.halfHeight, opacity: 0.10, radius: 12, y: 6)
+                .opacity(1 - flat)
+            ring(RoundedRectangle(cornerRadius: m.corner),
+                 height: m.halfHeight * 2, opacity: 0.06, radius: 8, y: 3)
+                .scaleEffect(y: 0.5 + 0.5 * sin(flat * .pi / 2), anchor: .bottom)
+                .opacity(flat)
+        }
+        .frame(width: m.pouchWidth, height: m.halfHeight * 2, alignment: .bottom)
+        .allowsHitTesting(false)
+    }
+
+    private func ring(_ shape: some Shape, height: CGFloat, opacity: Double, radius: CGFloat, y: CGFloat) -> some View {
+        shape.fill(.black)
+            .shadow(color: .black.opacity(opacity), radius: radius, y: y)
+            .overlay { shape.fill(.black).blendMode(.destinationOut) }
+            .compositingGroup()
+            .frame(height: height)
     }
 }

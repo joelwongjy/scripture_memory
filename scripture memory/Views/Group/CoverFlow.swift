@@ -21,7 +21,9 @@ struct CoverFlow<ID: Hashable, Card: View>: View {
             .contentShape(Rectangle())
             .highPriorityGesture(drag)
             .onChange(of: selection) { old, _ in
-                if old != nil { HapticEngine.light() }
+                guard old != nil else { return }
+                shown.awaited = CGFloat(index)
+                if AppMotion.reduceMotion { shown.land() }
             }
     }
 
@@ -52,7 +54,20 @@ struct CoverFlow<ID: Hashable, Card: View>: View {
     }
 }
 
-private final class CoverFlowPosition { var value: CGFloat = 0 }
+private let coverFlowTurn: Double = 56
+
+private final class CoverFlowPosition {
+    var value: CGFloat = 0 {
+        didSet { if let awaited, abs(value - awaited) < 0.05 { land() } }
+    }
+    var awaited: CGFloat?
+
+    func land() {
+        guard awaited != nil else { return }
+        awaited = nil
+        DispatchQueue.main.async { HapticEngine.play(HapticEngine.cardLanded) }
+    }
+}
 
 private struct CoverFlowCards<ID: Hashable, Card: View>: View, Animatable {
     var position: CGFloat
@@ -86,11 +101,46 @@ private struct CoverFlowCards<ID: Hashable, Card: View>: View, Animatable {
         let flat = AppMotion.reduceMotion
         let turn = min(1, max(-1, steps))
         let place = flat ? steps * (cardWidth + 16) : (turn * 0.6 + (steps - turn) * 0.16) * cardWidth
+        let away = flat ? 0 : abs(turn) * spread
         return card
             .frame(width: cardWidth)
+            .background { CoverFlowShadow(away: away) }
+            .overlay { if !flat { CoverFlowShade(turn: turn * spread) } }
             .scaleEffect(1 - 0.14 * abs(turn) * spread)
-            .rotation3DEffect(.degrees(flat ? 0 : -56 * turn * spread), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .rotation3DEffect(.degrees(flat ? 0 : -coverFlowTurn * turn * spread), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
             .offset(x: place * spread)
             .transition(.identity)
+    }
+}
+
+private struct CoverFlowShadow: View {
+    let away: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 2, style: .continuous)
+            .fill(PouchInk.paper)
+            .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
+            .opacity(1 - away * 0.57)
+            .paperAppearance()
+    }
+}
+
+/// The light on a card as it turns: the side facing away darkens, and the
+/// near side shows the thickness of the paper.
+private struct CoverFlowShade: View {
+    let turn: CGFloat
+
+    var body: some View {
+        let away = abs(turn)
+        let far: UnitPoint = turn > 0 ? .leading : .trailing
+        let near: UnitPoint = turn > 0 ? .trailing : .leading
+        LinearGradient(colors: [.black.opacity(0.14 * away), .black.opacity(0.04 * away)], startPoint: far, endPoint: near)
+            .overlay(alignment: turn > 0 ? .trailing : .leading) {
+                PouchInk.paperEdge.frame(width: 1.5 * sin(coverFlowTurn * .pi / 180 * away))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+            .paperAppearance()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

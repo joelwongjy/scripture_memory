@@ -73,11 +73,16 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
     fun close(speed: Float? = null) {
         if (closing) return
         closing = true
-        HapticEngine.closed()
+        var landed = false
         settling?.cancel()
         scope.launch {
             val motion = if (speed == null) AppMotion.repeated<Float>() else AppMotion.release(speed > 0f)
-            lift.animateTo(0f, motion, initialVelocity = -(speed ?: 0f))
+            lift.animateTo(0f, motion, initialVelocity = -(speed ?: 0f)) {
+                if (!landed && value <= 0.05f) {
+                    landed = true
+                    HapticEngine.closed()
+                }
+            }
             onClose()
         }
     }
@@ -173,7 +178,11 @@ internal fun PackRecallScreen(verse: Verse, source: Rect, onReveal: () -> Unit, 
                         }
                     },
             ) {
-                PackRecallCard(verse, width, revealed = revealed)
+                PackRecallCard(verse, width, revealed = revealed, height = {
+                    val progress = lift.value.coerceIn(0f, 1f)
+                    val moved = (drag.getDistance() * progress / paperWidth).coerceAtMost(1f)
+                    if (reduced) 0f else progress * (1f - 0.6f * moved)
+                })
                 if (!reduced && inTransit) {
                     // The footer controls affect line fitting. Scale the original list layout
                     // into place so the last frame has exactly the same text and controls.

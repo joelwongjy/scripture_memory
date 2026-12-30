@@ -42,6 +42,7 @@ struct PackRecallView<ListCard: View>: View {
                         }
                     }
                     .onTapGesture(perform: toggleAnswer)
+                    .background(CardHeightShadow(height: height(cardWidth: width)))
                     .accessibilityElement(children: .ignore)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel(revealed ? "\(verse.spokenHeading). \(verse.verse)" : "\(verse.book) \(verse.reference)")
@@ -68,6 +69,11 @@ struct PackRecallView<ListCard: View>: View {
         }
     }
 
+    private func height(cardWidth: CGFloat) -> Double {
+        guard lifted, !reduceMotion else { return 0 }
+        return 1 - 0.6 * min(1, hypot(drag.width, drag.height) / cardWidth)
+    }
+
     private func toggleAnswer() {
         guard lifted, drag == .zero else { return }
         HapticEngine.soft()
@@ -91,16 +97,18 @@ struct PackRecallView<ListCard: View>: View {
                 let speed = PackListLayout.springVelocity(value.velocity, from: here,
                                                           to: CGPoint(x: target.midX, y: target.midY))
                 if dismiss {
-                    close(with: AppMotion.release(initialVelocity: speed))
+                    close(with: AppMotion.release(initialVelocity: speed),
+                          landing: AppMotion.releaseLanding(initialVelocity: speed))
                 } else {
                     withAnimation(AppMotion.settle(initialVelocity: speed)) { drag = .zero }
                 }
             }
     }
 
-    private func close(with motion: Animation = AppMotion.repeated) {
+    private func close(with motion: Animation = AppMotion.repeated,
+                       landing: TimeInterval = AppMotion.repeatedLanding) {
         guard lifted else { return }
-        HapticEngine.closed()
+        DispatchQueue.main.asyncAfter(deadline: .now() + landing) { HapticEngine.closed() }
         // Let the card reach its exact list position before swapping back to the live row.
         withAnimation(motion, completionCriteria: .removed) {
             lifted = false

@@ -41,6 +41,24 @@ enum AppMotion {
                                             initialVelocity: initialVelocity)
     }
 
+    /// When a card moved by `repeated` or `release` is as good as in its place,
+    /// so the tap is felt as it lands and not while it's still flying.
+    static var repeatedLanding: TimeInterval {
+        reduceMotion ? 0 : landing(Spring(duration: 0.24, bounce: 0), initialVelocity: 0)
+    }
+
+    static func releaseLanding(initialVelocity: Double) -> TimeInterval {
+        reduceMotion ? 0 : landing(Spring(duration: 0.42, bounce: initialVelocity > 0 ? 0.18 : 0),
+                                   initialVelocity: initialVelocity)
+    }
+
+    private static func landing(_ spring: Spring, initialVelocity: Double) -> TimeInterval {
+        let frame = 1.0 / 120
+        return stride(from: 0, to: 0.6, by: frame).first {
+            spring.value(target: 1.0, initialVelocity: initialVelocity, time: $0) >= 0.95
+        } ?? 0.6
+    }
+
     static func settle(initialVelocity: Double) -> Animation {
         reduceMotion ? .easeOut(duration: 0.15)
                      : .interpolatingSpring(duration: 0.35, bounce: 0.12, initialVelocity: initialVelocity)
