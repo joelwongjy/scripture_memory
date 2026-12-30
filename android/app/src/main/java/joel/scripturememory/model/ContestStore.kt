@@ -38,10 +38,12 @@ class ContestStore(private val defaults: AppDefaults) {
         val picked = VerseDraw.pickSeparate(count, verses.map { it.passage }).map { verses[it].srsKey }
         if (picked.isEmpty()) return
         val isWholePack = packs.any { it.verses.lastOrNull()?.srsKey == upTo.srsKey }
-        val base = if (isWholePack) upTo.packName else VerseNumbering.code(upTo) ?: upTo.packName
+        val packName = upTo.packName.replace(" · ", ": ")
+        val base = if (isWholePack) packName else VerseNumbering.code(upTo) ?: packName
         defaults.putString(lastVerseKey, upTo.srsKey)
+        val isEverything = upTo.srsKey == packs.lastOrNull()?.verses?.lastOrNull()?.srsKey && own.size == ownPacks.size
         test = ContestTest(
-            ContestTest.label(base, own.map { it.name }),
+            if (isEverything) "" else ContestTest.label(base, own.map { it.name }),
             upTo.srsKey,
             picked,
             ownPacks = own.mapNotNull { it.userPackID },

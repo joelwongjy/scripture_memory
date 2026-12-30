@@ -147,6 +147,8 @@ data class ContestTest(
     val showsAnswers: Boolean = false,
     val ownPacks: List<String> = emptyList(),
 ) {
+    val coversEverything: Boolean get() = upTo.isEmpty()
+
     companion object {
         fun label(base: String, adding: List<String>): String =
             if (adding.isEmpty()) base else "${(listOf(base) + adding.dropLast(1)).joinToString(", ")} and ${adding.last()}"

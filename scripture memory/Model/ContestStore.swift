@@ -61,8 +61,10 @@ final class ContestStore: ObservableObject {
         guard !picked.isEmpty else { return }
         let isWholePack = packs.contains { $0.verses.last?.srsKey == last.srsKey }
         lastVerse = last.srsKey
-        let base = isWholePack ? last.packName : VerseNumbering.code(for: last) ?? last.packName
-        test = ContestTest(upTo: ContestTest.label(base, adding: own.map(\.name)),
+        let packName = last.packName.replacingOccurrences(of: " · ", with: ": ")
+        let base = isWholePack ? packName : VerseNumbering.code(for: last) ?? packName
+        let isEverything = last.srsKey == packs.last?.verses.last?.srsKey && own.count == Self.ownPacks.count
+        test = ContestTest(upTo: isEverything ? "" : ContestTest.label(base, adding: own.map(\.name)),
                            lastKey: last.srsKey, keys: picked, ownPacks: own.compactMap(\.userPackID))
     }
 }

@@ -24,6 +24,7 @@ struct GroupCard: View {
 
     private var contestDetail: String {
         guard let test = contest.test else { return "Write 15 from memory" }
+        if test.coversEverything { return "\(Wording.verses(test.keys.count)), all packs" }
         return "\(Wording.verses(test.keys.count)), up to \(test.upTo.replacingOccurrences(of: " ", with: "\u{00A0}"))"
     }
 

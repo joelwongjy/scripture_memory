@@ -1,8 +1,7 @@
 package joel.scripturememory.ui.group
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,15 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -35,14 +31,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -52,12 +42,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.ContestStore
 import joel.scripturememory.model.ContestTest
-import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
@@ -77,6 +67,8 @@ import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.LocalNavigator
 import joel.scripturememory.ui.components.Navigator
 import joel.scripturememory.ui.components.PackRowLabel
+import joel.scripturememory.ui.components.packRowInset
+import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.PackVerseMarker
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
@@ -84,7 +76,6 @@ import joel.scripturememory.ui.components.TitleTabs
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
-import joel.scripturememory.ui.components.ToggleTrack
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.VersePickList
 import joel.scripturememory.ui.components.pressable
@@ -97,8 +88,10 @@ import joel.scripturememory.ui.quiz.CountActions
 import joel.scripturememory.ui.quiz.QuizCountEntry
 import joel.scripturememory.ui.quiz.SectionHeader
 import joel.scripturememory.ui.theme.AppLayout
+import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
 @Composable
 internal fun ContestScreen(onClose: () -> Unit) {
@@ -178,42 +171,12 @@ private fun PageTabs() {
     }
 }
 
-private val packStripWidth = 60.dp
-private val packTileHeight = 42.dp
-private val packTextInset = 74.dp
-
-@Composable
-private fun Modifier.packStrip(index: Int, last: Int): Modifier {
-    val fill = AppTheme.colors.line
-    val rule = AppTheme.colors.separator
-    return drawBehind {
-        if (index > 0) {
-            drawRect(rule, Offset(packTextInset.toPx(), 0f), Size(size.width - packTextInset.toPx(), AppLayout.outline.toPx()))
-        }
-        if (index > last) return@drawBehind
-        val end = (size.height - packTileHeight.toPx()) / 2
-        val top = if (index == 0) end else 0f
-        val bottom = if (index == last) size.height - end else size.height
-        val corner = CornerRadius(12.dp.toPx())
-        val head = if (index == 0) corner else CornerRadius.Zero
-        val tail = if (index == last) corner else CornerRadius.Zero
-        drawPath(
-            Path().apply {
-                addRoundRect(RoundRect(0f, top, packStripWidth.toPx(), bottom, head, head, tail, tail))
-            },
-            fill,
-        )
-    }
-}
-
 @Composable
 private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) {
     val store = ContestStore.shared
     var lastKey by rememberSaveable {
-        val start = packs.firstOrNull { it.name == LearningStore.shared.currentVerse?.packName }
-            ?: packs.firstOrNull { it.verses.size >= ContestStore.defaultCount }
         val saved = store.lastVerse?.takeIf { key -> packs.any { pack -> pack.verses.any { it.srsKey == key } } }
-        mutableStateOf(saved ?: start?.verses?.lastOrNull()?.srsKey)
+        mutableStateOf(saved ?: packs.lastOrNull()?.verses?.lastOrNull()?.srsKey)
     }
     var count by rememberSaveable { mutableIntStateOf(ContestStore.defaultCount) }
     val entry = remember { QuizCountEntry() }
@@ -225,7 +188,8 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
         VersePassage.separateCount((included + own.flatMap(ContestStore::testable)).map { it.passage })
     }
     val navigator = LocalNavigator.current
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = if (last > 5) last - 2 else 0)
+    val inset = if (isAccessibilityTextSize()) 0.dp else packRowInset
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = if (last in 6 until packs.lastIndex) last - 2 else 0)
 
     ContestPage(
         title = "Scripture Memory Contest",
@@ -248,43 +212,26 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
             }
         },
     ) {
-        item(key = "header") { SectionHeader("Test up to", note = "Every pack before the one you pick is included.") }
+        item(key = "header") { SectionHeader("Test up to", note = "Tap the last pack you want to test.") }
         items(packs.size, key = { packs[it].id }) { i ->
             val pack = packs[i]
             val isIncluded = i <= last
             Column(Modifier) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = "${pack.name}, ${Wording.verses(pack.verses.size)}"
-                            stateDescription = if (i == last) "Up to here" else if (isIncluded) "Included" else "Not included"
-                            selected = i == last
-                        }
-                        .pressable(pressedScale = 1f, pressedAlpha = 0.55f) {
-                            lastKey = pack.verses.lastOrNull()?.srsKey
-                            HapticEngine.light()
-                        }
-                        .packStrip(i, last)
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(packTextInset - packStripWidth),
-                ) {
-                    Box(
-                        Modifier
-                            .size(packStripWidth, packTileHeight),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        PackBadge(pack)
-                        if (i == last) Box(Modifier.size(50.dp, 31.6.dp).border(1.dp, AppTheme.colors.label, RoundedCornerShape(6.dp)))
-                    }
-                    PackRowLabel(pack, Modifier.weight(1f))
-                }
+                if (i > 0) RowDivider(inset)
+                PackChoiceRow(
+                    pack,
+                    pack.verses.size,
+                    isIncluded,
+                    Modifier.semantics {
+                        stateDescription = if (i == last) "Up to here" else if (isIncluded) "Included" else "Not included"
+                        selected = i == last
+                    },
+                ) { lastKey = pack.verses.lastOrNull()?.srsKey }
                 if (i == last && lastVerse != null) {
-                    RowDivider(packTextInset)
+                    RowDivider(inset)
                     ListRow(
                         "Last verse",
-                        Modifier.padding(start = packTextInset),
+                        Modifier.padding(start = inset),
                         value = heading(lastVerse),
                         showsChevron = true,
                         onClick = {
@@ -298,40 +245,38 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
                 }
             }
         }
-        if (ownPacks.isNotEmpty()) {
-            item(key = "ownHeader") { SectionHeader("Your packs", note = "Turn off any you don't want in the test.") }
-            items(ownPacks.size, key = { "own ${ownPacks[it].id}" }) { i ->
-                Column {
-                    if (i > 0) RowDivider(packTextInset)
-                    OwnPackRow(ownPacks[i])
-                }
+        items(ownPacks.size, key = { "own ${ownPacks[it].id}" }) { i ->
+            val pack = ownPacks[i]
+            val isIncluded = store.includes(pack)
+            Column {
+                RowDivider(inset)
+                PackChoiceRow(
+                    pack,
+                    ContestStore.testable(pack).size,
+                    isIncluded,
+                    Modifier.semantics { stateDescription = if (isIncluded) "Included" else "Not included" },
+                ) { store.include(pack, !isIncluded) }
             }
         }
     }
 }
 
 @Composable
-private fun OwnPackRow(pack: Pack) {
-    val store = ContestStore.shared
-    val isIncluded = store.includes(pack)
-    val detail = Wording.verses(ContestStore.testable(pack).size)
-    Row(
-        Modifier
+private fun PackChoiceRow(pack: Pack, count: Int, isIncluded: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val tick by animateFloatAsState(if (isIncluded) 1f else 0f, AppMotion.repeated(), label = "tick")
+    Box(
+        modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) { contentDescription = "${pack.name}, $detail" }
-            .toggleable(
-                value = isIncluded,
-                role = Role.Switch,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onValueChange = { store.include(pack, it) },
-            )
+            .semantics(mergeDescendants = true) {}
+            .pressable(pressedScale = 1f, pressedAlpha = 0.55f) {
+                onClick()
+                HapticEngine.light()
+            }
             .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(packTextInset - packStripWidth),
     ) {
-        Box(Modifier.size(packStripWidth, packTileHeight), contentAlignment = Alignment.Center) { PackBadge(pack) }
-        PackRowLabel(pack, Modifier.weight(1f), detail = detail) { ToggleTrack(isIncluded) }
+        PackRowLabel(pack, Modifier.fillMaxWidth(), showsBadge = true, detail = Wording.verses(count)) {
+            Icon(R.drawable.ic_check, Modifier.graphicsLayer { alpha = tick }, size = 20.dp, tint = AppTheme.colors.label)
+        }
     }
 }
 
@@ -376,7 +321,7 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>
         onClose = onClose,
         onNewTest = onNewTest,
     ) {
-        item(key = "header") { SectionHeader("Up to ${test.upTo}") }
+        item(key = "header") { SectionHeader(if (test.coversEverything) "All packs" else "Up to ${test.upTo}") }
         items(verses.size) { i ->
             val printedIn = verses[i]?.let { sources[it.identity] }.orEmpty()
             Column(Modifier) {
