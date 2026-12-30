@@ -278,6 +278,13 @@ class CatalogueBehaviourTests {
     }
 
     @Test
+    fun fasterFlicksLandSooner() {
+        assertEquals(220, CardSwipeConfig.flyMillis(500f, 0f))
+        assertEquals(200, CardSwipeConfig.flyMillis(500f, 5000f))
+        assertEquals(120, CardSwipeConfig.flyMillis(500f, 20000f))
+    }
+
+    @Test
     fun swipeRubberBandsPastTheEnds() {
         val left = Offset(-100f, 20f)
         val right = Offset(100f, 20f)

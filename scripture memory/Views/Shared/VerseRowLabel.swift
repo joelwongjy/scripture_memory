@@ -14,6 +14,7 @@ import SwiftUI
 struct VerseRowLabel<Leading: View, Trailing: View>: View {
     let verse: Verse
     var previewLines = 0
+    var showsTitle = true
     var highlight: String? = nil
     @ViewBuilder var leading:  Leading
     @ViewBuilder var trailing: Trailing
@@ -34,10 +35,12 @@ struct VerseRowLabel<Leading: View, Trailing: View>: View {
                             .foregroundStyle(AppColour.grey)
                     }
                 }
-                VerseNumbering.subtitle(for: verse)
-                    .font(Self.titleFont)
-                    .foregroundStyle(AppColour.grey)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                if showsTitle {
+                    VerseNumbering.subtitle(for: verse)
+                        .font(Self.titleFont)
+                        .foregroundStyle(AppColour.grey)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                }
                 if previewLines > 0 {
                     preview
                         .font(Self.previewFont)

@@ -38,6 +38,7 @@ fun VerseRowLabel(
     verse: Verse,
     modifier: Modifier = Modifier,
     previewLines: Int = 0,
+    showsTitle: Boolean = true,
     highlight: String? = null,
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
@@ -69,7 +70,7 @@ fun VerseRowLabel(
                     )
                 }
             }
-            Text(
+            if (showsTitle) Text(
                 verseRowSubtitle(verse),
                 style = VerseRowMetrics.titleStyle,
                 color = colors.secondaryLabel,

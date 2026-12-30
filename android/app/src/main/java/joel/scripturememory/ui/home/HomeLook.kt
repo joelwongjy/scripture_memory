@@ -104,7 +104,7 @@ internal fun PackFan(packs: List<Pack>, modifier: Modifier = Modifier, width: Dp
     }
 }
 
-private val verseLines = listOf(58.dp, 62.dp, 40.dp)
+private val verseLines = listOf(66.dp, 66.dp, 66.dp, 38.dp)
 
 @Composable
 internal fun VerseCardFan() {
@@ -114,7 +114,7 @@ internal fun VerseCardFan() {
             VerseCardArt(Modifier.offset(x = 3.dp, y = (-2).dp).rotate(1f)) {}
             VerseCardArt(Modifier.offset(x = (-10).dp, y = 2.dp).rotate(-8f)) {
                 val ink = PouchInk.body(AppTheme.isDark)
-                val size = with(LocalDensity.current) { 11.dp.toSp() }
+                val size = with(LocalDensity.current) { 9.dp.toSp() }
                 Text(
                     "John 3:16",
                     style = AppType.caption2.copy(fontFamily = CardTitleFamily, fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold),
@@ -122,7 +122,7 @@ internal fun VerseCardFan() {
                     maxLines = 1,
                 )
                 verseLines.forEach { line ->
-                    Box(Modifier.width(line).height(3.dp).background(ink.copy(alpha = 0.18f), CircleShape))
+                    Box(Modifier.width(line).height(2.dp).background(ink.copy(alpha = 0.22f), CircleShape))
                 }
             }
         }

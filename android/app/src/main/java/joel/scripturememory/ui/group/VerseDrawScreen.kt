@@ -5,6 +5,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,10 +40,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,11 +65,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -130,7 +139,6 @@ import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val maxPacks = 2
 private const val rangeHeight = 48f
 private val noSlots = PouchSlots(PouchCard.None, PouchCard.None, 0, 0)
 
@@ -181,6 +189,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
     val openness = remember { Animatable(0f) }
     val spread = remember { Animatable(1f) }
     val frames = remember { StackFrames() }
+    var dockScroll by remember { mutableFloatStateOf(Float.MAX_VALUE) }
     val stackAlpha by animateFloatAsState(if (choosing) 1f else 0f, AppMotion.smooth(340), label = "stack")
 
     fun span(pack: Pack) = memory.span(pack)
@@ -202,6 +211,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
         if (!choosing) return
         HapticEngine.soft()
         opened = lastTime
+        dockScroll = Float.MAX_VALUE
         deal()
         choosing = false
     }
@@ -210,6 +220,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
         if (!choosing || pack in opened) return
         val from = frames.frame(pack)
         HapticEngine.soft()
+        dockScroll = Float.MAX_VALUE
         if (AppMotion.reduceMotion || from == null) {
             opened = opened + pack
             deal()
@@ -313,7 +324,9 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
                 Table(
                     layout = TableLayout(maxWidth, tableHeight),
                     opened = opened,
-                    canAdd = opened.size < maxPacks && packs.size > opened.size,
+                    canAdd = packs.any { it.verses.isNotEmpty() && it !in opened },
+                    dockScroll = dockScroll,
+                    onDockScroll = { dockScroll = it },
                     deck = deck,
                     flow = flow,
                     style = style,
@@ -374,23 +387,31 @@ private fun PackStack(
 ) {
     val m = remember(width) { metrics(width) }
     val geometry = remember(m) { PlasticGeometry(m) }
+    val fan = remember(m, packs) {
+        StackSpread(packs.map { m.foldGap + m.cardHeight * it.titleDepth }, m.halfHeight, AppMotion.reduceMotion)
+    }
+    val scroll = rememberScrollState()
+    val progress = { if (scroll.maxValue in 1 until Int.MAX_VALUE) scroll.value.toFloat() / scroll.maxValue else 0f }
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        modifier.fillMaxSize().verticalScroll(scroll)
             .padding(vertical = AppLayout.screenMargin).navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.width(m.pouchWidth.dp)) { header() }
+        Box(Modifier.graphicsLayer { translationY = fan.headerOffset(progress()).dp.toPx() }.width(m.pouchWidth.dp)) { header() }
         packs.forEachIndexed { i, pack ->
             key(pack.id) {
                 val shown = if (i == packs.lastIndex) m.halfHeight else m.foldGap + m.cardHeight * pack.titleDepth
                 Box(
                     Modifier
+                        .graphicsLayer {
+                            alpha = if (pack in opened) 0f else 1f
+                            translationY = fan.offset(i, progress()).dp.toPx()
+                        }
                         .layout { measurable, constraints ->
                             val placed = measurable.measure(constraints)
                             layout(placed.width, shown.dp.roundToPx()) { placed.place(0, 0) }
                         }
                         .onGloballyPositioned { frames.byPack[pack.id] = it }
-                        .graphicsLayer { alpha = if (pack in opened) 0f else 1f }
                         .semantics(mergeDescendants = true) {
                             contentDescription = "${pack.name}, ${Wording.verses(pack.verses.size)}"
                         }
@@ -402,6 +423,7 @@ private fun PackStack(
                 }
             }
         }
+        Spacer(Modifier.height(fan.tail.dp))
     }
 }
 
@@ -414,7 +436,9 @@ private class TableLayout(val width: Dp, height: Dp) {
     val flowTop = free * 0.4f
     val dockTop = height.value - free * 0.25f - rangeHeight - m.halfHeight
 
-    fun dockX(i: Int): Float = width.value / 2 + (i - 0.5f) * (m.pouchWidth + AppLayout.spacing.value) - m.pouchWidth / 2
+    val dockStep = m.pouchWidth + AppLayout.spacing.value
+
+    fun dockX(i: Int): Float = width.value / 2 + (i - 0.5f) * dockStep - m.pouchWidth / 2
 }
 
 @Composable
@@ -422,6 +446,8 @@ private fun Table(
     layout: TableLayout,
     opened: List<Pack>,
     canAdd: Boolean,
+    dockScroll: Float,
+    onDockScroll: (Float) -> Unit,
     deck: List<Verse>,
     flow: CoverFlowState,
     style: PlasticStyle,
@@ -438,14 +464,42 @@ private fun Table(
     modifier: Modifier = Modifier,
 ) {
     val m = layout.m
-    Box(modifier.fillMaxSize().then(if (enabled) Modifier else Modifier.clearAndSetSemantics {})) {
+    val density = LocalDensity.current
+    val addWidth = if (opened.size > 1) 64f else m.pouchWidth
+    val gap = AppLayout.spacing.value
+    val dockWidth = opened.size * layout.dockStep + if (canAdd) addWidth else -gap
+    val dockRange = max(0f, dockWidth - 2 * m.pouchWidth - gap)
+    val scrolled = dockScroll.coerceIn(0f, dockRange)
+    val scroll by rememberUpdatedState(scrolled)
+    val scrollTo by rememberUpdatedState(onDockScroll)
+    val range by rememberUpdatedState(dockRange)
+    val dock = rememberScrollableState { delta ->
+        val from = scroll
+        val to = (from - delta / density.density).coerceIn(0f, range)
+        scrollTo(to)
+        (from - to) * density.density
+    }
+    val landing = layout.dockX(opened.lastIndex) - dockRange
+    Box(
+        modifier
+            .fillMaxSize()
+            .scrollable(dock, Orientation.Horizontal, enabled = enabled && dockRange > 0f)
+            .semantics {
+                horizontalScrollAxisRange = ScrollAxisRange({ scroll }, { range })
+                scrollBy { x, _ ->
+                    scrollTo((scroll + x / density.density).coerceIn(0f, range))
+                    true
+                }
+            }
+            .then(if (enabled) Modifier else Modifier.clearAndSetSemantics {}),
+    ) {
         opened.forEachIndexed { i, pack ->
             key(pack.id) {
                 val from = arriving?.takeIf { it.first == pack }?.second
                 Box(
                     Modifier
                         .graphicsLayer {
-                            val x = layout.dockX(i).dp.toPx()
+                            val x = (layout.dockX(i) - scrolled).dp.toPx()
                             val y = layout.dockTop.dp.toPx()
                             val t = if (from == null) 0f else flight()
                             translationX = x + ((from?.center?.x ?: 0f) - x - size.width / 2) * t
@@ -473,7 +527,7 @@ private fun Table(
                 if (opened.size > 1) Box(
                     Modifier
                         .graphicsLayer {
-                            translationX = (layout.dockX(i) + m.pouchWidth - 30).dp.toPx()
+                            translationX = (layout.dockX(i) - scrolled + m.pouchWidth - 30).dp.toPx()
                             translationY = (layout.dockTop - 18).dp.toPx()
                             alpha = if (from == null) 1f else spread()
                         }
@@ -493,7 +547,7 @@ private fun Table(
                 SpanButton(
                     pack, span(pack), m, enabled, { onEditSpan(pack) },
                     Modifier.graphicsLayer {
-                        translationX = layout.dockX(i).dp.toPx()
+                        translationX = (layout.dockX(i) - scrolled).dp.toPx()
                         translationY = (layout.dockTop + m.halfHeight).dp.toPx()
                         alpha = if (from == null) 1f else spread()
                     },
@@ -502,9 +556,9 @@ private fun Table(
         }
         if (canAdd) {
             AddPackSlot(
-                m, enabled, onAdd,
+                m, addWidth, opened.size < 2, enabled, onAdd,
                 Modifier.graphicsLayer {
-                    translationX = layout.dockX(opened.size).dp.toPx()
+                    translationX = (layout.dockX(opened.size) - scrolled).dp.toPx()
                     translationY = layout.dockTop.dp.toPx()
                     alpha = spread()
                 },
@@ -518,7 +572,7 @@ private fun Table(
                 .graphicsLayer {
                     val s = spread()
                     val away = 1f - s
-                    val dockCentre = layout.dockX(max(0, opened.size - 1)) + m.pouchWidth / 2
+                    val dockCentre = landing + m.pouchWidth / 2
                     translationX = away * (dockCentre.dp.toPx() - size.width / 2)
                     translationY = away * (layout.dockTop + m.halfHeight / 2 - layout.flowTop - layout.flowHeight / 2).dp.toPx()
                     scaleX = 1f - away * (1f - m.cardWidth / layout.cardWidth)
@@ -832,7 +886,15 @@ private fun ResumeRow(packs: List<Pack>, span: (Pack) -> VerseSpan, onClick: () 
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Same as last time", style = AppType.body.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
-            packs.forEach { pack ->
+            if (packs.size > 2) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { packs.take(4).forEach { PackBadge(it) } }
+                Text(
+                    packs.joinToString(", ") { it.shortName },
+                    style = AppType.subheadline,
+                    color = colors.secondaryLabel,
+                    maxLines = 2,
+                )
+            } else packs.forEach { pack ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PackBadge(pack)
                     Text(
@@ -848,13 +910,13 @@ private fun ResumeRow(packs: List<Pack>, span: (Pack) -> VerseSpan, onClick: () 
 }
 
 @Composable
-private fun AddPackSlot(m: PouchMetrics, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AddPackSlot(m: PouchMetrics, width: Float, showsLabel: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(m.corner.dp)
     Column(
         modifier
-            .size(m.pouchWidth.dp, m.halfHeight.dp)
-            .semantics(mergeDescendants = true) {}
+            .size(width.dp, m.halfHeight.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "Add pack" }
             .pressable(enabled = enabled, onClick = onClick)
             .drawBehind {
                 drawRoundRect(
@@ -867,6 +929,6 @@ private fun AddPackSlot(m: PouchMetrics, enabled: Boolean, onClick: () -> Unit, 
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         Icon(R.drawable.ic_plus, size = 20.dp, tint = colors.accent)
-        Text("Add pack", style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
+        if (showsLabel) Text("Add pack", style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
     }
 }

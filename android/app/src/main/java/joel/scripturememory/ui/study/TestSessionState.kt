@@ -1,8 +1,11 @@
 package joel.scripturememory.ui.study
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -241,12 +244,12 @@ internal class TestSessionState(
             (dragOffset.x < -CardSwipeConfig.threshold || predicted < -CardSwipeConfig.velocityThreshold) &&
             vm.currentIndex < vm.verses.size - 1
         ) {
-            swipeForward()
+            swipeForward(-velocity.x)
         } else if (isHorizontal &&
             (dragOffset.x > CardSwipeConfig.threshold || predicted > CardSwipeConfig.velocityThreshold) &&
             vm.currentIndex > 0
         ) {
-            swipeBackward()
+            swipeBackward(velocity.x)
         } else {
             animateDrag(Offset.Zero)
             scope.launch {
@@ -256,38 +259,38 @@ internal class TestSessionState(
         }
     }
 
-    private fun animateDrag(target: Offset) {
+    private fun animateDrag(target: Offset, spec: AnimationSpec<Offset> = AppMotion.control()) {
         dragJob?.cancel()
         val start = dragOffset
         dragJob = scope.launch {
-            animate(Offset.VectorConverter, start, target, animationSpec = AppMotion.control()) { value, _ ->
+            animate(Offset.VectorConverter, start, target, animationSpec = spec) { value, _ ->
                 dragOffset = value
             }
         }
     }
 
-    private fun swipeForward() {
+    private fun swipeForward(speed: Float) {
         isScrubbing = true
         isCardFlying = true
         flyDirection = -1
         HapticEngine.light()
-        animateDrag(Offset(-CardSwipeConfig.flyWidth, dragOffset.y))
-        scheduleCommit()
+        fly(Offset(-CardSwipeConfig.flyWidth, dragOffset.y), speed)
     }
 
-    private fun swipeBackward() {
+    private fun swipeBackward(speed: Float) {
         isScrubbing = true
         isCardFlying = true
         flyDirection = 1
         HapticEngine.light()
-        animateDrag(Offset(CardSwipeConfig.prevCardOffset, 0f))
-        scheduleCommit()
+        fly(Offset(CardSwipeConfig.prevCardOffset, 0f), speed)
     }
 
-    private fun scheduleCommit() {
+    private fun fly(target: Offset, speed: Float) {
+        val millis = CardSwipeConfig.flyMillis(abs(target.x - dragOffset.x), speed)
+        animateDrag(target, tween(millis, easing = LinearOutSlowInEasing))
         flyJob?.cancel()
         flyJob = scope.launch {
-            delay(AppMotion.settleShortMillis)
+            delay(millis.toLong())
             commitSwipe()
         }
     }

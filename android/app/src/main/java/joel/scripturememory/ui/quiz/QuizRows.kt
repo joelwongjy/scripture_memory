@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +45,8 @@ import joel.scripturememory.R
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
+import joel.scripturememory.system.HapticEngine
+import joel.scripturememory.ui.components.AppMenu
 import joel.scripturememory.ui.components.ChoicePill
 import joel.scripturememory.ui.components.CompactPrimaryButton
 import joel.scripturememory.ui.components.DisclosureChevron
@@ -50,11 +54,11 @@ import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.ListNote
+import joel.scripturememory.ui.components.MenuAction
 import joel.scripturememory.ui.components.PackRowLabel
 import joel.scripturememory.ui.components.SelectionCircle
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.VerseRowLabel
-import joel.scripturememory.ui.components.dimOnPress
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.study.CapsuleShape
 import joel.scripturememory.ui.theme.AppMotion
@@ -177,35 +181,46 @@ internal fun VerseSelectRow(
     onToggle: () -> Unit,
     onSelectUpTo: () -> Unit,
 ) {
-    val colors = AppTheme.colors
+    var showsMenu by remember { mutableStateOf(false) }
     Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box {
             VerseRowLabel(
                 verse = verse,
                 previewLines = 1,
+                showsTitle = false,
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .semantics(mergeDescendants = true) {
                         contentDescription = verse.spokenHeading
                         stateDescription = if (isSelected) "Selected" else "Not selected"
                         selected = isSelected
+                        customActions = listOf(
+                            CustomAccessibilityAction("Select up to here") {
+                                onSelectUpTo()
+                                true
+                            },
+                        )
                     }
-                    .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onToggle)
-                    .padding(start = 36.dp, top = 6.dp, bottom = 6.dp),
-                leading = { SelectionCircle(isSelected, size = 20.dp) },
+                    .pressable(
+                        pressedScale = 1f,
+                        pressedAlpha = 0.55f,
+                        onLongClick = {
+                            HapticEngine.light()
+                            showsMenu = true
+                        },
+                        onClick = onToggle,
+                    )
+                    .padding(vertical = 12.dp),
+                leading = { Box(Modifier.width(32.dp)) { SelectionCircle(isSelected, size = 22.dp) } },
             )
-            Box(
-                Modifier
-                    .offset(x = 14.dp)
-                    .size(width = 44.dp, height = 44.dp)
-                    .semantics { contentDescription = "Select all verses up to ${verse.spokenHeading}" }
-                    .dimOnPress(onClick = onSelectUpTo),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(R.drawable.ic_arrow_line_up, size = 15.dp, tint = colors.tertiaryLabel)
+            if (showsMenu) {
+                AppMenu(
+                    actions = listOf(MenuAction("Select up to here", R.drawable.ic_arrow_line_up, onClick = onSelectUpTo)),
+                    onDismiss = { showsMenu = false },
+                )
             }
         }
-        if (showsDivider) Divider(Modifier.padding(start = 68.dp))
+        if (showsDivider) Divider(Modifier.padding(start = 44.dp))
     }
 }
 

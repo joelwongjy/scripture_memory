@@ -107,9 +107,7 @@ struct TestSetupView: View {
 
                             case .verse(let verse, _):
                                 verseRow(verse)
-                                    .padding(.leading, 22)
-                                    .padding(.trailing, -12)
-                                    .appListRow(vertical: 4)
+                                    .appListRow(vertical: 8)
                             }
                         }
                     }
@@ -290,8 +288,6 @@ struct TestSetupView: View {
 
     // MARK: - Verse Row
 
-    /// One line: tick, card number, title, reference. Tapping the row toggles it
-    /// in or out of the quiz; the trailing arrow selects everything up to here.
     private func verseRow(_ verse: Verse) -> some View {
         let isSelected = selectedVerseIds.contains(verse.id)
         return Button {
@@ -299,15 +295,20 @@ struct TestSetupView: View {
             else          { selectedVerseIds.insert(verse.id) }
             HapticEngine.light()
         } label: {
-            VerseRowLabel(verse: verse, previewLines: 1, leading: {
-                SelectionCircle(isSelected: isSelected)
+            VerseRowLabel(verse: verse, previewLines: 1, showsTitle: false, leading: {
+                SelectionCircle(isSelected: isSelected, size: 22)
+                    .frame(width: 22)
             }, trailing: {})
             .padding(.vertical, 2)
-            // Room for the "up to here" control overlaid at the trailing edge.
-            .padding(.trailing, 30)
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .trailing) { upToHereButton(verse) }
+        .contextMenu {
+            Button("Select up to here", systemImage: "arrow.up.to.line") {
+                select(versesUpTo(verse))
+                HapticEngine.light()
+            }
+        }
+        .accessibilityAction(named: "Select up to here") { select(versesUpTo(verse)) }
         .accessibilityLabel("\(verse.spokenHeading)")
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -340,24 +341,6 @@ struct TestSetupView: View {
         guard let current = learning.currentVerse, let pack = currentPack,
               let i = pack.verses.firstIndex(where: { $0.srsKey == current.srsKey }) else { return [] }
         return Array(pack.verses[...i])
-    }
-
-    /// Selects everything up to and including this verse, across the whole
-    /// catalogue rather than just this pack. A bare glyph rather than a labelled button: on a list this long a label
-    /// would be thirty copies of the same sentence.
-    private func upToHereButton(_ verse: Verse) -> some View {
-        Button {
-            select(versesUpTo(verse))
-            HapticEngine.light()
-        } label: {
-            Image(systemName: "arrow.up.to.line")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.tertiary)
-                .frame(width: 30, height: 36)
-                .minimumTapTarget(visibleSize: 30)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Select all verses up to \(verse.spokenHeading)")
     }
 
     /// Replaces the selection rather than adding to it: the shortcuts read as
