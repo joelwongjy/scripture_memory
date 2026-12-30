@@ -76,18 +76,24 @@ struct ContestView: View {
 
     private var setup: some View {
         ScrollViewReader { scroller in
-            AppList {
-                Group {
-                    AppSection(title: "Test up to", note: "Tick the last pack to test. Every pack before it is ticked too.") {
-                        ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
-                            packRow(pack, isIncluded: i <= lastPackIndex) { choose(i) }
-                            if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
-                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ListHeading("Test up to")
+                        ListNote("Every pack before the one you pick is included.")
+                    }
+                    .padding(.bottom, 12)
+                    ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
+                        packRow(pack, at: i)
+                        if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
                     }
                 }
+                .padding(.horizontal, AppLayout.screenMargin)
+                .padding(.vertical, 12)
+                .readableColumn()
             }
             .onAppear {
-                if let last { scroller.scrollTo(last.packName, anchor: .center) }
+                if let last, lastPackIndex > 3 { scroller.scrollTo(last.packName, anchor: .center) }
             }
         }
         .navigationTitle("Scripture Memory Contest")
@@ -104,33 +110,71 @@ struct ContestView: View {
         }
     }
 
-    private func choose(_ index: Int) {
-        let end = index == lastPackIndex ? index - 1 : index
-        guard packs.indices.contains(end) else { return }
-        withAnimation(AppMotion.repeated) { last = packs[end].verses.last }
-        HapticEngine.selection()
-    }
+    private static let stripWidth: CGFloat = 60
+    private static let textInset: CGFloat = stripWidth + 14
 
-    private func packRow(_ pack: Pack, isIncluded: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            PackRowLabel(pack: pack, showsBadge: true) { Checkbox(isOn: isIncluded) }
+    private func packRow(_ pack: Pack, at index: Int) -> some View {
+        let isLast = index == lastPackIndex
+        let isIncluded = index <= lastPackIndex
+        return Button {
+            withAnimation(AppMotion.repeated) { last = pack.verses.last }
+            HapticEngine.selection()
+        } label: {
+            HStack(spacing: Self.textInset - Self.stripWidth) {
+                PackBadge(pack: pack)
+                    .frame(width: Self.stripWidth, height: 42)
+                    .background(isLast ? AppColour.ink : .clear, in: .rect(cornerRadius: 12, style: .continuous))
+                PackRowLabel(pack: pack) { EmptyView() }
+            }
+            .padding(.vertical, 12)
+            .background(alignment: .leading) {
+                strip(index, joinsBelow: isIncluded && !isLast)
+                    .frame(width: Self.stripWidth)
+            }
+            .overlay(alignment: .top) {
+                if index > 0 { rowRule }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .id(pack.name)
         .accessibilityLabel("\(pack.name), \(Wording.verses(pack.verses.count))")
-        .accessibilityValue(isIncluded ? "Included" : "Not included")
-        .accessibilityAddTraits(isIncluded ? .isSelected : [])
+        .accessibilityValue(isLast ? "Up to here" : isIncluded ? "Included" : "Not included")
+        .accessibilityAddTraits(isLast ? .isSelected : [])
+    }
+
+    private var rowRule: some View {
+        Rectangle().fill(AppColour.rule).frame(height: 1).padding(.leading, Self.textInset)
+    }
+
+    private func strip(_ index: Int, joinsBelow: Bool) -> some View {
+        GeometryReader { geo in
+            let top: CGFloat = index == 0 ? 12 : 0
+            let height = joinsBelow ? geo.size.height - top : index > 0 && index == lastPackIndex ? geo.size.height / 2 : 0
+            UnevenRoundedRectangle(topLeadingRadius: index == 0 ? 12 : 0, topTrailingRadius: index == 0 ? 12 : 0, style: .continuous)
+                .fill(AppColour.line)
+                .frame(height: height)
+                .offset(y: top)
+        }
     }
 
     private func lastVerseRow(_ verse: Verse, in pack: Pack) -> some View {
         NavigationLink {
             VersePickList(pack: pack, selectedKey: verse.srsKey, marker: .checkmark) { last = $0 }
         } label: {
-            LabeledContent("Last verse") {
-                Text(reference(verse))
-                    .foregroundStyle(Color.accentColor)
+            HStack(spacing: 8) {
+                Text("Last verse")
+                Spacer(minLength: 8)
+                Text(reference(verse)).foregroundStyle(AppColour.grey)
+                RowChevron()
             }
+            .foregroundStyle(AppColour.ink)
+            .padding(.leading, Self.textInset)
+            .frame(minHeight: 48)
+            .overlay(alignment: .top) { rowRule }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Paper

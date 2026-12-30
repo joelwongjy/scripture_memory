@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -31,6 +33,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,7 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import joel.scripturememory.R
 import joel.scripturememory.model.AnalyticsEvent
 import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.BibleVersion
@@ -58,10 +66,9 @@ import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
-import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.BottomActionBar
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.DismissOnBack
-import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.ListNote
 import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.LocalBottomBarPadding
@@ -72,7 +79,6 @@ import joel.scripturememory.ui.components.PackVerseMarker
 import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.SegmentedControl
-import joel.scripturememory.ui.components.Checkbox
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
@@ -177,6 +183,30 @@ private fun PagePicker() {
     }
 }
 
+private val packStripWidth = 60.dp
+private val packTextInset = 74.dp
+
+@Composable
+private fun Modifier.packStrip(index: Int, last: Int): Modifier {
+    val fill = AppTheme.colors.line
+    val rule = AppTheme.colors.separator
+    return drawBehind {
+        if (index > 0) {
+            drawRect(rule, Offset(packTextInset.toPx(), 0f), Size(size.width - packTextInset.toPx(), AppLayout.outline.toPx()))
+        }
+        if (index > last || last == 0) return@drawBehind
+        val top = if (index == 0) 12.dp.toPx() else 0f
+        val bottom = if (index == last) size.height / 2 else size.height
+        val round = if (index == 0) CornerRadius(12.dp.toPx()) else CornerRadius.Zero
+        drawPath(
+            Path().apply {
+                addRoundRect(RoundRect(0f, top, packStripWidth.toPx(), bottom, topLeftCornerRadius = round, topRightCornerRadius = round))
+            },
+            fill,
+        )
+    }
+}
+
 @Composable
 private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     val store = ContestStore.shared
@@ -216,35 +246,41 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
             }
         },
     ) {
-        item(key = "header") { SectionHeader("Test up to", note = "Tick the last pack to test. Every pack before it is ticked too.") }
+        item(key = "header") { SectionHeader("Test up to", note = "Every pack before the one you pick is included.") }
         items(packs.size, key = { packs[it].id }) { i ->
             val pack = packs[i]
             val isIncluded = i <= last
             Column(Modifier) {
-                if (i > 0) RowDivider()
-                PackRowLabel(
-                    pack,
+                Row(
                     Modifier
+                        .fillMaxWidth()
                         .semantics(mergeDescendants = true) {
                             contentDescription = "${pack.name}, ${Wording.verses(pack.verses.size)}"
-                            stateDescription = if (isIncluded) "Included" else "Not included"
-                            selected = isIncluded
+                            stateDescription = if (i == last) "Up to here" else if (isIncluded) "Included" else "Not included"
+                            selected = i == last
                         }
                         .pressable(pressedScale = 1f, pressedAlpha = 0.55f) {
-                            packs.getOrNull(if (i == last) i - 1 else i)?.let {
-                                lastKey = it.verses.lastOrNull()?.srsKey
-                                HapticEngine.light()
-                            }
+                            lastKey = pack.verses.lastOrNull()?.srsKey
+                            HapticEngine.light()
                         }
-                        .padding(vertical = 10.dp),
-                    showsBadge = true,
+                        .packStrip(i, last)
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(packTextInset - packStripWidth),
                 ) {
-                    Checkbox(isIncluded)
+                    Box(
+                        Modifier
+                            .size(packStripWidth, 42.dp)
+                            .background(if (i == last) AppTheme.colors.label else Color.Transparent, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) { PackBadge(pack) }
+                    PackRowLabel(pack, Modifier.weight(1f))
                 }
                 if (i == last && lastVerse != null) {
-                    RowDivider()
+                    RowDivider(packTextInset)
                     ListRow(
                         "Last verse",
+                        Modifier.padding(start = packTextInset),
                         value = heading(lastVerse),
                         showsChevron = true,
                         onClick = {

@@ -51,25 +51,6 @@ struct Radio: View {
     }
 }
 
-struct Checkbox: View {
-    let isOn: Bool
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        ZStack {
-            shape.fill(isOn ? AppColour.ink : .clear)
-            shape.strokeBorder(isOn ? .clear : AppColour.grey, lineWidth: 1)
-            if isOn {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(AppColour.onInk)
-            }
-        }
-        .frame(width: 24, height: 24)
-        .accessibilityHidden(true)
-    }
-}
-
 struct EmptyMessage<Actions: View>: View {
     let title: String
     let symbol: String
