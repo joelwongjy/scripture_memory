@@ -18,6 +18,7 @@ private enum PackListItem: Identifiable {
 
 struct TestSetupView: View {
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage(BibleVersion.storageKey) private var bibleVersion: BibleVersion = .niv84
     @ObservedObject private var packPrefs = PackPreferencesStore.shared
     @ObservedObject private var learning  = LearningStore.shared
@@ -102,7 +103,7 @@ struct TestSetupView: View {
                                 packHeaderRow(pack)
                                     .padding(.leading, -11)
                                     .padding(.trailing, -15)
-                                    .appListRow()
+                                    .appListRow(vertical: typeSize.isAccessibilitySize ? 8 : 0)
 
                             case .verse(let verse, _):
                                 verseRow(verse)
