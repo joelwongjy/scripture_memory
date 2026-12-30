@@ -8,8 +8,10 @@ object DiffEngine {
         if (typedWords.isEmpty()) return targetWords.map { DiffWord(it, DiffWord.Kind.missing) }
         if (targetWords.isEmpty()) return typedWords.map { DiffWord(it, DiffWord.Kind.extra) }
 
-        val dp = editDistanceTable(typedWords, targetWords)
-        return backtrack(dp, typedWords, targetWords)
+        val typedKeys = typedWords.map(::normalize)
+        val targetKeys = targetWords.map(::normalize)
+        val matches = Array(typedKeys.size) { i -> BooleanArray(targetKeys.size) { j -> typedKeys[i].canonicallyEquals(targetKeys[j]) } }
+        return backtrack(editDistanceTable(matches), matches, typedWords, targetWords)
     }
 
     fun normalizedMatch(a: String, b: String): Boolean =
@@ -23,15 +25,15 @@ object DiffEngine {
         return SpellingVariants.canonical(stripped)
     }
 
-    private fun editDistanceTable(typed: List<String>, target: List<String>): Array<IntArray> {
-        val m = typed.size
-        val n = target.size
+    private fun editDistanceTable(matches: Array<BooleanArray>): Array<IntArray> {
+        val m = matches.size
+        val n = matches.first().size
         val dp = Array(m + 1) { IntArray(n + 1) }
         for (i in 0..m) dp[i][0] = i
         for (j in 0..n) dp[0][j] = j
         for (i in 1..m) {
             for (j in 1..n) {
-                dp[i][j] = if (normalizedMatch(typed[i - 1], target[j - 1])) {
+                dp[i][j] = if (matches[i - 1][j - 1]) {
                     dp[i - 1][j - 1]
                 } else {
                     1 + minOf(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1])
@@ -43,6 +45,7 @@ object DiffEngine {
 
     private fun backtrack(
         dp: Array<IntArray>,
+        matches: Array<BooleanArray>,
         typed: List<String>,
         target: List<String>,
     ): List<DiffWord> {
@@ -50,7 +53,7 @@ object DiffEngine {
         var i = typed.size
         var j = target.size
         while (i > 0 || j > 0) {
-            if (i > 0 && j > 0 && normalizedMatch(typed[i - 1], target[j - 1])) {
+            if (i > 0 && j > 0 && matches[i - 1][j - 1]) {
                 diffs.add(DiffWord(target[j - 1], DiffWord.Kind.correct))
                 i -= 1
                 j -= 1

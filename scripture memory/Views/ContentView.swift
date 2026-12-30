@@ -16,6 +16,7 @@ struct ContentView: View {
     /// conflict, so onboarding and widget deep-links share this.
     @State private var cover: ActiveCover?
     @State private var searchText = ""
+    @State private var widgetSync: Task<Void, Never>?
     @State private var ankiFile: OpenedFile?
     @State private var startingVerse: ActiveCover?
 
@@ -92,7 +93,12 @@ struct ContentView: View {
         // due-count changes made during a review session.
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active, hasOnboarded { StreakStore.shared.recordToday() }
-            if phase == .active || phase == .background { syncWidget() }
+            if phase == .background {
+                widgetSync?.cancel()
+                writeWidget()
+            } else if phase == .active {
+                syncWidget()
+            }
         }
         .onOpenURL { handleDeepLink($0) }
         .sheet(item: $ankiFile) { file in
@@ -174,6 +180,15 @@ struct ContentView: View {
 
     /// Mirror the current learning verse + streak + due-count + week into the App Group.
     private func syncWidget() {
+        widgetSync?.cancel()
+        widgetSync = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            writeWidget()
+        }
+    }
+
+    private func writeWidget() {
         let visible   = packPrefs.visible(from: bibleVersion.packs)
         let displayed = learning.displayed(in: Catalogue.verses(in: visible))
         let today     = Calendar.current.startOfDay(for: Date())
