@@ -1,1 +1,1 @@
-Contest tests no longer ask for the same verse twice, and the range you pick is clearer. Also fixes spacing, wording and missing close buttons.
+Word blanks fade as you get to know a verse. Scripture Memory Contest can include your own packs. Cards and pouches look and feel more real.
