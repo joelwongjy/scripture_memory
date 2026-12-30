@@ -33,6 +33,40 @@ val Verse.shortReference: String get() = "${VersePlace.shortBook(book)} $referen
 
 val Verse.identity: String get() = VersePlace.identity(book, reference)
 
+val Verse.passage: VersePassage get() = VersePassage.of(book, reference)
+
+data class VersePassage(val book: String, val reference: String, val verses: List<IntRange>) {
+
+    fun overlaps(other: VersePassage): Boolean = book == other.book &&
+        (reference == other.reference ||
+            verses.any { a -> other.verses.any { b -> a.first <= b.last && b.first <= a.last } })
+
+    companion object {
+        fun of(book: String, reference: String): VersePassage {
+            val compact = reference.filterNot(Char::isWhitespace).lowercase()
+            var chapter = 0
+            fun position(text: String): Int? {
+                val parts = text.split(":").filter { it.isNotEmpty() }.map { it.filter(Char::isDigit).toIntOrNull() }
+                val verse = parts.lastOrNull() ?: return null
+                if (parts.size > 1) parts[0]?.let { chapter = it }
+                return chapter * 1000 + verse
+            }
+            val verses = compact.split(",", ";").mapNotNull { part ->
+                val ends = part.split("-", "–").mapNotNull(::position)
+                if (ends.isEmpty() || ends.first() > ends.last()) null else ends.first()..ends.last()
+            }
+            return VersePassage(BibleBooks.book(book)?.usfm ?: book.lowercase(), compact, verses)
+        }
+
+        fun separateCount(passages: List<VersePassage>): Int = passages.groupBy { it.book }.values.sumOf { inBook ->
+            inBook.fold(emptyList<List<VersePassage>>()) { clusters, passage ->
+                val (touching, apart) = clusters.partition { it.any(passage::overlaps) }
+                apart + listOf(touching.flatten() + passage)
+            }.size
+        }
+    }
+}
+
 enum class Testament(val title: String) {
     Old("Old Testament"),
     New("New Testament"),
@@ -75,6 +109,15 @@ object VerseDraw {
         val order = identities.indices.shuffled(random).filter { seen.add(identities[it]) }
         val (repeats, fresh) = order.partition { identities[it] in avoiding }
         return (fresh + repeats).take(count.coerceAtLeast(0))
+    }
+
+    fun pickSeparate(count: Int, passages: List<VersePassage>): List<Int> {
+        val picked = mutableListOf<Int>()
+        for (i in passages.indices.shuffled()) {
+            if (picked.size >= count) break
+            if (picked.none { passages[it].overlaps(passages[i]) }) picked += i
+        }
+        return picked
     }
 }
 

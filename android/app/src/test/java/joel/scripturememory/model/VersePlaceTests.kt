@@ -2,11 +2,13 @@ package joel.scripturememory.model
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,6 +36,36 @@ class VersePlaceTests {
         }
         val groups = BookGroup.groups(references.map { it.text("book") to it.text("reference") })
         assertEquals(expected, groups.map { Triple(it.name, it.testament.title, it.indices) })
+    }
+
+    @Test
+    fun testOverlaps() {
+        val pairs = vectors.getValue("overlaps").jsonArray
+        assertTrue(pairs.isNotEmpty())
+        for (pair in pairs) {
+            val a = VersePassage.of(pair.text("book"), pair.text("a"))
+            val b = VersePassage.of(pair.text("book"), pair.text("b"))
+            val expected = pair.jsonObject.getValue("overlaps").jsonPrimitive.boolean
+            assertEquals("$pair", expected, a.overlaps(b))
+            assertEquals("$pair", expected, b.overlaps(a))
+        }
+        assertFalse(VersePassage.of("John", "3:16").overlaps(VersePassage.of("1 John", "3:16")))
+    }
+
+    @Test
+    fun testContestNeverPicksOverlappingVerses() {
+        val passages = listOf(
+            "1 Thessalonians" to "5:17", "1 Thessalonians" to "5:18", "1 Thessalonians" to "5:17-18",
+            "Isaiah" to "55:11", "Isaiah" to "55:10-11", "John" to "3:16", "John" to "3:16",
+        ).map { (book, reference) -> VersePassage.of(book, reference) }
+        assertEquals(3, VersePassage.separateCount(passages))
+        repeat(200) {
+            assertEquals(3, VerseDraw.pickSeparate(3, passages).size)
+            val picked = VerseDraw.pickSeparate(10, passages)
+            for (i in picked) for (j in picked) if (i != j) assertFalse(passages[i].overlaps(passages[j]))
+        }
+        assertEquals(0, VersePassage.separateCount(emptyList()))
+        assertEquals(emptyList<Int>(), VerseDraw.pickSeparate(0, passages))
     }
 
     @Test

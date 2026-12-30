@@ -37,7 +37,7 @@ final class ContestStore: ObservableObject {
 
     func create(upTo last: Verse, in packs: [Pack], count: Int) {
         let verses = Self.verses(upTo: last.srsKey, in: packs)
-        let picked = VerseDraw.pick(count, from: verses.map(\.identity)).map { verses[$0].srsKey }
+        let picked = VerseDraw.pickSeparate(count, from: verses.map(\.passage)).map { verses[$0].srsKey }
         guard !picked.isEmpty else { return }
         let isWholePack = packs.contains { $0.verses.last?.srsKey == last.srsKey }
         lastVerse = last.srsKey
@@ -48,5 +48,6 @@ final class ContestStore: ObservableObject {
 
 extension Verse {
     var identity: String { VersePlace.identity(book: book, reference: reference) }
+    var passage: VersePassage { VersePassage(book: book, reference: reference) }
     var shortReference: String { "\(VersePlace.shortBook(book)) \(reference)" }
 }

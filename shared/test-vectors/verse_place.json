@@ -1,5 +1,5 @@
 {
-  "description" : "BookGroup.groups over references, and VersePlace.identity for each.",
+  "description" : "BookGroup.groups over references, VersePlace.identity for each, and VersePassage.overlaps for pairs in one book.",
   "groups" : [
     {
       "indices" : [
@@ -81,6 +81,86 @@
       ],
       "name" : "Family Motto",
       "testament" : "Other"
+    }
+  ],
+  "overlaps" : [
+    {
+      "a" : "1:22-23",
+      "b" : "1:23-24",
+      "book" : "1 Corinthians",
+      "overlaps" : true
+    },
+    {
+      "a" : "55:11",
+      "b" : "55:10-11",
+      "book" : "Isaiah",
+      "overlaps" : true
+    },
+    {
+      "a" : "3:16",
+      "b" : "3:16",
+      "book" : "John",
+      "overlaps" : true
+    },
+    {
+      "a" : "3:16",
+      "b" : "3:17",
+      "book" : "John",
+      "overlaps" : false
+    },
+    {
+      "a" : "3:16",
+      "b" : "4:16",
+      "book" : "John",
+      "overlaps" : false
+    },
+    {
+      "a" : "119:9,11",
+      "b" : "119:10",
+      "book" : "Psalm",
+      "overlaps" : false
+    },
+    {
+      "a" : "119:9, 11",
+      "b" : "119:11",
+      "book" : "Psalm",
+      "overlaps" : true
+    },
+    {
+      "a" : "1:8a,9",
+      "b" : "1:8",
+      "book" : "Nehemiah",
+      "overlaps" : true
+    },
+    {
+      "a" : "11:36-38a",
+      "b" : "11:38",
+      "book" : "Hebrews",
+      "overlaps" : true
+    },
+    {
+      "a" : "5:48-6:2",
+      "b" : "6:1",
+      "book" : "Matthew",
+      "overlaps" : true
+    },
+    {
+      "a" : "5:48-6:2",
+      "b" : "6:3",
+      "book" : "Matthew",
+      "overlaps" : false
+    },
+    {
+      "a" : "3",
+      "b" : "3-4",
+      "book" : "Jude",
+      "overlaps" : true
+    },
+    {
+      "a" : "",
+      "b" : "",
+      "book" : "Family Motto",
+      "overlaps" : true
     }
   ],
   "references" : [

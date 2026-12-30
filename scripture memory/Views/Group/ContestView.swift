@@ -71,7 +71,7 @@ struct ContestView: View {
     private var lastPackIndex: Int { packs.firstIndex { $0.name == last?.packName } ?? -1 }
 
     private var available: Int {
-        Set(ContestStore.verses(upTo: last?.srsKey, in: packs).map(\.identity)).count
+        VersePassage.separateCount(ContestStore.verses(upTo: last?.srsKey, in: packs).map(\.passage))
     }
 
     private var setup: some View {

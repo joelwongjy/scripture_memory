@@ -61,7 +61,9 @@ import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
+import joel.scripturememory.model.VersePassage
 import joel.scripturememory.model.identity
+import joel.scripturememory.model.passage
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.ui.components.AlertAction
@@ -225,7 +227,7 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     val included = remember(packs, lastKey) { ContestStore.verses(lastKey, packs) }
     val lastVerse = included.lastOrNull()
     val last = packs.indexOfFirst { it.name == lastVerse?.packName }
-    val available = remember(included) { included.map { it.identity }.toSet().size }
+    val available = remember(included) { VersePassage.separateCount(included.map { it.passage }) }
     val navigator = LocalNavigator.current
     val state = rememberLazyListState(initialFirstVisibleItemIndex = if (last > 5) last - 2 else 0)
 
