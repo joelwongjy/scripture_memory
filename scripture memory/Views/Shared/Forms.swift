@@ -171,19 +171,42 @@ struct AppList<Content: View>: View {
     @State private var system = SystemMarginReader.latest
     @ViewBuilder var content: Content
 
+    private var trailingGap: CGFloat { AppLayout.screenMargin - system.trailing }
+
+    private var rowMargins: NSDirectionalEdgeInsets {
+        var margins = system
+        margins.trailing += max(0, trailingGap)
+        return margins
+    }
+
     var body: some View {
         List {
             Group { content }
+                .modifier(TrailingRowMargin(margin: rowMargins.trailing, isNeeded: trailingGap > 0))
                 .listRowBackground(AppColour.page)
                 .listRowSeparatorTint(AppColour.rule)
         }
         .listStyle(.plain)
         .padding(.leading, AppLayout.screenMargin - system.leading)
-        .padding(.trailing, AppLayout.screenMargin - system.trailing)
+        .contentMargins(.trailing, max(0, trailingGap), for: .scrollContent)
+        .padding(.trailing, min(0, trailingGap))
         .background { SystemMarginReader(margins: $system) }
         .toggleStyle(InkSwitchStyle())
-        .environment(\.systemListMargins, system)
+        .environment(\.systemListMargins, rowMargins)
         .appPage()
+    }
+}
+
+private struct TrailingRowMargin: ViewModifier {
+    let margin: CGFloat
+    let isNeeded: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.listRowInsets(.trailing, isNeeded ? margin : nil)
+        } else {
+            content
+        }
     }
 }
 
