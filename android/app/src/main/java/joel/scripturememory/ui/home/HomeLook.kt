@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -24,12 +26,15 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.model.Pack
@@ -104,7 +109,7 @@ internal fun PackFan(packs: List<Pack>, modifier: Modifier = Modifier, width: Dp
     }
 }
 
-private val verseLines = listOf(58.dp, 62.dp, 40.dp)
+private val verseLines = listOf(66.dp, 66.dp, 66.dp, 38.dp)
 
 @Composable
 internal fun VerseCardFan() {
@@ -114,15 +119,23 @@ internal fun VerseCardFan() {
             VerseCardArt(Modifier.offset(x = 3.dp, y = (-2).dp).rotate(1f)) {}
             VerseCardArt(Modifier.offset(x = (-10).dp, y = 2.dp).rotate(-8f)) {
                 val ink = PouchInk.body(AppTheme.isDark)
-                val size = with(LocalDensity.current) { 11.dp.toSp() }
+                val size = with(LocalDensity.current) { 9.dp.toSp() }
                 Text(
                     "John 3:16",
+                    Modifier.layout { measurable, constraints ->
+                        val text = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                        val capHeight = 6.3.dp.roundToPx()
+                        layout(text.width, capHeight) { text.place(0, capHeight - text[FirstBaseline]) }
+                    },
                     style = AppType.caption2.copy(fontFamily = CardTitleFamily, fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold),
                     color = ink,
                     maxLines = 1,
                 )
-                verseLines.forEach { line ->
-                    Box(Modifier.width(line).height(3.dp).background(ink.copy(alpha = 0.18f), CircleShape))
+                Spacer(Modifier.weight(1f))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    verseLines.forEach { line ->
+                        Box(Modifier.width(line).height(2.dp).background(ink.copy(alpha = 0.22f), CircleShape))
+                    }
                 }
             }
         }
@@ -130,7 +143,7 @@ internal fun VerseCardFan() {
 }
 
 @Composable
-private fun VerseCardArt(modifier: Modifier, content: @Composable () -> Unit) {
+private fun VerseCardArt(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(3.dp)
     val dark = AppTheme.isDark
     Column(
@@ -139,8 +152,7 @@ private fun VerseCardArt(modifier: Modifier, content: @Composable () -> Unit) {
             .objectShadow(shape)
             .background(PouchInk.paper(dark), shape)
             .border(AppLayout.hairline, PouchInk.edgeLine(dark), shape)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.5.dp),
+            .padding(9.dp),
     ) { content() }
 }
 

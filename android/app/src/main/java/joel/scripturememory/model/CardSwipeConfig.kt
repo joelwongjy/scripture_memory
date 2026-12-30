@@ -6,7 +6,7 @@ import kotlin.math.min
 
 object CardSwipeConfig {
     const val threshold = 80f
-    const val velocityThreshold = 400f
+    const val velocityThreshold = 150f
     const val flyWidth = 600f
     const val prevCardOffset = 420f
 
@@ -22,6 +22,9 @@ object CardSwipeConfig {
         if (dragWidth <= 0) return 0f
         return min(dragWidth / backwardDragCap, 1f)
     }
+
+    fun flyMillis(distance: Float, speed: Float): Int =
+        (2000 * distance / speed.coerceAtLeast(1f)).coerceIn(120f, 220f).toInt()
 
     fun clampedDragTranslation(translation: Offset, canGoNext: Boolean, canGoPrev: Boolean): Offset {
         val tx = translation.x

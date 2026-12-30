@@ -5,7 +5,7 @@ import CoreGraphics
 /// Swipe thresholds and drag math for the session card stack.
 enum CardSwipeConfig {
     static let threshold: CGFloat = 80
-    static let velocityThreshold: CGFloat = 400
+    static let velocityThreshold: CGFloat = 150
     static let flyWidth: CGFloat = 600
     static let prevCardOffset: CGFloat = 420
 
@@ -20,6 +20,10 @@ enum CardSwipeConfig {
     static func backwardDragProgress(dragWidth: CGFloat) -> CGFloat {
         guard dragWidth > 0 else { return 0 }
         return min(dragWidth / backwardDragCap, 1)
+    }
+
+    static func flyDuration(distance: CGFloat, speed: CGFloat) -> Double {
+        min(0.22, max(0.12, 2 * distance / max(speed, 1)))
     }
 
     /// Rubber-band when swiping past first/last card.

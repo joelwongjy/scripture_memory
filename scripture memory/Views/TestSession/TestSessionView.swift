@@ -19,9 +19,10 @@ struct TestSessionView: View {
     @FocusState private var isInputFocused: Bool
     @FocusState private var submitFocus:    SubmitField?
 
-    @State private var dragOffset:   CGSize  = .zero
+    @State private var drag                  = CardDrag()
     @State private var isCardFlying          = false
     @State private var flyDirection: Int     = 0
+    @State private var flight                = 0
     @State private var speechTarget: SubmitField = .title
     @State private var isScrubbing           = false
     @State private var isPeeking             = false
@@ -299,18 +300,13 @@ struct TestSessionView: View {
             }
             if vm.currentIndex + 1 < vm.verses.count {
                 backgroundCard(at: vm.currentIndex + 1)
-                    .scaleEffect(0.95 + 0.05 * forwardDragProgress)
-                    .offset(y: 12 * (1 - forwardDragProgress))
+                    .modifier(CardDragPlacement(drag: drag, role: .next))
                     .zIndex(1)
             }
             if let verse = vm.currentVerse {
-                let goingBack = dragOffset.width > 0
                 let frontCard = makeCard(verse: verse, verseIndex: vm.currentIndex, interactive: true)
                     .activityBadge(for: showSessionSummary || isShortWindow ? nil : verse)
-                    .offset(x: goingBack ? 0 : dragOffset.width,
-                            y: goingBack ? backwardDragProgress * 12 : dragOffset.height * 0.1)
-                    .scaleEffect(goingBack ? 1.0 - backwardDragProgress * 0.05 : 1.0)
-                    .rotationEffect(goingBack ? .zero : .degrees(Double(dragOffset.width) * 0.03))
+                    .modifier(CardDragPlacement(drag: drag, role: .front))
                     .zIndex(2)
                 // In Review a rating advances the queue and Undo goes back.
                 let swipingCard = frontCard.simultaneousGesture(swipeGesture, including: isReview ? .subviews : .all)
@@ -334,12 +330,13 @@ struct TestSessionView: View {
                         )
                 }
             }
-            if vm.currentIndex > 0 && dragOffset.width > 0 {
-                makeCard(verse: vm.verses[vm.currentIndex - 1], verseIndex: vm.currentIndex - 1, interactive: false)
-                    .offset(x: dragOffset.width - CardSwipeConfig.prevCardOffset)
-                    .rotationEffect(.degrees(Double(dragOffset.width - CardSwipeConfig.prevCardOffset) * 0.02))
-                    .allowsHitTesting(false)
-                    .zIndex(3)
+            if vm.currentIndex > 0 {
+                WhileDraggingBack(drag: drag) {
+                    makeCard(verse: vm.verses[vm.currentIndex - 1], verseIndex: vm.currentIndex - 1, interactive: false)
+                        .modifier(CardDragPlacement(drag: drag, role: .previous))
+                }
+                .allowsHitTesting(false)
+                .zIndex(3)
             }
         }
     }
@@ -565,14 +562,6 @@ struct TestSessionView: View {
 
     // MARK: - Swipe Gesture
 
-    private var forwardDragProgress: CGFloat {
-        CardSwipeConfig.forwardDragProgress(dragWidth: dragOffset.width)
-    }
-
-    private var backwardDragProgress: CGFloat {
-        CardSwipeConfig.backwardDragProgress(dragWidth: dragOffset.width)
-    }
-
     private var swipeGesture: some Gesture {
         DragGesture()
             .onChanged { value in
@@ -581,7 +570,7 @@ struct TestSessionView: View {
                 if isCardFlying { commitSwipe() }
                 let canNext = vm.currentIndex < vm.verses.count - 1
                 let canPrev = vm.currentIndex > 0
-                dragOffset = CardSwipeConfig.clampedDragTranslation(
+                drag.offset = CardSwipeConfig.clampedDragTranslation(
                     value.translation,
                     canGoNext: canNext,
                     canGoPrev: canPrev
@@ -592,41 +581,45 @@ struct TestSessionView: View {
                 let isHorizontal = abs(value.translation.width) > abs(value.translation.height)
                 let vx = value.predictedEndTranslation.width
                 if isHorizontal,
-                   (dragOffset.width < -CardSwipeConfig.threshold || vx < -CardSwipeConfig.velocityThreshold),
+                   (drag.offset.width < -CardSwipeConfig.threshold || vx < -CardSwipeConfig.velocityThreshold),
                    vm.currentIndex < vm.verses.count - 1 {
-                    swipeForward()
+                    swipeForward(speed: -value.velocity.width)
                 } else if isHorizontal,
-                          (dragOffset.width > CardSwipeConfig.threshold || vx > CardSwipeConfig.velocityThreshold),
+                          (drag.offset.width > CardSwipeConfig.threshold || vx > CardSwipeConfig.velocityThreshold),
                           vm.currentIndex > 0 {
-                    swipeBackward()
+                    swipeBackward(speed: value.velocity.width)
                 } else {
-                    withAnimation(AppMotion.control) { dragOffset = .zero }
+                    withAnimation(AppMotion.control) { drag.offset = .zero }
                     // Drag started (dismissing keyboard) but wasn't committed — restore focus.
                     DispatchQueue.main.asyncAfter(deadline: .now() + AppMotion.settleShort) { refocusIfNeeded() }
                 }
             }
     }
 
-    private func swipeForward() {
+    private func swipeForward(speed: CGFloat) {
         isScrubbing = true
         isCardFlying = true
         flyDirection = -1
         HapticEngine.light()
-        withAnimation(AppMotion.control) {
-            dragOffset = CGSize(width: -CardSwipeConfig.flyWidth, height: dragOffset.height)
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + AppMotion.settleShort) { commitSwipe() }
+        fly(to: CGSize(width: -CardSwipeConfig.flyWidth, height: drag.offset.height), speed: speed)
     }
 
-    private func swipeBackward() {
+    private func swipeBackward(speed: CGFloat) {
         isScrubbing = true
         isCardFlying = true
         flyDirection = 1
         HapticEngine.light()
-        withAnimation(AppMotion.control) {
-            dragOffset = CGSize(width: CardSwipeConfig.prevCardOffset, height: 0)
+        fly(to: CGSize(width: CardSwipeConfig.prevCardOffset, height: 0), speed: speed)
+    }
+
+    private func fly(to target: CGSize, speed: CGFloat) {
+        let duration = CardSwipeConfig.flyDuration(distance: abs(target.width - drag.offset.width), speed: speed)
+        flight += 1
+        let current = flight
+        withAnimation(.easeOut(duration: duration)) { drag.offset = target }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+            if current == flight { commitSwipe() }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + AppMotion.settleShort) { commitSwipe() }
     }
 
     private func commitSwipe() {
@@ -639,7 +632,7 @@ struct TestSessionView: View {
             } else if flyDirection > 0 {
                 vm.goBackward()
             }
-            dragOffset = .zero
+            drag.offset = .zero
             isCardFlying = false
             flyDirection = 0
         }

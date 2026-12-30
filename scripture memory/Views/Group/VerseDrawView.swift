@@ -23,11 +23,12 @@ struct VerseDrawView: View {
     @State private var flight: CGFloat = 0
     @State private var openness: CGFloat = 0
     @State private var spread: CGFloat = 1
+    @State private var dockRound = 0
 
     private final class PouchFrames { var byPack: [String: CGRect] = [:] }
 
-    private static let maxPacks = 2
     private static let space = "verseDraw"
+    nonisolated private static let stackSpace = "verseDrawStack"
 
     private var stacked: [Pack] {
         packs.filter { pack in !pack.verses.isEmpty && !kept.contains(pack) }
@@ -88,14 +89,19 @@ struct VerseDrawView: View {
 
     private func stack(in geo: GeometryProxy) -> some View {
         let m = PouchMetrics(width: min(geo.size.width - 2 * AppLayout.screenMargin, AppLayout.studyColumnWidth))
+        let fan = StackSpread(strips: stacked.map { strip($0, m: m) }, fullHeight: m.halfHeight, spreadsAll: AppMotion.reduceMotion)
+        let bottomInset = geo.safeAreaInsets.bottom
         return ScrollView {
-            if kept.isEmpty, !lastTime.isEmpty {
-                resumeRow
-                    .frame(width: m.pouchWidth)
-                    .padding(.top, AppLayout.screenMargin)
-            }
-            LazyVStack(spacing: 0) {
-                ForEach(stacked) { pack in
+            VStack(spacing: 0) {
+                if kept.isEmpty, !lastTime.isEmpty {
+                    resumeRow
+                        .frame(width: m.pouchWidth)
+                        .padding(.bottom, AppLayout.screenMargin)
+                        .visualEffect { content, proxy in
+                            content.offset(y: fan.headerOffset(Self.progress(proxy, bottomInset: bottomInset)))
+                        }
+                }
+                ForEach(Array(stacked.enumerated()), id: \.element.id) { i, pack in
                     Button { open(pack) } label: { shut(pack, m: m) }
                         .buttonStyle(CardButtonStyle())
                         .accessibilityLabel("\(pack.name), \(Wording.verses(pack.verses.count))")
@@ -103,15 +109,28 @@ struct VerseDrawView: View {
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
                             frames.byPack[pack.id] = $0
                         }
+                        .visualEffect { content, proxy in
+                            content.offset(y: fan.offset(i, progress: Self.progress(proxy, bottomInset: bottomInset)))
+                        }
                         .padding(.bottom, pack == stacked.last ? 0 : strip(pack, m: m) - m.halfHeight)
                 }
             }
             .padding(.vertical, AppLayout.screenMargin)
+            .padding(.bottom, fan.tail)
             .frame(maxWidth: .infinity)
+            .coordinateSpace(.named(Self.stackSpace))
         }
-        .contentMargins(.bottom, geo.safeAreaInsets.bottom, for: .automatic)
+        .contentMargins(.bottom, bottomInset, for: .automatic)
         .clipped()
         .ignoresSafeArea(.container, edges: .bottom)
+    }
+
+    nonisolated private static func progress(_ proxy: GeometryProxy, bottomInset: CGFloat) -> CGFloat {
+        guard let content = proxy.bounds(of: .named(stackSpace)),
+              let viewport = proxy.bounds(of: .scrollView(axis: .vertical)) else { return 0 }
+        let scrolled = proxy.frame(in: .named(stackSpace)).minY - proxy.frame(in: .scrollView(axis: .vertical)).minY
+        let range = content.height + bottomInset - viewport.height
+        return range > 0 ? min(1, max(0, scrolled / range)) : 0
     }
 
     private func strip(_ pack: Pack, m: PouchMetrics) -> CGFloat {
@@ -159,20 +178,10 @@ struct VerseDrawView: View {
     private func table(in size: CGSize) -> some View {
         let layout = Layout(size)
         let flowCentre = layout.flowTop + layout.flowHeight / 2
-        let arrivingX = layout.dockX(max(0, opened.count - 1), width: size.width)
+        let trailingEdge = size.width / 2 + layout.m.pouchWidth + layout.gap / 2
+        let arrivingX = trailingEdge - layout.m.pouchWidth / 2 - (canAdd ? addWidth(layout.m) + layout.gap : 0)
         return ZStack {
-            ForEach(Array(opened.enumerated()), id: \.element.id) { i, pack in
-                docked(pack, at: CGPoint(x: layout.dockX(i, width: size.width), y: layout.dockY), m: layout.m)
-                spanButton(pack, width: layout.m.pouchWidth)
-                    .position(x: layout.dockX(i, width: size.width),
-                              y: layout.dockY + (layout.m.halfHeight + Layout.rangeHeight) / 2)
-                    .opacity(pack == arriving?.pack ? Double(spread) : 1)
-            }
-            if opened.count < Self.maxPacks, packs.count > opened.count {
-                addPack(m: layout.m)
-                    .position(x: layout.dockX(opened.count, width: size.width), y: layout.dockY)
-                    .opacity(Double(spread))
-            }
+            dock(layout, landing: CGPoint(x: arrivingX, y: layout.dockY), width: size.width)
             VStack(spacing: 16) {
                 flow(layout)
                     .frame(height: layout.flowHeight)
@@ -186,6 +195,36 @@ struct VerseDrawView: View {
             .opacity(spread > 0 ? 1 : 0)
             .position(x: size.width / 2, y: flowCentre + 18)
         }
+    }
+
+    private var canAdd: Bool { packs.contains { !$0.verses.isEmpty && !opened.contains($0) } }
+
+    private func dock(_ layout: Layout, landing: CGPoint, width: CGFloat) -> some View {
+        let m = layout.m
+        let headroom: CGFloat = 20
+        return ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: layout.gap) {
+                ForEach(opened) { pack in
+                    VStack(spacing: 0) {
+                        docked(pack, at: landing, m: m)
+                        spanButton(pack, width: m.pouchWidth)
+                            .opacity(pack == arriving?.pack ? Double(spread) : 1)
+                    }
+                    .frame(width: m.pouchWidth)
+                    .zIndex(pack == arriving?.pack ? 1 : 0)
+                }
+                if canAdd { addPack(m: m).opacity(Double(spread)) }
+            }
+            .padding(.top, headroom)
+        }
+        .contentMargins(.horizontal, max(0, (width - 2 * m.pouchWidth - layout.gap) / 2), for: .scrollContent)
+        .defaultScrollAnchor(.trailing)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .id(dockRound)
+        .frame(height: headroom + m.halfHeight + Layout.rangeHeight)
+        .position(x: width / 2, y: layout.dockY + (Layout.rangeHeight - headroom) / 2)
     }
 
     private func docked(_ pack: Pack, at centre: CGPoint, m: PouchMetrics) -> some View {
@@ -215,8 +254,7 @@ struct VerseDrawView: View {
             }
         }
         .scaleEffect(scale)
-        .position(x: centre.x + ((from?.midX ?? centre.x) - centre.x) * t,
-                  y: centre.y + ((from?.midY ?? centre.y) - centre.y) * t)
+        .offset(x: ((from?.midX ?? centre.x) - centre.x) * t, y: ((from?.midY ?? centre.y) - centre.y) * t)
     }
 
     private func span(of pack: Pack) -> VerseSpan { memory.span(of: pack) }
@@ -241,6 +279,8 @@ struct VerseDrawView: View {
         .accessibilityHint("Chooses which verses to draw from")
     }
 
+    private func addWidth(_ m: PouchMetrics) -> CGFloat { opened.count > 1 ? 64 : m.pouchWidth }
+
     private func addPack(m: PouchMetrics) -> some View {
         Button {
             kept = opened
@@ -249,15 +289,16 @@ struct VerseDrawView: View {
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: "plus").font(.title3.weight(.semibold))
-                Text("Add pack").font(.subheadline.weight(.semibold))
+                if opened.count < 2 { Text("Add pack").font(.subheadline.weight(.semibold)) }
             }
             .foregroundStyle(Color.accentColor)
-            .frame(width: m.pouchWidth, height: m.halfHeight)
+            .frame(width: addWidth(m), height: m.halfHeight)
             .background(RoundedRectangle(cornerRadius: m.corner, style: .continuous)
                 .strokeBorder(AppColour.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
             .contentShape(Rectangle())
         }
         .buttonStyle(CardButtonStyle())
+        .accessibilityLabel("Add pack")
     }
 
     // MARK: - Cards
@@ -335,6 +376,7 @@ struct VerseDrawView: View {
     private func resume() {
         HapticEngine.soft()
         opened = lastTime
+        dockRound += 1
         deal()
         withAnimation(AppMotion.content) { choosing = false }
     }
@@ -346,7 +388,16 @@ struct VerseDrawView: View {
                     Text("Same as last time")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
-                    ForEach(lastTime) { pack in
+                    if lastTime.count > 2 {
+                        HStack(spacing: 6) {
+                            ForEach(lastTime.prefix(4)) { PackBadge(pack: $0) }
+                        }
+                        Text(lastTime.map(\.shortName).joined(separator: ", "))
+                            .font(.subheadline)
+                            .foregroundStyle(AppColour.grey)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    } else { ForEach(lastTime) { pack in
                         HStack(spacing: 8) {
                             PackBadge(pack: pack)
                             Text(span(of: pack).isWhole ? "All of \(pack.shortName)" : "\(pack.shortName), \(span(of: pack).label(pack.number))")
@@ -354,7 +405,7 @@ struct VerseDrawView: View {
                                 .foregroundStyle(AppColour.grey)
                                 .multilineTextAlignment(.leading)
                         }
-                    }
+                    } }
                 }
                 Spacer(minLength: 8)
                 RowChevron()
@@ -371,6 +422,7 @@ struct VerseDrawView: View {
     private func open(_ pack: Pack) {
         let origin = frames.byPack[pack.id]
         opened.append(pack)
+        dockRound += 1
         deal()
         HapticEngine.soft()
         guard !AppMotion.reduceMotion, let origin else {

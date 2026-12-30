@@ -63,7 +63,7 @@ struct PackFan: View {
 
 struct VerseCardFan: View {
     private static let width: CGFloat = 84
-    private static let lines: [CGFloat] = [58, 62, 40]
+    private static let lines: [CGFloat] = [66, 66, 66, 38]
 
     var body: some View {
         ZStack {
@@ -77,14 +77,19 @@ struct VerseCardFan: View {
 
     private func card(isFront: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
-        return VStack(alignment: .leading, spacing: 5) {
+        return VStack(alignment: .leading, spacing: 0) {
             if isFront {
                 Text("John 3:16")
-                    .font(CardFont.font(.reference, size: 11).leading(.tight))
+                    .font(CardFont.font(.reference, size: 9))
                     .foregroundStyle(PouchInk.body)
                     .fixedSize()
-                ForEach(Self.lines, id: \.self) { line in
-                    Capsule().fill(PouchInk.body.opacity(0.18)).frame(width: line, height: 3)
+                    .alignmentGuide(.bottom) { $0[.firstTextBaseline] }
+                    .frame(height: 6.3, alignment: .bottom)
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Self.lines.indices, id: \.self) { i in
+                        Capsule().fill(PouchInk.body.opacity(0.22)).frame(width: Self.lines[i], height: 2)
+                    }
                 }
             }
         }

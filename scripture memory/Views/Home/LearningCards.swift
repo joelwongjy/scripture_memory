@@ -27,17 +27,8 @@ struct ContinueLearningCard: View {
 
             Button(action: onOpen) {
                 GeometryReader { geo in
-                    PouchVerseCard(verse: v, isLearnt: learning.isLearnt(v), width: geo.size.width) {
-                        HStack(spacing: 3) {
-                            Text("Read")
-                                .fontWeight(.semibold)
-                            Image(systemName: "chevron.right")
-                                .imageScale(.small)
-                                .fontWeight(.semibold)
-                        }
-                        .foregroundStyle(AppColour.ink)
-                    }
-                    .paperAppearance()
+                    PouchVerseCard(verse: v, isLearnt: learning.isLearnt(v), width: geo.size.width) { EmptyView() }
+                        .paperAppearance()
                 }
                 .aspectRatio(AppLayout.cardAspect, contentMode: .fit)
                 .listCardShadow()

@@ -1,7 +1,10 @@
 package joel.scripturememory.ui.quiz
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -43,6 +46,7 @@ import joel.scripturememory.R
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
+import joel.scripturememory.ui.components.BarPillButton
 import joel.scripturememory.ui.components.ChoicePill
 import joel.scripturememory.ui.components.CompactPrimaryButton
 import joel.scripturememory.ui.components.DisclosureChevron
@@ -54,12 +58,12 @@ import joel.scripturememory.ui.components.PackRowLabel
 import joel.scripturememory.ui.components.SelectionCircle
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.VerseRowLabel
-import joel.scripturememory.ui.components.dimOnPress
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.study.CapsuleShape
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -174,38 +178,52 @@ internal fun VerseSelectRow(
     verse: Verse,
     isSelected: Boolean,
     showsDivider: Boolean,
+    offersUpTo: Boolean,
     onToggle: () -> Unit,
     onSelectUpTo: () -> Unit,
 ) {
-    val colors = AppTheme.colors
-    Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            VerseRowLabel(
-                verse = verse,
-                previewLines = 1,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = verse.spokenHeading
-                        stateDescription = if (isSelected) "Selected" else "Not selected"
-                        selected = isSelected
-                    }
-                    .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onToggle)
-                    .padding(start = 36.dp, top = 6.dp, bottom = 6.dp),
-                leading = { SelectionCircle(isSelected, size = 20.dp) },
+    val label = @Composable { modifier: Modifier ->
+        VerseRowLabel(
+            verse = verse,
+            previewLines = 1,
+            showsTitle = false,
+            modifier = modifier
+                .semantics(mergeDescendants = true) {
+                    contentDescription = verse.spokenHeading
+                    stateDescription = if (isSelected) "Selected" else "Not selected"
+                    selected = isSelected
+                    customActions = listOf(
+                        CustomAccessibilityAction("Select up to here") {
+                            onSelectUpTo()
+                            true
+                        },
+                    )
+                }
+                .pressable(pressedScale = 1f, pressedAlpha = 0.55f, onClick = onToggle)
+                .padding(vertical = 12.dp),
+            leading = { Box(Modifier.width(32.dp)) { SelectionCircle(isSelected, size = 22.dp) } },
+        )
+    }
+    val upTo = @Composable { modifier: Modifier ->
+        AnimatedVisibility(offersUpTo, modifier, enter = fadeIn(AppMotion.repeated()), exit = fadeOut(AppMotion.repeated())) {
+            BarPillButton(
+                "Up to here",
+                Modifier.semantics { contentDescription = "Select up to ${verse.spokenHeading}" },
+                onClick = onSelectUpTo,
             )
-            Box(
-                Modifier
-                    .offset(x = 14.dp)
-                    .size(width = 44.dp, height = 44.dp)
-                    .semantics { contentDescription = "Select all verses up to ${verse.spokenHeading}" }
-                    .dimOnPress(onClick = onSelectUpTo),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(R.drawable.ic_arrow_line_up, size = 15.dp, tint = colors.tertiaryLabel)
+        }
+    }
+    Column {
+        if (isAccessibilityTextSize()) {
+            label(Modifier.fillMaxWidth())
+            upTo(Modifier.padding(bottom = 12.dp))
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                label(Modifier.weight(1f))
+                upTo(Modifier.padding(start = 12.dp))
             }
         }
-        if (showsDivider) Divider(Modifier.padding(start = 68.dp))
+        if (showsDivider) Divider(Modifier.padding(start = 44.dp))
     }
 }
 

@@ -119,6 +119,7 @@ fun TestSetupScreen() {
     }
 
     var selectedVerseIds by remember { mutableStateOf(emptySet<Int>()) }
+    var lastTickedId by remember { mutableStateOf<Int?>(null) }
     var expandedPackIds by remember { mutableStateOf(emptySet<String>()) }
     var quizCount by remember { mutableIntStateOf(5) }
     var savedSession by remember { mutableStateOf<TestSession?>(null) }
@@ -332,7 +333,10 @@ fun TestSetupScreen() {
                                         verse = verse,
                                         isSelected = isSelected,
                                         showsDivider = !last,
+                                        offersUpTo = isSelected && lastTickedId == verse.id &&
+                                            versesUpTo(verse).any { it.id !in selectedVerseIds },
                                         onToggle = {
+                                            lastTickedId = if (isSelected) null else verse.id
                                             selectedVerseIds = if (isSelected) selectedVerseIds - verse.id else selectedVerseIds + verse.id
                                             HapticEngine.light()
                                         },
