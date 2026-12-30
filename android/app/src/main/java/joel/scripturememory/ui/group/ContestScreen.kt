@@ -1,6 +1,7 @@
 package joel.scripturememory.ui.group
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,7 +39,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -184,6 +184,7 @@ private fun PagePicker() {
 }
 
 private val packStripWidth = 60.dp
+private val packTileHeight = 42.dp
 private val packTextInset = 74.dp
 
 @Composable
@@ -194,13 +195,16 @@ private fun Modifier.packStrip(index: Int, last: Int): Modifier {
         if (index > 0) {
             drawRect(rule, Offset(packTextInset.toPx(), 0f), Size(size.width - packTextInset.toPx(), AppLayout.outline.toPx()))
         }
-        if (index > last || last == 0) return@drawBehind
-        val top = if (index == 0) 12.dp.toPx() else 0f
-        val bottom = if (index == last) size.height / 2 else size.height
-        val round = if (index == 0) CornerRadius(12.dp.toPx()) else CornerRadius.Zero
+        if (index > last) return@drawBehind
+        val end = (size.height - packTileHeight.toPx()) / 2
+        val top = if (index == 0) end else 0f
+        val bottom = if (index == last) size.height - end else size.height
+        val corner = CornerRadius(12.dp.toPx())
+        val head = if (index == 0) corner else CornerRadius.Zero
+        val tail = if (index == last) corner else CornerRadius.Zero
         drawPath(
             Path().apply {
-                addRoundRect(RoundRect(0f, top, packStripWidth.toPx(), bottom, topLeftCornerRadius = round, topRightCornerRadius = round))
+                addRoundRect(RoundRect(0f, top, packStripWidth.toPx(), bottom, head, head, tail, tail))
             },
             fill,
         )
@@ -270,10 +274,12 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
                 ) {
                     Box(
                         Modifier
-                            .size(packStripWidth, 42.dp)
-                            .background(if (i == last) AppTheme.colors.label else Color.Transparent, RoundedCornerShape(12.dp)),
+                            .size(packStripWidth, packTileHeight),
                         contentAlignment = Alignment.Center,
-                    ) { PackBadge(pack) }
+                    ) {
+                        PackBadge(pack)
+                        if (i == last) Box(Modifier.size(50.dp, 31.6.dp).border(1.dp, AppTheme.colors.label, RoundedCornerShape(6.dp)))
+                    }
                     PackRowLabel(pack, Modifier.weight(1f))
                 }
                 if (i == last && lastVerse != null) {

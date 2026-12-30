@@ -111,6 +111,7 @@ struct ContestView: View {
     }
 
     private static let stripWidth: CGFloat = 60
+    private static let tileHeight: CGFloat = 42
     private static let textInset: CGFloat = stripWidth + 14
 
     private func packRow(_ pack: Pack, at index: Int) -> some View {
@@ -122,14 +123,17 @@ struct ContestView: View {
         } label: {
             HStack(spacing: Self.textInset - Self.stripWidth) {
                 PackBadge(pack: pack)
-                    .frame(width: Self.stripWidth, height: 42)
-                    .background(isLast ? AppColour.ink : .clear, in: .rect(cornerRadius: 12, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .inset(by: -2)
+                            .strokeBorder(isLast ? AppColour.ink : .clear, lineWidth: 1)
+                    }
+                    .frame(width: Self.stripWidth, height: Self.tileHeight)
                 PackRowLabel(pack: pack) { EmptyView() }
             }
             .padding(.vertical, 12)
             .background(alignment: .leading) {
-                strip(index, joinsBelow: isIncluded && !isLast)
-                    .frame(width: Self.stripWidth)
+                if isIncluded { strip(index, isLast: isLast).frame(width: Self.stripWidth) }
             }
             .overlay(alignment: .top) {
                 if index > 0 { rowRule }
@@ -147,13 +151,16 @@ struct ContestView: View {
         Rectangle().fill(AppColour.rule).frame(height: 1).padding(.leading, Self.textInset)
     }
 
-    private func strip(_ index: Int, joinsBelow: Bool) -> some View {
+    private func strip(_ index: Int, isLast: Bool) -> some View {
         GeometryReader { geo in
-            let top: CGFloat = index == 0 ? 12 : 0
-            let height = joinsBelow ? geo.size.height - top : index > 0 && index == lastPackIndex ? geo.size.height / 2 : 0
-            UnevenRoundedRectangle(topLeadingRadius: index == 0 ? 12 : 0, topTrailingRadius: index == 0 ? 12 : 0, style: .continuous)
+            let end = (geo.size.height - Self.tileHeight) / 2
+            let top = index == 0 ? end : 0
+            let head: CGFloat = index == 0 ? 12 : 0
+            let tail: CGFloat = isLast ? 12 : 0
+            UnevenRoundedRectangle(topLeadingRadius: head, bottomLeadingRadius: tail,
+                                   bottomTrailingRadius: tail, topTrailingRadius: head, style: .continuous)
                 .fill(AppColour.line)
-                .frame(height: height)
+                .frame(height: max(0, geo.size.height - top - (isLast ? end : 0)))
                 .offset(y: top)
         }
     }
