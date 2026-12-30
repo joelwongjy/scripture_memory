@@ -3,6 +3,7 @@ package joel.scripturememory.ui.quiz
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
+import joel.scripturememory.model.Wording
 import joel.scripturememory.ui.components.DisclosureChevron
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Icon
@@ -55,6 +57,7 @@ import joel.scripturememory.ui.study.CapsuleShape
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -87,6 +90,41 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, note: S
     Column(modifier.padding(top = 24.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ListHeading(title)
         if (note != null) ListNote(note)
+    }
+}
+
+@Composable
+internal fun ShortcutTiles(shortcuts: List<Pair<String, List<Verse>>>, selected: Set<Int>, onSelect: (List<Verse>) -> Unit) {
+    val tiles = @Composable { each: Modifier ->
+        shortcuts.forEach { (title, verses) ->
+            ShortcutTile(title, verses.size, selected == verses.map { it.id }.toSet(), each) { onSelect(verses) }
+        }
+    }
+    if (isAccessibilityTextSize()) {
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { tiles(Modifier.fillMaxWidth()) }
+    } else {
+        Row(
+            Modifier.padding(top = 10.dp).fillMaxWidth().height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) { tiles(Modifier.weight(1f).fillMaxHeight()) }
+    }
+}
+
+@Composable
+private fun ShortcutTile(title: String, count: Int, isOn: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier
+            .semantics(mergeDescendants = true) { selected = isOn }
+            .pressable(onClick = onClick)
+            .background(if (isOn) colors.fill else colors.background, shape)
+            .border(1.dp, if (isOn) colors.label else colors.fieldLine, shape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(title, Modifier.padding(bottom = 2.dp), style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
+        Text(Wording.verses(count), style = AppType.footnote, color = colors.secondaryLabel)
     }
 }
 

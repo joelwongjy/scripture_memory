@@ -23,6 +23,8 @@ struct TestSetupView: View {
     @ObservedObject private var learning  = LearningStore.shared
     @ObservedObject private var favorites = FavoritesStore.shared
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     @State private var selectedVerseIds:  Set<Int>    = []
     @State private var expandedPackIds:   Set<String> = []
 
@@ -91,7 +93,7 @@ struct TestSetupView: View {
                 }
 
                 TitledSection("Quick Pick") {
-                    shortcutRows
+                    shortcutTiles
                 }
 
                 ForEach(packSeries, id: \.title) { series in
@@ -100,11 +102,15 @@ struct TestSetupView: View {
                             switch item {
                             case .packHeader(let pack):
                                 packHeaderRow(pack)
-                                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                                    .padding(.leading, -11)
+                                    .padding(.trailing, -15)
+                                    .appListRow()
 
                             case .verse(let verse, _):
                                 verseRow(verse)
-                                    .listRowInsets(EdgeInsets(top: 4, leading: 40, bottom: 4, trailing: 8))
+                                    .padding(.leading, 22)
+                                    .padding(.trailing, -12)
+                                    .appListRow(vertical: 4)
                             }
                         }
                     }
@@ -189,27 +195,28 @@ struct TestSetupView: View {
 
     // MARK: - Shortcuts
 
-    /// Presets for the spans people actually quiz on ("everything I've learnt so
-    /// far" would otherwise be a hundred-odd taps). Visible rows rather than a
-    /// menu, since they're used while choosing verses.
-    @ViewBuilder
-    private var shortcutRows: some View {
-        if let pack = currentPack {
-            shortcutRow(title: "\(pack.shortName) so far", detail: Wording.verses(currentPackUpToCurrent.count)) { select(currentPackUpToCurrent) }
-        }
-
+    private var shortcuts: [(title: String, verses: [Verse])] {
+        var found: [(title: String, verses: [Verse])] = []
+        if let pack = currentPack { found.append(("\(pack.shortName) so far", currentPackUpToCurrent)) }
         let upToCurrent = versesUpToCurrent()
-        if !upToCurrent.isEmpty {
-            shortcutRow(
-                title: "Everything so far",
-                detail: Wording.verses(upToCurrent.count)
-            ) { select(upToCurrent) }
+        if !upToCurrent.isEmpty, upToCurrent.count != found.first?.verses.count {
+            found.append(("Everything so far", upToCurrent))
         }
-
         let starred = favorites.verses(in: visiblePacks)
-        if !starred.isEmpty {
-            shortcutRow(title: "Favourites", detail: "\(starred.count)") { select(starred) }
+        if !starred.isEmpty { found.append(("Favourites", starred)) }
+        return found
+    }
+
+    private var shortcutTiles: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            ForEach(shortcuts, id: \.title) { shortcut in
+                shortcutTile(shortcut.title, verses: shortcut.verses)
+            }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 2)
+        .listRowSeparator(.hidden)
     }
 
     /// Clearing the selection, in the navigation bar where Mail and Files put it.
@@ -224,25 +231,33 @@ struct TestSetupView: View {
         }
     }
 
-    /// A plain title-and-value row.
-    private func shortcutRow(title: String, detail: String,
-                             action: @escaping () -> Void) -> some View {
-        Button {
-            action()
+    private func shortcutTile(_ title: String, verses: [Verse]) -> some View {
+        let isOn = selectedVerseIds == Set(verses.map(\.id))
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return Button {
+            select(verses)
             HapticEngine.light()
         } label: {
-            HStack {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.callout)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppColour.ink)
-                Spacer()
-                Text(detail)
-                    .font(.subheadline)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                Text(Wording.verses(verses.count))
+                    .font(.footnote)
                     .foregroundStyle(AppColour.grey)
             }
-            .contentShape(Rectangle())
+            .multilineTextAlignment(.leading)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 64, maxHeight: .infinity, alignment: .topLeading)
+            .background(isOn ? AppColour.quiet : .clear, in: shape)
+            .overlay { shape.strokeBorder(isOn ? AppColour.ink : AppColour.fieldLine, lineWidth: 1) }
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     // MARK: - Pack Header Row

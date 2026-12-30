@@ -56,11 +56,9 @@ import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
 import joel.scripturememory.ui.components.BarPillButton
 import joel.scripturememory.ui.components.BottomActionBar
-import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.ReadableList
-import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.study.TestSessionScreen
@@ -283,23 +281,16 @@ fun TestSetupScreen() {
                         val shortcuts = buildList {
                             currentPack()?.let {
                                 val soFar = currentPackUpToCurrent()
-                                add(Triple("${it.shortName} so far", Wording.verses(soFar.size), soFar))
+                                add("${it.shortName} so far" to soFar)
                             }
-                            if (upToCurrent.isNotEmpty()) add(Triple("Everything so far", Wording.verses(upToCurrent.size), upToCurrent))
-                            if (starred.isNotEmpty()) add(Triple("Favourites", "${starred.size}", starred))
+                            if (upToCurrent.isNotEmpty() && upToCurrent.size != firstOrNull()?.second?.size) {
+                                add("Everything so far" to upToCurrent)
+                            }
+                            if (starred.isNotEmpty()) add("Favourites" to starred)
                         }
-                        shortcuts.forEachIndexed { index, (title, detail, verses) ->
-                            Column(Modifier) {
-                                if (index > 0) RowDivider()
-                                ListRow(
-                                    title = title,
-                                    value = detail,
-                                    onClick = {
-                                        select(verses)
-                                        HapticEngine.light()
-                                    },
-                                )
-                            }
+                        ShortcutTiles(shortcuts, selectedVerseIds) {
+                            select(it)
+                            HapticEngine.light()
                         }
                     }
                 }
