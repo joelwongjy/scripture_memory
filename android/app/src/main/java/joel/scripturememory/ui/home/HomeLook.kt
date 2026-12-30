@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -37,10 +38,13 @@ import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.packs.PackCover
 import joel.scripturememory.ui.packs.ShadowRadiusScale
+import joel.scripturememory.ui.pouch.PaperAppearance
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.CardTitleFamily
 import joel.scripturememory.ui.theme.InterText
+import joel.scripturememory.ui.theme.PouchInk
 import joel.scripturememory.ui.theme.isAccessibilityTextSize
 import kotlin.math.abs
 
@@ -92,12 +96,52 @@ internal fun PackFan(packs: List<Pack>, modifier: Modifier = Modifier, width: Dp
                     .rotate(turn * 9)
                     .width(width)
                     .objectShadow(shape)
-                    .border(1.dp, Color.White.copy(alpha = 0.7f), shape),
+                    .border(AppLayout.hairline, Color.Black.copy(alpha = 0.08f), shape),
                 cornerRadius = 7.dp,
                 showsShadow = false,
             )
         }
     }
+}
+
+private val verseLines = listOf(58.dp, 62.dp, 40.dp)
+
+@Composable
+internal fun VerseCardFan() {
+    PaperAppearance {
+        Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            VerseCardArt(Modifier.offset(x = 14.dp, y = 5.dp).rotate(9f)) {}
+            VerseCardArt(Modifier.offset(x = 3.dp, y = (-2).dp).rotate(1f)) {}
+            VerseCardArt(Modifier.offset(x = (-10).dp, y = 2.dp).rotate(-8f)) {
+                val ink = PouchInk.body(AppTheme.isDark)
+                val size = with(LocalDensity.current) { 11.dp.toSp() }
+                Text(
+                    "John 3:16",
+                    style = AppType.caption2.copy(fontFamily = CardTitleFamily, fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold),
+                    color = ink,
+                    maxLines = 1,
+                )
+                verseLines.forEach { line ->
+                    Box(Modifier.width(line).height(3.dp).background(ink.copy(alpha = 0.18f), CircleShape))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerseCardArt(modifier: Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(3.dp)
+    val dark = AppTheme.isDark
+    Column(
+        modifier
+            .size(84.dp, 84.dp / AppLayout.cardAspect)
+            .objectShadow(shape)
+            .background(PouchInk.paper(dark), shape)
+            .border(AppLayout.hairline, PouchInk.edgeLine(dark), shape)
+            .padding(horizontal = 9.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.5.dp),
+    ) { content() }
 }
 
 private val lineWidths = listOf(30.dp, 22.dp, 33.dp, 26.dp)

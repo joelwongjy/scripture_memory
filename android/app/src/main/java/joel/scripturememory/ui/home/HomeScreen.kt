@@ -38,7 +38,6 @@ import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.Catalogue
-import joel.scripturememory.model.DrawMemory
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.PackListLayout
@@ -142,9 +141,7 @@ fun HomeScreen() {
                 dailyReview(false)
             }
             if (packs.isNotEmpty()) {
-                val last = DrawMemory.load().packs.mapNotNull { name -> packs.firstOrNull { it.name == name } }
                 GroupCard(
-                    packs = last + packs.filter { it !in last },
                     onContest = { covers.present("contest") { dismiss -> ContestScreen(dismiss) } },
                     onDraw = { covers.present("verseDraw") { dismiss -> VerseDrawScreen(packs, dismiss) } },
                 )

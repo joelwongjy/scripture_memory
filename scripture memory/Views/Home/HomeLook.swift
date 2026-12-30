@@ -50,7 +50,7 @@ struct PackFan: View {
                 let offset = Double(i) - middle
                 PackCover(pack: pack, cornerRadius: 7, showsShadow: false)
                     .frame(width: width, height: width / AppLayout.cardAspect)
-                    .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.white.opacity(0.7), lineWidth: 1) }
+                    .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.black.opacity(0.08), lineWidth: 0.5) }
                     .shadow(color: .black.opacity(0.16), radius: 5, y: 3)
                     .rotationEffect(.degrees(offset * 9))
                     .offset(x: offset * width * 0.2, y: abs(offset) * 5 + offset * 3)
@@ -58,6 +58,42 @@ struct PackFan: View {
         }
         .frame(width: width * 1.45, height: width * 0.9)
         .accessibilityHidden(true)
+    }
+}
+
+struct VerseCardFan: View {
+    private static let width: CGFloat = 84
+    private static let lines: [CGFloat] = [58, 62, 40]
+
+    var body: some View {
+        ZStack {
+            card(isFront: false).rotationEffect(.degrees(9)).offset(x: 14, y: 5)
+            card(isFront: false).rotationEffect(.degrees(1)).offset(x: 3, y: -2)
+            card(isFront: true).rotationEffect(.degrees(-8)).offset(x: -10, y: 2)
+        }
+        .paperAppearance()
+        .accessibilityHidden(true)
+    }
+
+    private func card(isFront: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+        return VStack(alignment: .leading, spacing: 5) {
+            if isFront {
+                Text("John 3:16")
+                    .font(CardFont.font(.reference, size: 11).leading(.tight))
+                    .foregroundStyle(PouchInk.body)
+                    .fixedSize()
+                ForEach(Self.lines, id: \.self) { line in
+                    Capsule().fill(PouchInk.body.opacity(0.18)).frame(width: line, height: 3)
+                }
+            }
+        }
+        .dynamicTypeSize(.large)
+        .padding(9)
+        .frame(width: Self.width, height: Self.width / AppLayout.cardAspect, alignment: .topLeading)
+        .background(PouchInk.paper, in: shape)
+        .overlay { shape.strokeBorder(PouchInk.edgeLine, lineWidth: 0.5) }
+        .shadow(color: .black.opacity(0.14), radius: 5, y: 3)
     }
 }
 

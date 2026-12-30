@@ -32,7 +32,7 @@ enum TabCover {
                     .offset(x: 3, y: -1)
                 PackCover(pack: pack, cornerRadius: 3, showsShadow: false)
                     .frame(width: 28, height: 28 / AppLayout.cardAspect)
-                    .overlay { RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(.white, lineWidth: 0.75) }
+                    .overlay { RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(.black.opacity(0.12), lineWidth: 0.5) }
                     .rotationEffect(.degrees(-4))
                     .offset(x: -2, y: 1)
             }

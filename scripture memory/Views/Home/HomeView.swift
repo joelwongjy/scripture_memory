@@ -117,7 +117,7 @@ struct HomeView: View {
                 dailyReview
             }
             if !packs.isEmpty {
-                GroupCard(packs: drawPacks, onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
+                GroupCard(onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
             }
             if showAppIconNotice { appIconNotice }
         }
@@ -265,12 +265,6 @@ struct HomeView: View {
         guard let spot = forceCurrent ? current : featured else { return }
         Analytics.log(.packOpened(pack: spot.pack.name, from: .homeCard))
         cover = .pack(spot.pack, index: spot.indexInPack)
-    }
-
-    private var drawPacks: [Pack] {
-        let last = DrawMemory.load().packs
-        let remembered = last.compactMap { name in packs.first { $0.name == name } }
-        return remembered + packs.filter { !last.contains($0.name) }
     }
 
     private var packsLinkLabel: String {
