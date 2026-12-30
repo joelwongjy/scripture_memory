@@ -42,6 +42,15 @@ final class ContestStore: ObservableObject {
         return Array(all[...last])
     }
 
+    static func learntSoFar(in packs: [Pack]) -> Verse? {
+        let all = packs.flatMap(\.verses)
+        let learning = LearningStore.shared
+        if let current = learning.currentKey, let next = all.firstIndex(where: { $0.srsKey == current }), next > 0 {
+            return all[next - 1]
+        }
+        return all.last(where: learning.isLearnt) ?? packs.first { $0.verses.count >= defaultCount }?.verses.last
+    }
+
     static var ownPacks: [Pack] { UserPackStore.packs.filter { !testable($0).isEmpty } }
 
     static func testable(_ pack: Pack) -> [Verse] {

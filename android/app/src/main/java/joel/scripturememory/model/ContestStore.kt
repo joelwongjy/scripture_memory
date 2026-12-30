@@ -61,6 +61,14 @@ class ContestStore(private val defaults: AppDefaults) {
             return all.take(all.indexOfFirst { it.srsKey == upTo } + 1)
         }
 
+        fun learntSoFar(packs: List<Pack>): Verse? {
+            val all = packs.flatMap { it.verses }
+            val learning = LearningStore.shared
+            val next = all.indexOfFirst { it.srsKey == learning.currentKey }
+            if (next > 0) return all[next - 1]
+            return all.lastOrNull(learning::isLearnt) ?: packs.firstOrNull { it.verses.size >= defaultCount }?.verses?.lastOrNull()
+        }
+
         val ownPacks: List<Pack> get() = UserPackStore.packs.filter { testable(it).isNotEmpty() }
 
         fun testable(pack: Pack): List<Verse> = pack.verses.filter { it.book.isNotEmpty() && it.reference.isNotEmpty() }

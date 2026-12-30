@@ -4,7 +4,6 @@ struct ContestView: View {
     @AppStorage(BibleVersion.storageKey) private var bibleVersion: BibleVersion = .niv84
     @ObservedObject private var store = ContestStore.shared
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var last: Verse?
     @State private var count = ContestStore.defaultCount
@@ -47,7 +46,7 @@ struct ContestView: View {
     }
 
     private var pageTabs: some View {
-        TitleTabs(options: [("Verse list", false), ("Answers", true)],
+        UnderlineTabs(options: [("Verse list", false), ("Answers", true)],
                   selection: Binding(get: { store.test?.showsAnswers ?? false },
                                      set: { shows in
             guard shows != store.test?.showsAnswers else { return }
@@ -55,15 +54,15 @@ struct ContestView: View {
             store.test?.showsAnswers = shows
             HapticEngine.light()
         }))
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, AppLayout.screenMargin)
         .readableColumn()
+        .background(alignment: .bottom) { Rectangle().fill(AppColour.rule).frame(height: 1) }
         .background(AppColour.page)
     }
 
     private func restore() {
         guard last == nil else { return }
-        last = packs.flatMap(\.verses).first { $0.srsKey == store.lastVerse } ?? packs.last?.verses.last
+        last = packs.flatMap(\.verses).first { $0.srsKey == store.lastVerse } ?? ContestStore.learntSoFar(in: packs)
     }
 
     private func startOver() {
@@ -85,7 +84,8 @@ struct ContestView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 4) {
                         ListHeading("Test up to")
-                        ListNote("Tap the last pack you want to test.")
+                        ListNote(ownPacks.isEmpty ? "Every pack before the one you pick is included."
+                            : "Every pack before the one you pick is included. Tap your own packs to add or remove them.")
                     }
                     .padding(.bottom, 12)
                     ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
@@ -94,14 +94,16 @@ struct ContestView: View {
                             lastVerseRow(last, in: pack)
                         }
                     }
-                    ForEach(ownPacks, content: ownPackRow)
+                    ForEach(Array(ownPacks.enumerated()), id: \.element.id) { i, pack in
+                        ownPackRow(pack, at: i)
+                    }
                 }
                 .padding(.horizontal, AppLayout.screenMargin)
                 .padding(.vertical, 12)
                 .readableColumn()
             }
             .onAppear {
-                if let last, lastPackIndex > 3, lastPackIndex < packs.count - 1 { scroller.scrollTo(last.packName, anchor: .center) }
+                if let last, lastPackIndex > 3 { scroller.scrollTo(last.packName, anchor: .center) }
             }
         }
         .navigationTitle("Scripture Memory Contest")
@@ -120,9 +122,9 @@ struct ContestView: View {
         }
     }
 
-    private static let textInset: CGFloat = 46 + VerseRowLabel<EmptyView, EmptyView>.accessorySpacing
-
-    private var rowInset: CGFloat { typeSize.isAccessibilitySize ? 0 : Self.textInset }
+    private static let stripWidth: CGFloat = 60
+    private static let tileHeight: CGFloat = 42
+    private static let textInset: CGFloat = stripWidth + 14
 
     private func packRow(_ pack: Pack, at index: Int) -> some View {
         let isLast = index == lastPackIndex
@@ -131,7 +133,8 @@ struct ContestView: View {
             withAnimation(AppMotion.repeated) { last = pack.verses.last }
             HapticEngine.light()
         } label: {
-            rowLabel(pack, count: pack.verses.count, isIncluded: isIncluded, isFirst: index == 0)
+            rowLabel(pack, count: pack.verses.count, isOutlined: isLast,
+                     strip: isIncluded ? Strip(isTop: index == 0, isBottom: isLast) : nil, isFirst: index == 0)
         }
         .buttonStyle(.plain)
         .id(pack.name)
@@ -140,14 +143,17 @@ struct ContestView: View {
         .accessibilityAddTraits(isLast ? .isSelected : [])
     }
 
-    private func ownPackRow(_ pack: Pack) -> some View {
+    private func ownPackRow(_ pack: Pack, at index: Int) -> some View {
         let count = ContestStore.testable(pack).count
         let isIncluded = store.includes(pack)
         return Button {
             withAnimation(AppMotion.repeated) { store.include(pack, !isIncluded) }
             HapticEngine.light()
         } label: {
-            rowLabel(pack, count: count, isIncluded: isIncluded, isFirst: false)
+            rowLabel(pack, count: count, isOutlined: false,
+                     strip: isIncluded ? Strip(isTop: index == 0 || !store.includes(ownPacks[index - 1]),
+                                               isBottom: index == ownPacks.count - 1 || !store.includes(ownPacks[index + 1])) : nil,
+                     isFirst: false)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(pack.name), \(Wording.verses(count))")
@@ -155,14 +161,26 @@ struct ContestView: View {
         .accessibilityHint(isIncluded ? "Leaves this pack out" : "Adds this pack")
     }
 
-    private func rowLabel(_ pack: Pack, count: Int, isIncluded: Bool, isFirst: Bool) -> some View {
-        PackRowLabel(pack: pack, showsBadge: true, detail: Wording.verses(count)) {
-            Image(systemName: "checkmark")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(AppColour.ink)
-                .opacity(isIncluded ? 1 : 0)
+    private struct Strip {
+        let isTop: Bool
+        let isBottom: Bool
+    }
+
+    private func rowLabel(_ pack: Pack, count: Int, isOutlined: Bool, strip: Strip?, isFirst: Bool) -> some View {
+        HStack(spacing: Self.textInset - Self.stripWidth) {
+            PackBadge(pack: pack)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .inset(by: -2)
+                        .strokeBorder(isOutlined ? AppColour.ink : .clear, lineWidth: 1)
+                }
+                .frame(width: Self.stripWidth, height: Self.tileHeight)
+            PackRowLabel(pack: pack, detail: Wording.verses(count))
         }
         .padding(.vertical, 12)
+        .background(alignment: .leading) {
+            if let strip { stripShape(strip).frame(width: Self.stripWidth) }
+        }
         .overlay(alignment: .top) {
             if !isFirst { rowRule }
         }
@@ -170,7 +188,21 @@ struct ContestView: View {
     }
 
     private var rowRule: some View {
-        Rectangle().fill(AppColour.rule).frame(height: 1).padding(.leading, rowInset)
+        Rectangle().fill(AppColour.rule).frame(height: 1).padding(.leading, Self.textInset)
+    }
+
+    private func stripShape(_ strip: Strip) -> some View {
+        GeometryReader { geo in
+            let end = (geo.size.height - Self.tileHeight) / 2
+            let top = strip.isTop ? end : 0
+            let head: CGFloat = strip.isTop ? 12 : 0
+            let tail: CGFloat = strip.isBottom ? 12 : 0
+            UnevenRoundedRectangle(topLeadingRadius: head, bottomLeadingRadius: tail,
+                                   bottomTrailingRadius: tail, topTrailingRadius: head, style: .continuous)
+                .fill(AppColour.line)
+                .frame(height: max(0, geo.size.height - top - (strip.isBottom ? end : 0)))
+                .offset(y: top)
+        }
     }
 
     private func lastVerseRow(_ verse: Verse, in pack: Pack) -> some View {
@@ -184,7 +216,7 @@ struct ContestView: View {
                 RowChevron()
             }
             .foregroundStyle(AppColour.ink)
-            .padding(.leading, rowInset)
+            .padding(.leading, Self.textInset)
             .frame(minHeight: 48)
             .overlay(alignment: .top) { rowRule }
             .contentShape(Rectangle())
