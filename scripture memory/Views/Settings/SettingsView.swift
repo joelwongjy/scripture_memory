@@ -4,7 +4,7 @@ import UIKit
 struct SettingsView: View {
     @AppStorage(StudyMode.storageKey)          private var studyMode:    StudyMode    = .firstLetter
     @AppStorage(BibleVersion.storageKey)       private var bibleVersion: BibleVersion = .niv84
-    @AppStorage("hardMode")           private var hardMode:     Bool         = false
+    @AppStorage(WordHints.storageKey) private var wordHints = WordHints.saved()
     @AppStorage(NewCardCap.amountKey) private var newCapAmount:  Int        = NewCardCap.fallback.amount
     @AppStorage(NewCardCap.unitKey)   private var newCapUnit:    NewCapUnit = NewCardCap.fallback.unit
     @AppStorage(NewCardCap.dailyReviewCapKey) private var dailyReviewCap: Int = NewCardCap.dailyReviewCapDefault
@@ -81,7 +81,7 @@ struct SettingsView: View {
 
     private var loggedList: some View {
         list
-            .onNewValue(of: hardMode)           { logSetting("hardMode", "\($0)") }
+            .onNewValue(of: wordHints)          { logSetting("wordHints", $0.rawValue) }
             .onNewValue(of: newCapAmount)       { logSettingOnceSettled("newCards", "\($0)") }
             .onNewValue(of: newCapUnit)         { logSetting("newCardsPer", $0.rawValue) }
             .onNewValue(of: dailyReviewCap)     { logSettingOnceSettled("reviewsPerDay", "\($0)") }
@@ -94,6 +94,7 @@ struct SettingsView: View {
         AppList {
             Group {
                 studySection
+                if studyMode.usesWordBlanks { wordHintsSection }
                 learningSection
                 dailyReviewSection
                 remindersSection
@@ -112,21 +113,32 @@ struct SettingsView: View {
     private var studySection: some View {
         AppSection(title: "Study") {
             ForEach(StudyMode.allCases, id: \.self) { mode in
-                Button { studyModeSelection.wrappedValue = mode } label: {
-                    HStack(spacing: 12) {
-                        explained(mode.displayName, mode.instructions)
-                        Spacer(minLength: 0)
-                        Radio(isOn: mode == studyMode)
-                    }
-                    .contentShape(Rectangle())
+                choice(mode.displayName, mode.instructions, isOn: mode == studyMode) {
+                    studyModeSelection.wrappedValue = mode
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(mode == studyMode ? .isSelected : [])
-            }
-            if studyMode.usesWordBlanks {
-                Toggle(isOn: $hardMode) { explained("Hard mode", "Hides the word blanks.") }
             }
         }
+    }
+
+    private var wordHintsSection: some View {
+        AppSection(title: "Word blanks") {
+            ForEach(WordHints.allCases, id: \.self) { hints in
+                choice(hints.displayName, hints.explanation, isOn: hints == wordHints) { wordHints = hints }
+            }
+        }
+    }
+
+    private func choice(_ title: String, _ detail: String, isOn: Bool, pick: @escaping () -> Void) -> some View {
+        Button(action: pick) {
+            HStack(spacing: 12) {
+                explained(title, detail)
+                Spacer(minLength: 0)
+                Radio(isOn: isOn)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func explained(_ title: String, _ detail: String) -> some View {

@@ -29,6 +29,7 @@ import joel.scripturememory.model.SubmitField
 import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.TestSessionViewModel
 import joel.scripturememory.model.Verse
+import joel.scripturememory.model.WordHints
 import joel.scripturememory.model.grade
 import joel.scripturememory.model.undoLastGrade
 import joel.scripturememory.system.Analytics
@@ -36,11 +37,11 @@ import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.system.SpeechRecognizer
 import joel.scripturememory.ui.components.UndoToastState
 import joel.scripturememory.ui.theme.AppMotion
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 private const val refocusDelayMillis = 100L
 private const val focusRetryMillis = 120L
@@ -441,7 +442,7 @@ internal class TestSessionState(
                     kind = analyticsKind,
                     cards = vm.verses.size,
                     studyMode = studyMode.rawValue,
-                    hardMode = studyMode.usesWordBlanks && AppDefaults.standard.getBool("hardMode") == true,
+                    wordHints = WordHints.saved().name.takeIf { studyMode.usesWordBlanks },
                     newCards = newCards,
                     learningCards = learningCards,
                     dueCards = dueCards,

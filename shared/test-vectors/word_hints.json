@@ -1,0 +1,256 @@
+{
+  "description": "WordHints: how far the blanks have faded for a review state, which of nine words keep a blank at each step (1 is a blank), and what a screen reader says.",
+  "faded": [
+    {
+      "setting": "fading",
+      "phase": null,
+      "interval": 0,
+      "faded": 0
+    },
+    {
+      "setting": "fading",
+      "phase": "learning",
+      "interval": 0,
+      "faded": 0
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 1,
+      "faded": 1
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 1.9,
+      "faded": 1
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 2,
+      "faded": 2
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 2.5,
+      "faded": 2
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 6.9,
+      "faded": 2
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 7,
+      "faded": 3
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 15.6,
+      "faded": 3
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 21,
+      "faded": 4
+    },
+    {
+      "setting": "fading",
+      "phase": "review",
+      "interval": 90,
+      "faded": 4
+    },
+    {
+      "setting": "always",
+      "phase": null,
+      "interval": 0,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "learning",
+      "interval": 0,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 1,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 1.9,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 2,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 2.5,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 6.9,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 7,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 15.6,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 21,
+      "faded": 0
+    },
+    {
+      "setting": "always",
+      "phase": "review",
+      "interval": 90,
+      "faded": 0
+    },
+    {
+      "setting": "never",
+      "phase": null,
+      "interval": 0,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "learning",
+      "interval": 0,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 1,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 1.9,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 2,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 2.5,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 6.9,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 7,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 15.6,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 21,
+      "faded": 4
+    },
+    {
+      "setting": "never",
+      "phase": "review",
+      "interval": 90,
+      "faded": 4
+    }
+  ],
+  "blanks": [
+    "111111111",
+    "111011101",
+    "101010101",
+    "100010001",
+    "000000000"
+  ],
+  "spoken": [
+    {
+      "section": "Verse",
+      "words": [
+        "For",
+        "God",
+        "so",
+        "loved"
+      ],
+      "revealed": 0,
+      "spoken": "Verse. 4 words left"
+    },
+    {
+      "section": "Verse",
+      "words": [
+        "For",
+        "God",
+        "so",
+        "loved"
+      ],
+      "revealed": 2,
+      "spoken": "Verse. For God. 2 words left"
+    },
+    {
+      "section": "Verse",
+      "words": [
+        "For",
+        "God",
+        "so",
+        "loved"
+      ],
+      "revealed": 3,
+      "spoken": "Verse. For God so. 1 word left"
+    },
+    {
+      "section": "Verse",
+      "words": [
+        "For",
+        "God",
+        "so",
+        "loved"
+      ],
+      "revealed": 4,
+      "spoken": "Verse. For God so loved. Complete"
+    }
+  ]
+}

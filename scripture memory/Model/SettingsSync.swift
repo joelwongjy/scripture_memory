@@ -13,7 +13,8 @@ final class SettingsSync {
         StudyMode.storageKey,
         SRSQueueBuilder.NewCardPolicy.reviewsKnownKey,
         CardAppearance.storageKey,
-        "hardMode",
+        WordHints.storageKey,
+        WordHints.hardModeKey,
         "userVerse.lastTranslation.v1",
     ]
 

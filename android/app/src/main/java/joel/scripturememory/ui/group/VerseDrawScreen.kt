@@ -119,7 +119,6 @@ import joel.scripturememory.ui.pouch.PouchMetrics
 import joel.scripturememory.ui.pouch.PouchScene
 import joel.scripturememory.ui.pouch.PouchSlots
 import joel.scripturememory.ui.pouch.PouchVerseCard
-import joel.scripturememory.ui.pouch.listCardShadow
 import joel.scripturememory.ui.quiz.shortName
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
@@ -261,7 +260,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
         used = used + identities[flow.selected]
         val other = deck.indices.filter { it != flow.selected }
         val choice = VerseDraw.pick(1, other.map(identities::get), used).firstOrNull() ?: return
-        scope.launch { flow.go(other[choice], AppMotion.smooth(800)) }
+        scope.launch { flow.go(other[choice], AppMotion.glide()) }
     }
 
     DismissOnBack {
@@ -551,7 +550,7 @@ private fun Table(
                             .then(if (enabled && i != flow.selected) Modifier.pressable { onTapCard(i) } else Modifier),
                     ) {
                         PaperAppearance {
-                            PouchVerseCard(verse, isLearnt = false, width = measured, modifier = Modifier.listCardShadow())
+                            PouchVerseCard(verse, isLearnt = false, width = measured)
                         }
                     }
                 }

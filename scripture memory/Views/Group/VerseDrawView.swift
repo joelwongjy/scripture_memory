@@ -279,7 +279,6 @@ struct VerseDrawView: View {
                 } label: {
                     PouchVerseCard(verse: verse, isLearnt: false, width: layout.cardWidth) { EmptyView() }
                         .paperAppearance()
-                        .listCardShadow()
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(CardButtonStyle())
@@ -310,7 +309,7 @@ struct VerseDrawView: View {
         let other = deck.indices.filter { deck[$0].srsKey != centred }
         guard let choice = VerseDraw.pick(1, from: other.map { identities[$0] }, avoiding: used).first else { return }
         let i = other[choice]
-        withAnimation(AppMotion.reduceMotion ? nil : .smooth(duration: 0.8)) { centred = deck[i].srsKey }
+        withAnimation(AppMotion.reduceMotion ? nil : .smooth(duration: 0.5)) { centred = deck[i].srsKey }
     }
 
     // MARK: - Packs

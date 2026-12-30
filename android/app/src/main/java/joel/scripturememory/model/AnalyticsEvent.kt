@@ -192,7 +192,7 @@ data class StudySessionStart(
     val kind: StudySessionKind,
     val cards: Int,
     val studyMode: String,
-    val hardMode: Boolean,
+    val wordHints: String? = null,
     val newCards: Int = 0,
     val learningCards: Int = 0,
     val dueCards: Int = 0,
@@ -205,7 +205,7 @@ data class StudySessionStart(
         get() = buildMap {
             put("cards", AnalyticsRange.count(cards))
             put("studyMode", studyMode)
-            put("hardMode", hardMode.toString())
+            wordHints?.let { put("wordHints", it) }
             if (kind == StudySessionKind.review) {
                 put("new", AnalyticsRange.count(newCards))
                 put("learning", AnalyticsRange.count(learningCards))

@@ -82,6 +82,28 @@ extension View {
     }
 }
 
+/// Two fixed shadows that trade places as a card leaves the page: tight and
+/// dark while it rests, wide and soft once it's up.
+struct CardHeightShadow: View, Animatable {
+    var height: Double
+
+    var animatableData: Double {
+        get { height }
+        set { height = newValue }
+    }
+
+    var body: some View {
+        let h = min(1, max(0, height))
+        let paper = RoundedRectangle(cornerRadius: 2, style: .continuous).fill(PouchInk.paper)
+        ZStack {
+            paper.listCardShadow().opacity(1 - min(1, h / 0.6))
+            paper.shadow(color: .black.opacity(0.14), radius: 24, y: 14).opacity(h)
+        }
+        .paperAppearance()
+        .accessibilityHidden(true)
+    }
+}
+
 // A badge has no effect on the paper bounds or the spacing between cards.
 private struct ActivityBadge: ViewModifier {
     let verse: Verse?
@@ -309,7 +331,6 @@ struct PackRecallCard: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.1), value: revealed)
         .id(verse.id)
         .paperAppearance()
-        .listCardShadow()
         .contentShape(Rectangle())
     }
 }

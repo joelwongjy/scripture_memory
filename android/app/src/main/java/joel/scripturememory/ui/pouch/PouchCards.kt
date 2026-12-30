@@ -101,6 +101,15 @@ internal fun Modifier.listCardShadow(amount: () -> Float = { 1f }): Modifier =
         offset = Offset(0f, 4.dp.toPx())
     }
 
+internal fun Modifier.cardHeightShadow(height: () -> Float): Modifier =
+    listCardShadow { 1f - (height() / 0.6f).coerceIn(0f, 1f) }
+        .dropShadow(paperCorner) {
+            radius = 24.dp.toPx() * ShadowRadiusScale
+            color = Color.Black
+            alpha = 0.14f * max(height().coerceIn(0f, 1f), shadowWarmup)
+            offset = Offset(0f, 14.dp.toPx())
+        }
+
 @Composable
 internal fun verseActivity(verse: Verse): SRSCardState.Activity? {
     val store = SRSStore.shared
@@ -340,13 +349,13 @@ internal fun PouchVerseCard(
 }
 
 @Composable
-internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean) {
+internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean, height: () -> Float = { 0f }) {
     val measuredWidth = with(LocalDensity.current) { width.roundToPx().toDp() }
     key(verse.id) {
         PaperAppearance {
             Crossfade(
                 targetState = revealed,
-                modifier = Modifier.listCardShadow().background(PouchInk.paper(AppTheme.isDark), paperCorner),
+                modifier = Modifier.cardHeightShadow(height).background(PouchInk.paper(AppTheme.isDark), paperCorner),
                 animationSpec = tween(if (AppMotion.reduceMotion) 0 else 100),
                 label = "Reveal verse",
             ) { showAnswer ->

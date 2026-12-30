@@ -34,6 +34,7 @@ let package = Package(
                 "AnkiVerseImport.swift",
                 "BibleReference.swift",
                 "VersePlace.swift",
+                "WordHints.swift",
                 "PastedVerse.swift",
                 "UserPack.swift",
                 "OwnPackDocument.swift",

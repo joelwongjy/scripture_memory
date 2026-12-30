@@ -31,12 +31,15 @@ enum HapticEngine {
     }
 
     static let packOpen: [Beat] = [
-        Beat(time: 0, intensity: 0.85, sharpness: 0.3),
+        Beat(time: 0, intensity: 0.25, sharpness: 0.5),
+        Beat(time: 0.3, intensity: 0.7, sharpness: 0.3),
         Beat(time: 0.34, intensity: 0.2, sharpness: 0.3, duration: 0.2),
         Beat(time: 0.6, intensity: 0.55, sharpness: 0.75),
         Beat(time: 0.66, intensity: 0.42, sharpness: 0.8),
         Beat(time: 0.72, intensity: 0.3, sharpness: 0.85),
     ]
+
+    static let cardLanded: [Beat] = [Beat(time: 0, intensity: 0.45, sharpness: 0.35)]
 
     static let packClose: [Beat] = [
         Beat(time: 0, intensity: 0.3, sharpness: 0.85),

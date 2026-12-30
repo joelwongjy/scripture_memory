@@ -158,7 +158,7 @@ struct StudySessionStart: Equatable {
     var kind: StudySessionKind
     var cards: Int
     var studyMode: String
-    var hardMode: Bool
+    var wordHints: String?
     var newCards = 0
     var learningCards = 0
     var dueCards = 0
@@ -168,7 +168,8 @@ struct StudySessionStart: Equatable {
     var entry: PracticeEntry?
 
     var parameters: [String: String] {
-        var p = ["cards": AnalyticsRange.count(cards), "studyMode": studyMode, "hardMode": String(hardMode)]
+        var p = ["cards": AnalyticsRange.count(cards), "studyMode": studyMode]
+        if let wordHints { p["wordHints"] = wordHints }
         if kind == .review {
             p["new"] = AnalyticsRange.count(newCards)
             p["learning"] = AnalyticsRange.count(learningCards)

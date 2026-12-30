@@ -43,6 +43,9 @@ object AppMotion {
     fun <T> settle(): FiniteAnimationSpec<T> =
         if (reduceMotion) tween(150) else springFor(0.35f, 0.88f)
 
+    fun <T> glide(): FiniteAnimationSpec<T> =
+        if (reduceMotion) tween(150) else springFor(0.5f, 1f)
+
     private fun <T> springFor(response: Float, damping: Float): FiniteAnimationSpec<T> {
         val omega = (2 * PI / response).toFloat()
         return spring(damping, omega * omega)
