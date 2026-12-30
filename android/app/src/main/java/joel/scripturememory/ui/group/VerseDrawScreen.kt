@@ -49,10 +49,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -90,6 +90,7 @@ import joel.scripturememory.ui.components.AppSheet
 import joel.scripturememory.ui.components.BarIconButton
 import joel.scripturememory.ui.components.BottomActionBar
 import joel.scripturememory.ui.components.BoxShape
+import joel.scripturememory.ui.components.ChoicePill
 import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.DismissOnBack
 import joel.scripturememory.ui.components.Divider
@@ -101,9 +102,11 @@ import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TopBar
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.dimOnPress
-import joel.scripturememory.ui.components.floatingCard
+import joel.scripturememory.ui.components.fieldBox
+import joel.scripturememory.ui.components.outlined
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.readableColumn
+import joel.scripturememory.ui.components.rememberScrollEdge
 import joel.scripturememory.ui.packs.PackBadge
 import joel.scripturememory.ui.packs.PackCover
 import joel.scripturememory.ui.packs.tint
@@ -122,6 +125,7 @@ import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.delay
@@ -269,14 +273,16 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
     }
 
     val title = when {
-        choosing -> if (isAdding) "Add a Pack" else "Choose a Pack"
-        opened.size > 1 -> "${opened.size} Packs"
+        choosing -> if (isAdding) "Add a pack" else "Choose a pack"
+        opened.size > 1 -> "${opened.size} packs"
         else -> opened.firstOrNull()?.shortName.orEmpty()
     }
 
-    Column(Modifier.fillMaxSize().background(colors.background)) {
+    val edge = rememberScrollEdge()
+    Column(Modifier.fillMaxSize().background(colors.background).nestedScroll(edge)) {
         TopBar(
             title,
+            showsBackground = edge.isScrolled,
             leading = { CloseButton(::close) },
             actions = {
                 if (!choosing) {
@@ -337,7 +343,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
                     .then(if (choosing) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 BottomActionBar(Modifier.background(colors.background).background(colors.chrome).navigationBarsPadding()) {
-                    PrimaryButton("Random Verse", Modifier.readableColumn(), enabled = deck.isNotEmpty(), onClick = ::pick)
+                    PrimaryButton("Random verse", Modifier.readableColumn(), enabled = deck.isNotEmpty(), onClick = ::pick)
                 }
             }
         }
@@ -628,7 +634,7 @@ private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) ->
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = AppLayout.screenMargin)
                 .padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -640,7 +646,7 @@ private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) ->
                     isOn = end == kind,
                     modifier = Modifier.weight(1f),
                 ) {
-                    HapticEngine.soft()
+                    HapticEngine.light()
                     end = kind
                     scope.launch { list.animateScrollToItem((index - 1).coerceAtLeast(0)) }
                 }
@@ -654,25 +660,23 @@ private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) ->
                 onChange(span.endingAt(it))
             }
         }
-        Divider()
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 24.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            TextButton("Use All") {
+        val useAll = @Composable {
+            TextButton("Use all verses") {
                 onChange(VerseSpan(span.count))
                 sheet.dismiss()
             }
-            Box(
-                Modifier
-                    .pressable { sheet.dismiss() }
-                    .background(colors.accent, BoxShape)
-                    .heightIn(min = 50.dp)
-                    .padding(horizontal = 28.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("Draw from ${Wording.verses(span.size)}", style = AppType.headline, color = colors.onAccent)
+        }
+        BottomActionBar {
+            if (isAccessibilityTextSize()) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PrimaryButton("Draw from ${Wording.verses(span.size)}", onClick = sheet.dismiss)
+                    useAll()
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    useAll()
+                    PrimaryButton("Draw from ${Wording.verses(span.size)}", Modifier.weight(1f), onClick = sheet.dismiss)
+                }
             }
         }
     }
@@ -683,12 +687,11 @@ private fun Pack.place(index: Int) = "${number(index)}  ${verses[index].shortRef
 @Composable
 private fun SpanField(label: String, answer: String, isOn: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = AppTheme.colors
-    val outline by animateColorAsState(if (isOn) colors.accent else colors.line, AppMotion.repeated(), label = "field")
     Column(
         modifier
             .semantics(mergeDescendants = true) { selected = isOn }
             .dimOnPress(onClick = onClick)
-            .border(if (isOn) 2.dp else 1.dp, outline, BoxShape)
+            .fieldBox(isOn)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -708,7 +711,7 @@ private fun ColumnScope.SpanVerses(pack: Pack, span: VerseSpan, state: LazyListS
     LazyColumn(
         Modifier.weight(1f).fillMaxWidth(),
         state = state,
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = AppLayout.screenMargin, end = AppLayout.screenMargin, bottom = 16.dp),
     ) {
         items(pack.verses.indices.toList(), key = { it }) { index ->
             val verse = pack.verses[index]
@@ -734,7 +737,7 @@ private fun ColumnScope.SpanVerses(pack: Pack, span: VerseSpan, state: LazyListS
                     isEnd = index == span.first || index == span.last,
                     isInside = index in span.first..span.last,
                     spoken = when {
-                        index == span.first && index == span.last -> "The only verse"
+                        index == span.first && index == span.last -> "From and up to"
                         index == span.first -> "From"
                         index == span.last -> "Up to"
                         index in span.first..span.last -> "Included"
@@ -754,33 +757,14 @@ private fun ColumnScope.SpanVerses(pack: Pack, span: VerseSpan, state: LazyListS
         val shown by remember { derivedStateOf { state.firstVisibleItemIndex } }
         Divider()
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = AppLayout.screenMargin, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             starts.forEachIndexed { i, start ->
                 val isOn = shown >= start && shown < (starts.getOrNull(i + 1) ?: pack.verses.size)
-                Box(
-                    Modifier
-                        .semantics(mergeDescendants = true) { selected = isOn }
-                        .pressable {
-                            HapticEngine.soft()
-                            scope.launch { state.animateScrollToItem(start) }
-                        }
-                        .border(
-                            if (isOn) 1.5.dp else 1.dp,
-                            if (isOn) colors.label else colors.line,
-                            RoundedCornerShape(percent = 50),
-                        )
-                        .heightIn(min = 44.dp)
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        pack.verses[start].part,
-                        style = AppType.footnote.copy(fontWeight = FontWeight.Medium),
-                        color = colors.label,
-                        maxLines = 1,
-                    )
+                ChoicePill(pack.verses[start].part, isOn) {
+                    HapticEngine.light()
+                    scope.launch { state.animateScrollToItem(start) }
                 }
             }
         }
@@ -810,7 +794,7 @@ private fun SpanRow(
                 if (spoken.isNotEmpty()) stateDescription = spoken
             }
             .dimOnPress {
-                HapticEngine.soft()
+                HapticEngine.light()
                 onClick()
             }
             .padding(vertical = 8.dp),
@@ -842,18 +826,18 @@ private fun ResumeRow(packs: List<Pack>, span: (Pack) -> VerseSpan, onClick: () 
             .padding(bottom = AppLayout.screenMargin)
             .semantics(mergeDescendants = true) {}
             .pressable(onClick = onClick)
-            .floatingCard(RoundedCornerShape(20.dp))
+            .outlined()
             .padding(horizontal = AppLayout.panelPadding, vertical = AppLayout.panelRowPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Same as Last Time", style = AppType.body.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
+            Text("Same as last time", style = AppType.body.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
             packs.forEach { pack ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PackBadge(pack)
                     Text(
-                        "${pack.shortName}, ${span(pack).label(pack::number)}",
+                        if (span(pack).isWhole) "All of ${pack.shortName}" else "${pack.shortName}, ${span(pack).label(pack::number)}",
                         style = AppType.subheadline,
                         color = colors.secondaryLabel,
                     )
@@ -884,6 +868,6 @@ private fun AddPackSlot(m: PouchMetrics, enabled: Boolean, onClick: () -> Unit, 
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         Icon(R.drawable.ic_plus, size = 20.dp, tint = colors.accent)
-        Text("Add Pack", style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
+        Text("Add pack", style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
     }
 }

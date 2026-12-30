@@ -51,7 +51,7 @@ struct StartingPointScreen: View {
                             header: "Or pick the verse you’re learning next",
                             note: "Verses before it are marked as learnt.") { pending = $0 }
         }
-        .navigationTitle(isOnboarding ? "Your Starting Point" : "Current Verse")
+        .navigationTitle(isOnboarding ? "Your starting point" : "Current verse")
         .pageBar()
         .safeAreaInset(edge: .bottom, spacing: 0) { confirmBar }
         .toolbar {
@@ -63,7 +63,7 @@ struct StartingPointScreen: View {
 
     private var confirmBar: some View {
         BottomActionBar {
-            PrimaryActionButton(title: pending.map { "Start at \($0.book) \($0.reference)" } ?? "Choose a Verse",
+            PrimaryActionButton(title: pending.map { "Start at \($0.book) \($0.reference)" } ?? "Choose a verse",
                                 isEnabled: pending != nil) {
                 guard let pending else { return }
                 HapticEngine.light()
@@ -71,7 +71,7 @@ struct StartingPointScreen: View {
             }
             .alert(pending.map { "Move back to \($0.book) \($0.reference)?" } ?? "", isPresented: $confirmsMoveBack, presenting: pending) { verse in
                 Button("Cancel", role: .cancel) {}
-                Button("Move Back", role: .destructive) { onPick(verse) }
+                Button("Move back", role: .destructive) { onPick(verse) }
             } message: { verse in
                 Text("\(Wording.verses(unlearnt(by: verse))) will be marked as not learnt.")
             }

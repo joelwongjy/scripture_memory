@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -150,12 +151,12 @@ fun ToggleRow(
                 Text(subtitle, Modifier.padding(top = 2.dp), style = AppType.footnote, color = colors.secondaryLabel)
             }
         }
-        ToggleTrack(checked)
+        ToggleTrack(checked, enabled = enabled)
     }
 }
 
 @Composable
-fun ToggleTrack(checked: Boolean, tint: Color = AppTheme.colors.accent) {
+fun ToggleTrack(checked: Boolean, tint: Color = AppTheme.colors.accent, enabled: Boolean = true) {
     val colors = AppTheme.colors
     val track by animateColorAsState(if (checked) tint else colors.line, AppMotion.control(), label = "track")
     val knob by animateColorAsState(if (checked) colors.onAccent else Color.White, AppMotion.control(), label = "knob")
@@ -163,6 +164,7 @@ fun ToggleTrack(checked: Boolean, tint: Color = AppTheme.colors.accent) {
     Box(
         Modifier
             .size(width = 48.dp, height = 30.dp)
+            .alpha(if (enabled) 1f else 0.4f)
             .clip(RoundedCornerShape(percent = 50))
             .background(track),
     ) {

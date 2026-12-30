@@ -280,14 +280,14 @@ fun StudyActionButton(
 
 @Composable
 fun TryAgainButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    StudyActionButton("Try Again", modifier, icon = R.drawable.ic_arrow_counter_clockwise, onClick = onClick)
+    StudyActionButton("Try again", modifier, icon = R.drawable.ic_arrow_counter_clockwise, onClick = onClick)
 }
 
 @Composable
 fun MarkCompleteButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.semantics { contentDescription = "Mark current verse as complete" }) {
+    Box(modifier.semantics { contentDescription = "Mark as learnt" }) {
         StudyActionButton(
-            "Complete",
+            "Mark learnt",
             onClick = onClick,
         )
     }
@@ -311,8 +311,8 @@ fun SubmitAnswerRow(
         StudyActionButton(
             "Submit",
             Modifier.weight(1f),
-            foreground = colors.onAccent,
-            background = if (canSubmit) colors.accent else colors.tertiaryLabel,
+            foreground = if (canSubmit) colors.onAccent else colors.secondaryLabel,
+            background = if (canSubmit) colors.accent else colors.fill,
             enabled = canSubmit,
             onClick = onSubmit,
         )

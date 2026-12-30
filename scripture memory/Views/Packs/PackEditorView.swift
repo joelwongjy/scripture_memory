@@ -38,17 +38,17 @@ struct PackEditorView: View {
                 if let pack { cardsSection(pack) }
                 if pack != nil {
                     AppSection {
-                        Button("Delete Pack", role: .destructive) { confirmDelete = true }
+                        Button("Delete pack", role: .destructive) { confirmDelete = true }
                             .foregroundStyle(AppColour.wrong)
                     }
                 }
             }
-            .navigationTitle(pack == nil ? "New Pack" : "Edit Pack")
+            .navigationTitle(pack == nil ? "New pack" : "Edit pack")
             .pageBar()
             .toolbar { toolbar }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if pack == nil {
-                    BottomActionBar { PrimaryActionButton(title: "Create Pack", action: create) }
+                    BottomActionBar { PrimaryActionButton(title: "Create pack", action: create) }
                 }
             }
             .sheet(item: $verseSheet) { sheet in
@@ -56,7 +56,7 @@ struct PackEditorView: View {
             }
             .alert("Delete \(pack?.name ?? "this pack")?", isPresented: $confirmDelete) {
                 Button("Cancel", role: .cancel) {}
-                Button("Delete Pack", role: .destructive) {
+                Button("Delete pack", role: .destructive) {
                     if let packID { store.deletePack(id: packID) }
                     dismiss()
                 }
@@ -67,7 +67,7 @@ struct PackEditorView: View {
                 get: { !deletingVerses.isEmpty }, set: { if !$0 { deletingVerses = [] } }
             ), presenting: deletingVerses.isEmpty ? nil : deletingVerses) { verses in
                 Button("Cancel", role: .cancel) {}
-                Button("Delete Verse", role: .destructive) {
+                Button("Delete verse", role: .destructive) {
                     if let packID { store.deleteVerses(Set(verses.map(\.id)), in: packID) }
                 }
             } message: { _ in
@@ -93,7 +93,7 @@ struct PackEditorView: View {
                 PackCover(pack: preview)
                     .containerRelativeFrame(.horizontal) { width, _ in width * 0.62 }
                     .accessibilityHidden(true)
-                    .animation(.smooth(duration: 0.24), value: color)
+                    .animation(AppMotion.repeated, value: color)
                 LabelledField(label: "Pack name", example: suggestedName, text: $name,
                               focus: $nameFocused, field: true, keepsExample: true)
                     .textInputAutocapitalization(.words)
@@ -110,7 +110,7 @@ struct PackEditorView: View {
     private func cardsSection(_ pack: UserPack) -> some View {
         AppSection {
             HStack {
-                ListHeading("Cards")
+                ListHeading("Verses")
                 Spacer()
                 if !pack.verses.isEmpty {
                     EditButton().textAction(.body)
@@ -126,7 +126,7 @@ struct PackEditorView: View {
                         .font(.title2)
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(AppColour.onInk, AppColour.ink)
-                    Text("Add Verse")
+                    Text("Add verse")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -191,8 +191,8 @@ struct PackEditorView: View {
 
 extension UserPack {
     var deletionMessage: String {
-        verses.count == 1 ? "Deletes 1 card and its history on all your devices."
-                          : "Deletes \(verses.count) cards and their history on all your devices."
+        verses.count == 1 ? "Deletes 1 verse and its review history on all your devices."
+                          : "Deletes \(verses.count) verses and their review history on all your devices."
     }
 }
 

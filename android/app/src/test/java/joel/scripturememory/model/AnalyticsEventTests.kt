@@ -92,9 +92,12 @@ class AnalyticsEventTests {
 
     @Test
     fun testTestingEachOtherSaysHowItWasUsed() {
-        val contest = AnalyticsEvent.ContestCreated(15, "TMS 60", false)
+        val contest = AnalyticsEvent.ContestCreated(15, "TMS 60", false, 1)
         assertEquals("Contest.created", contest.name)
-        assertEquals(mapOf("verses" to "11-20", "pack" to "TMS 60", "wholePack" to "false"), contest.parameters)
+        assertEquals(
+            mapOf("verses" to "11-20", "pack" to "TMS 60", "wholePack" to "false", "ownPacks" to "1"),
+            contest.parameters,
+        )
         assertEquals("Contest.answersViewed", AnalyticsEvent.ContestAnswersViewed.name)
         val draw = AnalyticsEvent.VerseDrawEnded(2, 7, true)
         assertEquals("VerseDraw.ended", draw.name)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -40,6 +42,9 @@ import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Verse
+import joel.scripturememory.model.Wording
+import joel.scripturememory.ui.components.ChoicePill
+import joel.scripturememory.ui.components.CompactPrimaryButton
 import joel.scripturememory.ui.components.DisclosureChevron
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Icon
@@ -87,6 +92,19 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, note: S
     Column(modifier.padding(top = 24.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ListHeading(title)
         if (note != null) ListNote(note)
+    }
+}
+
+@Composable
+internal fun ShortcutPills(shortcuts: List<Pair<String, List<Verse>>>, selected: Set<Int>, onSelect: (List<Verse>) -> Unit) {
+    Row(
+        Modifier.padding(top = 8.dp).fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        shortcuts.forEach { (title, verses) ->
+            val isOn = selected == verses.map { it.id }.toSet()
+            ChoicePill(title, isOn, spoken = "$title, ${Wording.verses(verses.size)}") { onSelect(verses) }
+        }
     }
 }
 
@@ -270,19 +288,7 @@ internal fun ResumeRow(
                     Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(CapsuleShape).background(colors.accent))
                 }
             }
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.accent)
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
-            ) {
-                Text(
-                    "Resume",
-                    style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.onAccent,
-                    maxLines = 1,
-                )
-            }
+            CompactPrimaryButton("Resume", onClick = onResume)
         }
     }
 }

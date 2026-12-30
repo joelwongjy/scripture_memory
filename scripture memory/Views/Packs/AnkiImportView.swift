@@ -67,9 +67,10 @@ struct AnkiImportView: View {
         case .review(let plan):
             review(plan)
         case .failed(let message):
-            EmptyMessage(title: "Couldn’t Read This File", symbol: "doc.questionmark", message: message) {
-                Button("Choose Another File") { choosing = true }
-                    .buttonStyle(InkButtonStyle(fills: false))
+            EmptyMessage(title: "Couldn’t read this file", symbol: "doc.questionmark", message: message) {
+                Button("Choose another file") { choosing = true }
+                    .buttonStyle(InkButtonStyle())
+                    .fixedSize()
             }
             .background(AppColour.page)
         case .done(let summary):
@@ -80,7 +81,7 @@ struct AnkiImportView: View {
     private var intro: some View {
         AppList {
             AppSection {
-                ScreenIntro(symbol: "square.and.arrow.down", title: "Bring your deck",
+                ScreenIntro(symbol: "square.and.arrow.down", title: "Import your Anki deck",
                             message: "Your verses and review schedule come with it.")
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
@@ -88,15 +89,11 @@ struct AnkiImportView: View {
             }
             AppSection(title: "Export from Anki", footer: "Works with AnkiMobile, AnkiDroid and desktop Anki.") {
                 step(1, "Choose your deck, then Export.")
-                step(2, "Pick Anki Deck Package, with scheduling.")
+                step(2, "Choose Anki Deck Package and include scheduling.")
                 step(3, "Save to Files, then choose it below.")
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            PrimaryActionButton(title: "Choose File") { choosing = true }
-            .padding(.horizontal, AppLayout.screenMargin)
-            .padding(.bottom, 8)
-        }
+        .bottomAction("Choose file") { choosing = true }
     }
 
     private func step(_ number: Int, _ text: String) -> some View {
@@ -113,8 +110,8 @@ struct AnkiImportView: View {
             }
             if !plan.matches.isEmpty {
                 AppSection(title: plan.matches.count == 1 ? "1 verse already in the app" : "\(plan.matches.count) verses already in the app",
-                           footer: "Matching text and translations use the built-in cards. Your newer reviews stay in place.") {
-                    Toggle("Keep Anki Progress", isOn: $includeMatches)
+                           footer: "These won't be added again. Any newer reviews in this app are kept.") {
+                    Toggle("Use Anki schedule", isOn: $includeMatches)
                 }
             }
             if !plan.skipped.isEmpty {
@@ -148,14 +145,14 @@ struct AnkiImportView: View {
         let withProgress = deck.verses.lazy.filter(\.hasProgress).count
         return AppSection(title: deck.name, footer: Wording.verses(deck.verses.count)
             + (withProgress > 0 ? (choice.wrappedValue.keepSchedule ? " · \(withProgress) scheduled" : " · Start fresh") : "")) {
-            Toggle("Import as Pack", isOn: choice.include)
+            Toggle("Import as pack", isOn: choice.include)
             if choice.wrappedValue.include {
                 LabelledField(label: "Pack name", example: UserPack.defaultName, text: choice.name,
                               focus: $namingDeck, field: deck.name, keepsExample: true)
                     .textInputAutocapitalization(.words)
                     .fieldRow()
                 if withProgress > 0 {
-                    Toggle("Use Anki Schedule", isOn: choice.keepSchedule)
+                    Toggle("Use Anki schedule", isOn: choice.keepSchedule)
                 }
                 if let first = deck.verses.first {
                     VStack(alignment: .leading, spacing: 2) {
@@ -173,13 +170,13 @@ struct AnkiImportView: View {
 
     private func done(_ summary: AnkiImportSummary) -> some View {
         AppList {
-            AppSection(title: "Imported", footer: "Known cards come up in Daily Review when due.") {
+            AppSection(title: "Imported", footer: "Verses with a schedule come up in daily review when due.") {
                 if summary.versesAdded > 0 {
                     LabeledContent("Verses added", value: "\(summary.versesAdded)")
                     LabeledContent(summary.packsCreated == 1 ? "New pack" : "New packs", value: "\(summary.packsCreated)")
                 }
                 if summary.matchedBundled > 0 {
-                    LabeledContent("Built-in cards matched", value: "\(summary.matchedBundled)")
+                    LabeledContent("Built-in verses matched", value: "\(summary.matchedBundled)")
                 }
                 LabeledContent("Schedules imported", value: "\(summary.progressCarried)")
             }
@@ -213,7 +210,7 @@ struct AnkiImportView: View {
             switch result {
             case .success(let plan):
                 guard !plan.decks.isEmpty || !plan.matches.isEmpty else {
-                    stage = .failed("No notes have a reference like Romans 8:28.")
+                    stage = .failed("We couldn't find any verses. Each note needs a reference, such as Romans 8:28.")
                     return
                 }
                 let names = UserPackStore.shared.availableNames(plan.decks.map(\.name))
@@ -228,7 +225,7 @@ struct AnkiImportView: View {
     private func message(for error: Error) -> String {
         switch error as? AnkiImportError {
         case .empty:
-            return "This deck is empty."
+            return "This deck is empty. Choose one with verses in it."
         default:
             return "Export it again as an Anki Deck Package (.apkg)."
         }

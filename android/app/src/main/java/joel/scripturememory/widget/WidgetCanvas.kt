@@ -288,7 +288,7 @@ internal class WidgetRenderer(
         drawText(streak, x, baseline, value)
         x += value.measureText(streak) + px.dp(6f)
         drawText("day streak", x, baseline, type.text(400, px.sp(13f), ink.secondary))
-        val learned = "${snapshot?.learned ?: 0} learned"
+        val learned = "${snapshot?.learned ?: 0} learnt"
         val learnedPaint = type.text(500, px.sp(12f), ink.secondary)
         drawText(learned, area.right - learnedPaint.measureText(learned), baseline, learnedPaint)
     }
@@ -329,12 +329,12 @@ internal class WidgetRenderer(
     ): RectF {
         val rect = RectF(area.left, top, area.right, top + ctaHeight)
         val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink.accent }
-        drawRoundRect(rect, ctaHeight / 2, ctaHeight / 2, background)
+        drawRoundRect(rect, px.dp(12f), px.dp(12f), background)
         val iconSize = px.dp(14f)
         val x = rect.left + px.dp(14f)
         val iconRes = if (due > 0) R.drawable.ic_play_fill else R.drawable.ic_check_circle_fill
         icon(iconRes, x, rect.centerY() - iconSize / 2, iconSize, ink.onTint)
-        val text = if (due > 0) "Review $due due today" else "All caught up today"
+        val text = if (due > 0) "Review $due ${if (due == 1) "verse" else "verses"}" else "All caught up"
         val textX = x + iconSize + px.dp(7f)
         drawLine(text, paint, textX, rect.top + px.dp(10f), rect.right - textX - px.dp(14f))
         return RectF(
@@ -374,7 +374,7 @@ internal class WidgetRenderer(
     ) {
         var y = area.top
         val heading = type.text(600, px.sp(11f), ink.secondary).apply { letterSpacing = 0.055f }
-        drawLine("UP NEXT", heading, area.left, y, area.width())
+        drawLine(if (snapshot?.isPinned == true) "PINNED" else "CURRENT VERSE", heading, area.left, y, area.width())
         y += lineHeight(heading) + px.dp(6f)
         if (verse != null) {
             val title = oneLine(verse.title, type.paint(type.title, px.sp(20f), ink.primary), area.width(), 0.7f)
@@ -434,7 +434,7 @@ internal class WidgetRenderer(
         val columns = listOf(
             Triple(R.drawable.ic_fire_fill, ink.orange, (snapshot?.streak ?: 0) to "day streak"),
             Triple(R.drawable.ic_stack_fill, ink.accent, (snapshot?.dueToday ?: 0) to "due today"),
-            Triple(R.drawable.ic_seal_check_fill, ink.green, (snapshot?.learned ?: 0) to "learned"),
+            Triple(R.drawable.ic_seal_check_fill, ink.green, (snapshot?.learned ?: 0) to "learnt"),
         )
         val column = area.width() / columns.size
         val iconSize = px.dp(13f)

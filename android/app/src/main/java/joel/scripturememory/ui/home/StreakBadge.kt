@@ -3,7 +3,7 @@ package joel.scripturememory.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -52,15 +53,15 @@ internal fun StreakBadge(onClick: () -> Unit) {
     }
     Row(
         Modifier
-            .height(BarButtonSize)
+            .heightIn(min = BarButtonSize)
             .semantics(mergeDescendants = true) {
                 contentDescription =
                     if (lit || count == 0) "$count day streak" else "$count day streak, open the app today to keep it"
             }
-            .pressable(label = "Shows your streak", pressedScale = 0.95f, onClick = onClick)
+            .pressable(label = "Show your streak", pressedScale = 0.95f, onClick = onClick)
             .clip(Capsule)
             .background(colors.fill)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -70,6 +71,6 @@ internal fun StreakBadge(onClick: () -> Unit) {
             size = 22.dp,
             tint = if (lit) colors.orange else colors.tertiaryLabel,
         )
-        NumericText(shown, style = AppType.headline, color = colors.label)
+        NumericText(shown, style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
     }
 }

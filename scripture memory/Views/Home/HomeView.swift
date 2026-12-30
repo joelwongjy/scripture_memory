@@ -117,7 +117,7 @@ struct HomeView: View {
                 dailyReview
             }
             if !packs.isEmpty {
-                GroupCard(packs: drawPacks, onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
+                GroupCard(onContest: { cover = .contest }, onDraw: { cover = .verseDraw })
             }
             if showAppIconNotice { appIconNotice }
         }
@@ -144,7 +144,7 @@ struct HomeView: View {
                     RoundSymbol(name: "xmark")
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss Flashcards tip")
+                .accessibilityLabel("Dismiss flashcards tip")
                 .padding(.trailing, -12)
             }
             Text(StudyMode.flashcards.instructions)
@@ -156,12 +156,12 @@ struct HomeView: View {
                 studyMode = .flashcards
                 Analytics.log(.settingChanged(setting: "studyMode", value: studyMode.rawValue))
             } label: {
-                Text("Use Flashcards")
+                Text("Use flashcards")
                     .textAction()
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityHint("Sets the study mode for Daily Review, Practice and Quiz. Change it anytime in Settings.")
+            .accessibilityHint("Sets the study mode for daily review, practice and quizzes. Change it anytime in Settings.")
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
@@ -190,7 +190,7 @@ struct HomeView: View {
                     RoundSymbol(name: "xmark")
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss App Icon tip")
+                .accessibilityLabel("Dismiss app icon tip")
                 .padding(.trailing, -12)
             }
 
@@ -204,7 +204,7 @@ struct HomeView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                .stroke(Color(.separator).opacity(0.35), lineWidth: 0.5)
+                                .stroke(AppColour.line, lineWidth: 0.5)
                         )
                         .shadow(color: .black.opacity(0.14), radius: 4, y: 2)
                         .scaleEffect(item.scale)
@@ -226,7 +226,7 @@ struct HomeView: View {
             NavigationLink {
                 AppIconPickerView()
             } label: {
-                Text("Choose App Icon")
+                Text("Choose app icon")
                     .textAction()
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -265,12 +265,6 @@ struct HomeView: View {
         guard let spot = forceCurrent ? current : featured else { return }
         Analytics.log(.packOpened(pack: spot.pack.name, from: .homeCard))
         cover = .pack(spot.pack, index: spot.indexInPack)
-    }
-
-    private var drawPacks: [Pack] {
-        let last = DrawMemory.load().packs
-        let remembered = last.compactMap { name in packs.first { $0.name == name } }
-        return remembered + packs.filter { !last.contains($0.name) }
     }
 
     private var packsLinkLabel: String {

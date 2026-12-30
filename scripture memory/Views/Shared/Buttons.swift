@@ -19,15 +19,16 @@ struct InkButtonStyle: ButtonStyle {
 }
 
 struct QuietButtonStyle: ButtonStyle {
+    var fills = true
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(fills ? .headline : .subheadline.weight(.semibold))
             .foregroundStyle(AppColour.ink)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: fills ? 52 : 44)
             .background(AppColour.quiet, in: .rect(cornerRadius: 12, style: .continuous))
             .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
@@ -66,6 +67,28 @@ struct PillButtonStyle: ButtonStyle {
             .contentShape(Capsule().inset(by: -4))
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(AppMotion.repeated, value: configuration.isPressed)
+    }
+}
+
+struct ChoicePill: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isOn ? AppColour.page : AppColour.ink)
+                .lineLimit(1)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(isOn ? AppColour.ink : AppColour.quiet, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(BareButtonStyle())
+        .animation(AppMotion.repeated, value: isOn)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -255,7 +278,21 @@ extension View {
         }
     }
 
-    @ViewBuilder func pageBar() -> some View {
+    @ViewBuilder func onScrolled(_ action: @escaping (Bool) -> Void) -> some View {
+        if #available(iOS 18, *) {
+            onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 1 } action: { action($1) }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder func solidTopEdge() -> some View {
+        if #available(iOS 26, *) { modifier(SolidTopEdge()) } else { self }
+    }
+
+    func pageBar() -> some View { solidTopEdge().inlineBar() }
+
+    @ViewBuilder private func inlineBar() -> some View {
         #if compiler(>=6.4)
         if #available(iOS 27, *) {
             toolbarTitleDisplayMode(.inline).toolbarMinimizationBehavior(.never, for: .navigationBar)
@@ -337,5 +374,16 @@ private struct SwipeBack: UIViewControllerRepresentable {
             guard let navigation = navigationController else { return false }
             return navigation.viewControllers.count > 1 && navigation.transitionCoordinator == nil
         }
+    }
+}
+
+@available(iOS 26, *)
+private struct SolidTopEdge: ViewModifier {
+    @State private var isScrolled = false
+
+    func body(content: Content) -> some View {
+        content
+            .scrollEdgeEffectStyle(isScrolled ? .hard : .soft, for: .top)
+            .onScrolled { isScrolled = $0 }
     }
 }

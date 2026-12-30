@@ -63,7 +63,7 @@ fun PackOrganizerSheet(allPacks: List<Pack>, onDismiss: () -> Unit) {
 
     AppSheet(onDismiss = onDismiss, fullHeight = true) { sheet ->
         SheetHeader(
-            "Edit Packs",
+            "Edit packs",
             leading = { CloseButton(sheet.dismiss) },
             trailing = {
                 TextButton(
@@ -83,7 +83,7 @@ fun PackOrganizerSheet(allPacks: List<Pack>, onDismiss: () -> Unit) {
                 .padding(bottom = 24.dp),
         ) {
             Text(
-                "Drag to reorder. Hidden packs don't appear in Packs, Daily Review, Quiz or Search.",
+                "Drag to reorder. Hidden packs don't appear in Packs, daily review, Quiz or Search.",
                 Modifier.padding(vertical = 8.dp),
                 style = AppType.footnote,
                 color = colors.secondaryLabel,
@@ -114,11 +114,11 @@ fun PackOrganizerSheet(allPacks: List<Pack>, onDismiss: () -> Unit) {
 
     if (showResetConfirm) {
         AppAlert(
-            title = "Reset Pack Order?",
+            title = "Reset packs?",
             message = "Restores the original order and shows all packs.",
             actions = listOf(
                 AlertAction("Cancel", isCancel = true),
-                AlertAction("Reset", isDestructive = true) {
+                AlertAction("Reset packs", isDestructive = true) {
                     store.reset()
                     HapticEngine.light()
                 },

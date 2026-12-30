@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 
 class AppDefaults(private val store: KeyValueStore) : KeyValueStore {
 
-    private val revisions = Array(64) { mutableIntStateOf(0) }
+    private val revisions = Array(1024) { mutableIntStateOf(0) }
 
     private fun revision(key: String): MutableIntState =
         revisions[key.hashCode().mod(revisions.size)]

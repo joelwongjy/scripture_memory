@@ -24,6 +24,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -199,6 +201,7 @@ private fun DiffView(result: SubmitResult) {
         if (result.titleDiffs.isNotEmpty()) {
             Text(
                 diffLine(result.titleDiffs, colors),
+                Modifier.clearAndSetSemantics { contentDescription = spoken(result.titleDiffs) },
                 style = CardFont.style(CardFontStyle.Title, 16.sp).copy(lineHeight = 1.3.em),
                 color = colors.label,
             )
@@ -206,7 +209,7 @@ private fun DiffView(result: SubmitResult) {
         }
         Text(
             diffLine(result.verseDiffs, colors),
-            Modifier.weight(1f).fillMaxWidth(),
+            Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics { contentDescription = spoken(result.verseDiffs) },
             style = CardFont.style(CardFontStyle.Body, 15.sp).copy(lineHeight = 1.3.em),
             color = colors.label,
             autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp, stepSize = 0.25.sp),
@@ -214,12 +217,30 @@ private fun DiffView(result: SubmitResult) {
     }
 }
 
-private fun diffLine(diffs: List<DiffWord>, colors: AppColors): AnnotatedString {
+private fun grouped(diffs: List<DiffWord>): List<List<DiffWord>> {
     val groups = mutableListOf<MutableList<DiffWord>>()
     for (word in diffs) {
         val last = groups.lastOrNull()
         if (last != null && last.first().kind == word.kind) last.add(word) else groups.add(mutableListOf(word))
     }
+    return groups
+}
+
+private fun spoken(diffs: List<DiffWord>): String = grouped(diffs).joinToString(". ") { group ->
+    val words = group.joinToString(" ") { it.text }
+    when (group.first().kind) {
+        DiffWord.Kind.correct -> words
+        DiffWord.Kind.missing -> "Missing: $words"
+        DiffWord.Kind.extra -> "Not in the verse: $words"
+        DiffWord.Kind.wrong -> {
+            val right = group.mapNotNull { it.correction }.joinToString(" ")
+            "You wrote $words" + if (right.isEmpty()) "" else ", the verse says $right"
+        }
+    }
+}
+
+private fun diffLine(diffs: List<DiffWord>, colors: AppColors): AnnotatedString {
+    val groups = grouped(diffs)
     val faintRed = SpanStyle(color = colors.red.copy(alpha = 0.5f), textDecoration = TextDecoration.LineThrough)
     return buildAnnotatedString {
         groups.forEachIndexed { index, group ->

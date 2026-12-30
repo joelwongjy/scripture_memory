@@ -13,11 +13,6 @@ import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 
 @Composable
-fun SelectionCheckmark() {
-    Icon(R.drawable.ic_check, size = 16.dp, tint = AppTheme.colors.accent, contentDescription = "Selected")
-}
-
-@Composable
 fun SelectionCircle(
     isSelected: Boolean,
     mixed: Boolean = false,

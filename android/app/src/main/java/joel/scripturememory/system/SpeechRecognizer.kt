@@ -40,6 +40,9 @@ class SpeechRecognizer internal constructor(private val context: Context) {
         private set
     var errorMessage by mutableStateOf<String?>(null)
 
+    var needsPermission = false
+        private set
+
     internal var askForMicrophone: () -> Unit = {}
 
     private var recognizer: PlatformRecognizer? = null
@@ -52,6 +55,7 @@ class SpeechRecognizer internal constructor(private val context: Context) {
     fun startListening() {
         if (isListening) return
         errorMessage = null
+        needsPermission = false
         if (!PlatformRecognizer.isRecognitionAvailable(context)) {
             errorMessage = "Speech recognition isn't available right now. Check your connection and try again."
             return
@@ -68,7 +72,8 @@ class SpeechRecognizer internal constructor(private val context: Context) {
         if (granted) {
             beginRecognition()
         } else {
-            errorMessage = "Microphone access was denied. Enable it in Settings › Apps › Scripture Memory › Permissions."
+            needsPermission = true
+            errorMessage = "To dictate, turn on the microphone for Scripture Memory in Settings."
         }
     }
 

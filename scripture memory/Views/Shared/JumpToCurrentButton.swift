@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Jump-to-current button
 
-/// The floating "Jump to current verse" shortcut: shows its full label for a
+/// The floating "Go to current verse" shortcut: shows its full label for a
 /// second, then shrinks to just the icon. It's its own view so each appearance
 /// gets fresh `expanded` state — the collapse re-arms every time it's shown — and
 /// it fades (never scales) in, so the expanded pill is tappable immediately.
@@ -29,7 +29,7 @@ struct JumpToCurrentButton: View {
                 Image(systemName: "bookmark.fill")
                     .font(.system(size: expanded ? 12 : 15, weight: .bold))
                 if expanded {
-                    Text("Jump to current verse")
+                    Text("Go to current verse")
                         .font(.footnote.weight(.semibold))
                         .fixedSize()
                 }
@@ -43,7 +43,7 @@ struct JumpToCurrentButton: View {
             .shadow(color: .black.opacity(0.22), radius: 6, x: 0, y: 3)
             .contentShape(Capsule())
         }
-        .accessibilityLabel("Jump to current verse")
+        .accessibilityLabel("Go to current verse")
         // Fade only — a `.scale` transition hit-tests its shrunken geometry while
         // springing in, so the expanded pill would miss taps for its whole life.
         .transition(.opacity)

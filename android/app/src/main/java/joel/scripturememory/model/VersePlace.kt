@@ -93,7 +93,7 @@ data class BookGroup(val name: String, val testament: Testament, val indices: Li
                     if (book < VersePlace.firstNewTestamentBook) Testament.Old else Testament.New,
                     verses.sortedWith(compareBy({ it.first }, { it.second })).map { it.second },
                 )
-            } + other.map { (name, indices) -> BookGroup(name.ifEmpty { "No Reference" }, Testament.Other, indices) }
+            } + other.map { (name, indices) -> BookGroup(name.ifEmpty { "No reference" }, Testament.Other, indices) }
         }
     }
 }
@@ -145,4 +145,10 @@ data class ContestTest(
     val lastKey: String,
     val keys: List<String>,
     val showsAnswers: Boolean = false,
-)
+    val ownPacks: List<String> = emptyList(),
+) {
+    companion object {
+        fun label(base: String, adding: List<String>): String =
+            if (adding.isEmpty()) base else "${(listOf(base) + adding.dropLast(1)).joinToString(", ")} and ${adding.last()}"
+    }
+}

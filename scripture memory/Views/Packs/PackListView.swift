@@ -3,7 +3,7 @@ import TipKit
 
 private struct NewPersonalPackTip: Tip {
     var title: Text { Text("You can now add OYO packs") }
-    var message: Text? { Text("Tap + and choose New Pack.") }
+    var message: Text? { Text("Tap + and choose New pack.") }
     var options: [TipOption] { MaxDisplayCount(1) }
 }
 
@@ -14,6 +14,7 @@ struct PackListView: View {
     @ObservedObject private var favorites = FavoritesStore.shared
     @ObservedObject private var userPacks = UserPackStore.shared
     @AppStorage(PackArrangement.storageKey) private var arrangement: PackArrangement = .packs
+    @State private var scrolledPages: Set<PackArrangement> = []
     @State private var page: PackArrangement? = PackArrangement.saved()
     @State private var knownPackIDs: [String] = UserPackStore.shared.userPacks.map(\.id)
 
@@ -79,7 +80,7 @@ struct PackListView: View {
         }
         .onChange(of: page) { _, page in
             guard let page else { return }
-            HapticEngine.selection()
+            HapticEngine.light()
             arrangement = page
             if page == .books { Analytics.log(.screenViewed(.books)) }
         }
@@ -106,7 +107,7 @@ struct PackListView: View {
             get: { deleting != nil }, set: { if !$0 { deleting = nil } }
         ), presenting: deleting) { pack in
             Button("Cancel", role: .cancel) {}
-            Button("Delete Pack", role: .destructive) { userPacks.deletePack(id: pack.id) }
+            Button("Delete pack", role: .destructive) { userPacks.deletePack(id: pack.id) }
         } message: { pack in
             Text(pack.deletionMessage)
         }
@@ -158,6 +159,16 @@ struct PackListView: View {
             .scrollPosition(id: $page)
             .scrollIndicators(.hidden)
             .ignoresSafeArea(.container)
+            .overlay(alignment: .top) {
+                AppColour.page
+                    .overlay(alignment: .bottom) { AppColour.rule.frame(height: 1) }
+                    .frame(height: geo.safeAreaInsets.top)
+                    .offset(y: -geo.safeAreaInsets.top)
+                    .ignoresSafeArea(.container, edges: .horizontal)
+                    .opacity(scrolledPages.contains(page ?? .packs) ? 1 : 0)
+                    .animation(AppMotion.repeated, value: scrolledPages)
+                    .allowsHitTesting(false)
+            }
         }
     }
 
@@ -165,6 +176,9 @@ struct PackListView: View {
                             @ViewBuilder content: @escaping () -> some View) -> some View {
         ScrollViewReader { scroller in
             ScrollView { content() }
+                .onScrolled { isScrolled in
+                    if isScrolled { scrolledPages.insert(id) } else { scrolledPages.remove(id) }
+                }
                 .contentMargins(.top, geo.safeAreaInsets.top, for: .automatic)
                 .contentMargins(.bottom, geo.safeAreaInsets.bottom, for: .automatic)
                 .contentMargins(.leading, geo.safeAreaInsets.leading, for: .automatic)
@@ -172,7 +186,7 @@ struct PackListView: View {
                 .defaultScrollAnchor(.top)
                 .onChange(of: createdPackID) { _, created in
                     guard id == .packs, let created else { return }
-                    withAnimation(.smooth(duration: 0.24)) { scroller.scrollTo(created, anchor: .center) }
+                    withAnimation(AppMotion.repeated) { scroller.scrollTo(created, anchor: .center) }
                     createdPackID = nil
                 }
         }
@@ -187,12 +201,12 @@ struct PackListView: View {
             Button {
                 addingVerse = true
             } label: {
-                Label("Add Verse", systemImage: "plus")
+                Label("Add verse", systemImage: "plus")
             }
             Button {
                 editing = EditedPack(packID: nil)
             } label: {
-                Label("New Pack", systemImage: "rectangle.stack.badge.plus")
+                Label("New pack", systemImage: "rectangle.stack.badge.plus")
             }
             Button {
                 importing = true
@@ -204,7 +218,7 @@ struct PackListView: View {
         }
         .menuStyle(.button)
         .buttonStyle(RoundButtonStyle(size: AppLayout.barButtonSize))
-        .accessibilityLabel("Add Pack or Verse")
+        .accessibilityLabel("Add pack or verse")
         .simultaneousGesture(LongPressGesture(minimumDuration: 0).onEnded { _ in
             addPackTip.invalidate(reason: .actionPerformed)
         })
@@ -230,11 +244,9 @@ struct PackListView: View {
                         packTile(pack)
                     }
                 } header: {
-                    Text("Your Packs")
-                        .font(.title2.weight(.bold))
+                    ListHeading("Your packs")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, AppLayout.spacing)
-                        .accessibilityAddTraits(.isHeader)
                 }
             }
         }
@@ -286,24 +298,24 @@ struct PackListView: View {
                 Button {
                     editing = EditedPack(packID: id, addsVerse: true)
                 } label: {
-                    Label("Add Verse", systemImage: "plus")
+                    Label("Add verse", systemImage: "plus")
                 }
                 Button {
                     editing = EditedPack(packID: id)
                 } label: {
-                    Label("Edit Pack", systemImage: "pencil")
+                    Label("Edit pack", systemImage: "pencil")
                 }
                 Button(role: .destructive) {
                     deleting = userPacks.pack(id: id)
                 } label: {
-                    Label("Delete Pack", systemImage: "trash")
+                    Label("Delete pack", systemImage: "trash")
                 }
             }
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { tileFrames.byPack[pack.id] = $0 }
         .opacity(opened?.origin != nil && opened?.pack.id == pack.id ? 0 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(pack.verses.count == 1 ? "\(pack.name), 1 card" : "\(pack.name), \(pack.verses.count) cards")
+        .accessibilityLabel(pack.verses.count == 1 ? "\(pack.name), 1 verse" : "\(pack.name), \(pack.verses.count) verses")
         .accessibilityValue(pack.verses.contains { $0.srsKey == learning.currentVerse?.srsKey } ? "Current pack" : "")
         .accessibilityAddTraits(.isButton)
     }

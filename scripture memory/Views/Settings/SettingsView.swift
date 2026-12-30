@@ -47,6 +47,7 @@ struct SettingsView: View {
         Binding(get: { studyMode }, set: { mode in
             guard mode != studyMode else { return }
             studyMode = mode
+            HapticEngine.light()
             if mode == .flashcards { UserDefaults.standard.set(true, forKey: StudyMode.flashcardsNoticeKey) }
             logSetting("studyMode", mode.rawValue)
         })
@@ -65,13 +66,13 @@ struct SettingsView: View {
                 ActivityView(items: [file.url])
                     .presentationDetents([.medium, .large])
             }
-            .alert("Couldn’t Export Deck", isPresented: $exportFailed) {
-                Button("Try Again", action: exportToAnki)
+            .alert("Couldn’t export deck", isPresented: $exportFailed) {
+                Button("Try again", action: exportToAnki)
                 Button("Cancel", role: .cancel) { }
             } message: {
                 Text("Check that you have enough free space and try again.")
             }
-            .alert("Nothing to Export Yet", isPresented: $nothingToExport) {
+            .alert("Nothing to export yet", isPresented: $nothingToExport) {
                 Button("OK", role: .cancel) { }
             } message: {
                 Text("Start a pack or make your own, and it will be included.")
@@ -109,12 +110,12 @@ struct SettingsView: View {
     // MARK: - Sections
 
     private var studySection: some View {
-        AppSection(title: "Study", footer: studyMode.usesWordBlanks && hardMode ? "\(studyMode.instructions) Hard Mode hides the word blanks." : studyMode.instructions) {
+        AppSection(title: "Study") {
             ForEach(StudyMode.allCases, id: \.self) { mode in
                 Button { studyModeSelection.wrappedValue = mode } label: {
-                    HStack {
-                        Text(mode.displayName)
-                        Spacer()
+                    HStack(spacing: 12) {
+                        explained(mode.displayName, mode.instructions)
+                        Spacer(minLength: 0)
                         Radio(isOn: mode == studyMode)
                     }
                     .contentShape(Rectangle())
@@ -123,8 +124,15 @@ struct SettingsView: View {
                 .accessibilityAddTraits(mode == studyMode ? .isSelected : [])
             }
             if studyMode.usesWordBlanks {
-                Toggle("Hard Mode", isOn: $hardMode)
+                Toggle(isOn: $hardMode) { explained("Hard mode", "Hides the word blanks.") }
             }
+        }
+    }
+
+    private func explained(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(detail).font(.footnote).foregroundStyle(AppColour.grey).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -148,32 +156,45 @@ struct SettingsView: View {
     }
 
     private var dailyReviewSection: some View {
-        TitledSection("Daily Review") {
+        TitledSection("Daily review") {
             capRow(icon: "sparkles", title: newCapUnit.settingTitle,
                    binding: $newCapAmount, range: 0...50)
             // The period the cap above is counted over. Two a week is the
             // pace the printed programmes set; a per-day cap of 1 quietly
             // permits seven a week, which is how the queue becomes a backlog.
-            Picker(selection: $newCapUnit) {
-                ForEach(NewCapUnit.allCases, id: \.self) { unit in
-                    Text(unit.pickerLabel).tag(unit)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    rowLabel("Limit new verses by", "calendar")
+                    Spacer(minLength: 0)
+                    capUnitPicker.fixedSize()
                 }
-            } label: {
-                rowLabel("Count Per", "calendar")
+                VStack(alignment: .leading, spacing: 8) {
+                    rowLabel("Limit new verses by", "calendar")
+                    capUnitPicker
+                }
             }
-            .pickerStyle(.segmented)
-            capRow(icon: "arrow.clockwise", title: "Reviews per Day",
+            capRow(icon: "arrow.clockwise", title: "Reviews per day",
                    binding: $dailyReviewCap, range: 0...500)
             Toggle(isOn: $reviewsKnownVerses) {
-                rowLabel("Review Earlier Verses", "checkmark.circle")
+                rowLabel("Review learnt verses", "checkmark.circle")
             }
         }
+    }
+
+    private var capUnitPicker: some View {
+        Picker("Limit new verses by", selection: $newCapUnit) {
+            ForEach(NewCapUnit.allCases, id: \.self) { unit in
+                Text(unit.pickerLabel).tag(unit)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 
     private var remindersSection: some View {
         TitledSection("Reminders") {
             Toggle(isOn: $reminderEnabled) {
-                rowLabel("Daily Reminder", "bell.badge")
+                rowLabel("Daily reminder", "bell.badge")
             }
             if reminderEnabled {
                 DatePicker("Time",
@@ -184,7 +205,7 @@ struct SettingsView: View {
         .onChange(of: reminderEnabled) { _, on in handleReminderToggle(on) }
         .onChange(of: reminderHour)    { _, _ in Task { await NotificationManager.refreshFromSettings() } }
         .onChange(of: reminderMinute)  { _, _ in Task { await NotificationManager.refreshFromSettings() } }
-        .alert("Notifications Are Off", isPresented: $showNotifDeniedAlert) {
+        .alert("Notifications are off", isPresented: $showNotifDeniedAlert) {
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
@@ -208,7 +229,7 @@ struct SettingsView: View {
                 AppIconPickerView()
             } label: {
                 HStack(spacing: 8) {
-                    rowLabel("App Icon", "square.grid.2x2")
+                    rowLabel("App icon", "square.grid.2x2")
                     Spacer()
                     Text(appIcon.settingsSummary)
                         .foregroundStyle(AppColour.grey)
@@ -221,32 +242,32 @@ struct SettingsView: View {
     private var privacySection: some View {
         TitledSection("Privacy") {
             Toggle(isOn: $shareUsage) {
-                rowLabel("Share Anonymous Usage", "chart.bar")
+                rowLabel("Share anonymous usage", "chart.bar")
             }
         }
         .onChange(of: shareUsage) { _, on in Analytics.setEnabled(on) }
     }
 
     private var dataSection: some View {
-        TitledSection("Your Data") {
+        TitledSection("Your data") {
             Button(action: exportToAnki) {
-                rowLabel(exporting ? "Preparing Deck…" : "Export to Anki", "square.and.arrow.up")
+                rowLabel(exporting ? "Preparing deck…" : "Export to Anki", "square.and.arrow.up")
             }
             .disabled(exporting)
             Button(role: .destructive) {
                 showResetSRSAlert = true
             } label: {
-                rowLabel("Reset Review Progress", "arrow.counterclockwise")
+                rowLabel("Reset review progress", "arrow.counterclockwise")
                     .foregroundStyle(AppColour.wrong)
             }
         }
-        .alert("Reset Review Progress?", isPresented: $showResetSRSAlert) {
+        .alert("Reset review progress?", isPresented: $showResetSRSAlert) {
             Button("Cancel", role: .cancel) { }
-            Button("Reset", role: .destructive) {
+            Button("Reset progress", role: .destructive) {
                 SRSStore.shared.resetAll()
             }
         } message: {
-            Text("This clears the review schedule and last practice date for every card. This can’t be undone.")
+            Text("This clears the review schedule and last practice date for every verse. Verses you've learnt stay marked as learnt. You can't undo this.")
         }
     }
 
@@ -256,7 +277,14 @@ struct SettingsView: View {
             NavigationLink {
                 AcknowledgmentsView()
             } label: {
-                Text("Acknowledgments")
+                Text("Acknowledgements")
+            }
+            Link(destination: URL(string: "https://joelwongjy.github.io/scripture-memory-privacy/")!) {
+                HStack {
+                    Text("Privacy policy").foregroundStyle(AppColour.ink)
+                    Spacer()
+                    RowChevron()
+                }
             }
             Text("Made with God's ❤️ for The Navigators")
                 .font(.footnote)

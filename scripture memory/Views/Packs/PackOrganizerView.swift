@@ -12,7 +12,7 @@ struct PackOrganizerView: View {
     var body: some View {
         NavigationStack {
             AppList {
-                AppSection(note: "Drag to reorder. Hidden packs don't appear in Packs, Daily Review, Quiz or Search.") {
+                AppSection(note: "Drag to reorder. Hidden packs don't appear in Packs, daily review, Quiz or Search.") {
                     ForEach(store.arranged(from: allPacks)) { pack in
                         row(pack)
                     }
@@ -23,7 +23,7 @@ struct PackOrganizerView: View {
                     }
                 }
             }
-            .navigationTitle("Edit Packs")
+            .navigationTitle("Edit packs")
             .analyticsScreen(.organizePacks)
             .pageBar()
             // Always-on edit mode: drag handles are present immediately, so
@@ -37,8 +37,8 @@ struct PackOrganizerView: View {
                         .disabled(!store.hasCustomization)
                 }
             }
-            .alert("Reset Pack Order?", isPresented: $showResetConfirm) {
-                Button("Reset", role: .destructive) {
+            .alert("Reset packs?", isPresented: $showResetConfirm) {
+                Button("Reset packs", role: .destructive) {
                     store.reset()
                     HapticEngine.light()
                 }

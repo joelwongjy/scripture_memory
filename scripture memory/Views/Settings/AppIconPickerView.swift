@@ -11,7 +11,7 @@ struct AppIconPickerView: View {
     var body: some View {
         AppList {
             AppSection {
-                Toggle("Match Current Pack", isOn: Binding(
+                Toggle("Match current pack", isOn: Binding(
                     get: { manager.matchCurrentPack },
                     set: { manager.setMatchCurrentPack($0) }
                 ))
@@ -22,7 +22,7 @@ struct AppIconPickerView: View {
             iconSection("DEP 242", options: AppIconOption.depOptions)
             iconSection("TMS 180", options: AppIconOption.tms180Options)
         }
-        .navigationTitle("App Icon")
+        .navigationTitle("App icon")
         .bareBackButton()
         .pageBar()
         .onAppear { manager.refreshFromSystem() }
@@ -32,6 +32,7 @@ struct AppIconPickerView: View {
         TitledSection(title) {
             ForEach(options) { option in
                 Button {
+                    HapticEngine.light()
                     manager.select(option)
                 } label: {
                     HStack(spacing: 14) {
@@ -43,7 +44,7 @@ struct AppIconPickerView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(Color(.separator).opacity(0.35), lineWidth: 0.5)
+                                    .stroke(AppColour.line, lineWidth: 0.5)
                             )
                             .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
 
@@ -53,16 +54,13 @@ struct AppIconPickerView: View {
 
                         Spacer(minLength: 8)
 
-                        if isSelected(option) {
-                            Image(systemName: "checkmark")
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(Color.accentColor)
-                        }
+                        Radio(isOn: isSelected(option))
                     }
                     .contentShape(Rectangle())
                     .padding(.vertical, 2)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected(option) ? .isSelected : [])
             }
         }
     }

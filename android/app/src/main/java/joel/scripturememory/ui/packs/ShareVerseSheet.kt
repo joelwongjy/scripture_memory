@@ -69,7 +69,7 @@ fun ShareVerseSheet(
     val trimmedText = text.text.trimmingWhitespacesAndNewlines()
     val translationChoices = if (translation in VerseTranslation.choices) VerseTranslation.choices
     else VerseTranslation.choices + translation
-    val newPackLabel = if (packs.isEmpty()) "New Pack “OYO”" else "New Pack"
+    val newPackLabel = if (packs.isEmpty()) "New pack “OYO”" else "New pack"
     fun packName(id: String) = packs.firstOrNull { it.id == id }?.name ?: newPackLabel
 
     fun add() {
@@ -95,7 +95,7 @@ fun ShareVerseSheet(
 
     AppSheet(onDismiss = onDismiss, fullHeight = true) { sheet ->
         SheetHeader(
-            "Add Verse",
+            "Add verse",
             leading = { CloseButton(sheet.dismiss) },
         )
         Column(
@@ -128,18 +128,11 @@ fun ShareVerseSheet(
                             referenceText = field(BibleReference.replacingBook(referenceText.text, near[i]))
                         })
                     }
-                    LabelledField(
-                        label = "Title (optional)",
-                        example = "Christ the Center",
-                        value = title,
-                        onValueChange = { title = it },
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    )
                     LabelledChoice("Translation", VerseTranslation.displayName(translation)) { choosingTranslation = true }
                 }
                 if (referenceProblem != null) {
                     StatusLine(referenceProblem.message, icon = R.drawable.ic_warning_circle_fill, tint = AppTheme.colors.red)
-                } else if (reference == null) {
+                } else if (reference == null && referenceText.text.isNotBlank()) {
                     StatusLine("Try “Rom 8:28”")
                 }
             }
@@ -154,9 +147,16 @@ fun ShareVerseSheet(
                 minLines = 3,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
+            LabelledField(
+                label = "Title (optional)",
+                example = "Christ the Center",
+                value = title,
+                onValueChange = { title = it },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            )
             LabelledChoice("Pack", packName(packID)) { choosingPack = true }
         }
-        SheetAction("Add Verse", enabled = reference != null && trimmedText.isNotEmpty()) {
+        SheetAction("Add verse", enabled = reference != null && trimmedText.isNotEmpty()) {
             add()
             sheet.dismiss()
         }

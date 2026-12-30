@@ -132,7 +132,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
         fullHeight = true,
     ) { sheet ->
         SheetHeader(
-            if (pack == null) "New Pack" else "Edit Pack",
+            if (pack == null) "New pack" else "Edit pack",
             leading = { CloseButton(sheet.dismiss) },
         )
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -164,7 +164,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                         Crossfade(
                             preview,
                             Modifier.width(sheetWidth * previewWidthShare).clearAndSetSemantics {},
-                            animationSpec = AppMotion.smooth(240),
+                            animationSpec = AppMotion.repeated(),
                             label = "cover",
                         ) { PackCover(it) }
                         LabelledField(
@@ -202,7 +202,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            ListHeading("Cards", Modifier.weight(1f).padding(vertical = 8.dp))
+                            ListHeading("Verses", Modifier.weight(1f).padding(vertical = 8.dp))
                             if (pack.verses.isNotEmpty()) {
                                 TextButton(
                                     if (editingOrder) "Done" else "Edit",
@@ -218,7 +218,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                             },
                         ) { row, handle ->
                             if (row == 0) {
-                                AddItemRow("Add Verse", onClick = { verseSheet = VerseSheet(null) })
+                                AddItemRow("Add verse", onClick = { verseSheet = VerseSheet(null) })
                             } else {
                                 val verse = pack.verses[row - 1]
                                 VerseRow(
@@ -232,13 +232,13 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                         }
                     }
                     GroupedSection {
-                        ListRow("Delete Pack", titleColor = colors.red, onClick = { confirmDelete = true })
+                        ListRow("Delete pack", titleColor = colors.red, onClick = { confirmDelete = true })
                     }
                 }
             }
         }
 
-        if (pack == null) SheetAction("Create Pack", onClick = ::create)
+        if (pack == null) SheetAction("Create pack", onClick = ::create)
 
         deletingVerse?.let { verse ->
             AppAlert(
@@ -246,7 +246,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                 message = "Its review history is deleted too.",
                 actions = listOf(
                     AlertAction("Cancel", isCancel = true),
-                    AlertAction("Delete Verse", isDestructive = true) {
+                    AlertAction("Delete verse", isDestructive = true) {
                         currentID?.let { store.deleteVerses(setOf(verse.id), it) }
                     },
                 ),
@@ -273,11 +273,11 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
 internal fun DeletePackAlert(pack: UserPack, onDismiss: () -> Unit, onDelete: () -> Unit) {
     AppAlert(
         title = "Delete ${pack.name}?",
-        message = if (pack.verses.size == 1) "Deletes 1 card and its history on all your devices."
-        else "Deletes ${pack.verses.size} cards and their history on all your devices.",
+        message = if (pack.verses.size == 1) "Deletes 1 verse and its review history."
+        else "Deletes ${pack.verses.size} verses and their review history.",
         actions = listOf(
             AlertAction("Cancel", isCancel = true),
-            AlertAction("Delete Pack", isDestructive = true, onClick = onDelete),
+            AlertAction("Delete pack", isDestructive = true, onClick = onDelete),
         ),
         onDismiss = onDismiss,
     )

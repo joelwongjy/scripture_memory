@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import joel.scripturememory.model.Pack
 import joel.scripturememory.ui.packs.PackCover
 import joel.scripturememory.ui.theme.AppMotion
+import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 
@@ -103,7 +104,7 @@ private fun CoverIcon(pack: Pack, next: Pack?, tint: Color) {
                 .offset(x = (-2).dp, y = 1.dp)
                 .rotate(-4f)
                 .width(28.dp)
-                .border(1.dp, AppTheme.colors.background, shape),
+                .border(AppLayout.hairline, Color.Black.copy(alpha = 0.12f), shape),
             cornerRadius = 3.dp,
             showsShadow = false,
         )

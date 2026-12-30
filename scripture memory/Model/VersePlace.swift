@@ -101,7 +101,7 @@ struct BookGroup: Equatable {
                           .map(\.index))
         }
         return known + other.keys.sorted().map {
-            BookGroup(name: $0.isEmpty ? "No Reference" : $0, testament: .other, indices: other[$0] ?? [])
+            BookGroup(name: $0.isEmpty ? "No reference" : $0, testament: .other, indices: other[$0] ?? [])
         }
     }
 }
@@ -168,4 +168,10 @@ struct ContestTest: Codable, Equatable {
     let lastKey: String
     let keys: [String]
     var showsAnswers = false
+    var ownPacks: [String]? = nil
+
+    static func label(_ base: String, adding names: [String]) -> String {
+        guard let last = names.last else { return base }
+        return "\(([base] + names.dropLast()).joined(separator: ", ")) and \(last)"
+    }
 }

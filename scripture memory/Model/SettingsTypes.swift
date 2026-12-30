@@ -12,7 +12,7 @@ enum NewCapUnit: String, CaseIterable {
     case day
     case week
 
-    var settingTitle: String { self == .day ? "New Verses per Day" : "New Verses per Week" }
+    var settingTitle: String { self == .day ? "New verses per day" : "New verses per week" }
     var pickerLabel:  String { self == .day ? "Day"              : "Week" }
 }
 
@@ -79,9 +79,9 @@ enum StudyMode: String, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .firstLetter: return "First Letter"
-        case .fullWord:    return "Full Word"
-        case .submit:      return "Entire Verse"
+        case .firstLetter: return "First letter"
+        case .fullWord:    return "Full word"
+        case .submit:      return "Entire verse"
         case .flashcards:  return "Flashcards"
         }
     }
@@ -99,7 +99,7 @@ enum StudyMode: String, CaseIterable {
     var inputPlaceholder: String {
         self == .fullWord
             ? "Type each word"
-            : "First letter of each word"
+            : "First letters"
     }
 }
 

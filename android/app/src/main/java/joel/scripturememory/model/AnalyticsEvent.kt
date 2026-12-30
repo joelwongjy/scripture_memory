@@ -24,7 +24,7 @@ sealed class AnalyticsEvent {
     data class SearchResultOpened(val rank: Int, val matchedOnReference: Boolean) : AnalyticsEvent()
     data object SearchFoundNothing : AnalyticsEvent()
 
-    data class ContestCreated(val verses: Int, val pack: String, val wholePack: Boolean) : AnalyticsEvent()
+    data class ContestCreated(val verses: Int, val pack: String, val wholePack: Boolean, val ownPacks: Int) : AnalyticsEvent()
     data object ContestAnswersViewed : AnalyticsEvent()
     data class VerseDrawEnded(val packs: Int, val picks: Int, val narrowed: Boolean) : AnalyticsEvent()
 
@@ -102,6 +102,7 @@ sealed class AnalyticsEvent {
                 "verses" to AnalyticsRange.count(verses),
                 "pack" to pack,
                 "wholePack" to wholePack.toString(),
+                "ownPacks" to ownPacks.toString(),
             )
             is VerseDrawEnded -> mapOf(
                 "packs" to packs.toString(),

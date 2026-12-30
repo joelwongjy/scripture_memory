@@ -38,7 +38,6 @@ import joel.scripturememory.model.AnalyticsScreen
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BibleVersion
 import joel.scripturememory.model.Catalogue
-import joel.scripturememory.model.DrawMemory
 import joel.scripturememory.model.LearningStore
 import joel.scripturememory.model.Pack
 import joel.scripturememory.model.PackListLayout
@@ -53,9 +52,9 @@ import joel.scripturememory.system.AppIconManager
 import joel.scripturememory.system.AppIconOption
 import joel.scripturememory.ui.components.Covers
 import joel.scripturememory.ui.components.Icon
-import joel.scripturememory.ui.components.LargeTitleColumn
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.LocalNavigator
+import joel.scripturememory.ui.components.PageColumn
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.outlined
@@ -126,7 +125,7 @@ fun HomeScreen() {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val contentWidth = maxWidth.value - 2 * AppLayout.screenMargin.value
         val isSideBySide = PackListLayout.homeIsSideBySide(contentWidth, maxHeight.value)
-        LargeTitleColumn(
+        PageColumn(
             "Home",
             actions = { StreakBadge { navigator.push("streak") { StreakScreen() } } },
             maxContentWidth = if (isSideBySide) Dp.Infinity else AppLayout.readableWidth,
@@ -142,9 +141,7 @@ fun HomeScreen() {
                 dailyReview(false)
             }
             if (packs.isNotEmpty()) {
-                val last = DrawMemory.load().packs.mapNotNull { name -> packs.firstOrNull { it.name == name } }
                 GroupCard(
-                    packs = last + packs.filter { it !in last },
                     onContest = { covers.present("contest") { dismiss -> ContestScreen(dismiss) } },
                     onDraw = { covers.present("verseDraw") { dismiss -> VerseDrawScreen(packs, dismiss) } },
                 )
@@ -229,7 +226,7 @@ private fun FlashcardsNotice() {
                 style = AppType.headline,
                 color = colors.label,
             )
-            RoundSymbolButton(R.drawable.ic_x, "Dismiss Flashcards tip") { defaults.putBool(StudyMode.flashcardsNoticeKey, true) }
+            RoundSymbolButton(R.drawable.ic_x, "Dismiss flashcards tip") { defaults.putBool(StudyMode.flashcardsNoticeKey, true) }
         }
         Text(
             StudyMode.flashcards.instructions,
@@ -238,7 +235,7 @@ private fun FlashcardsNotice() {
             color = colors.secondaryLabel,
         )
         Text(
-            "Use Flashcards",
+            "Use flashcards",
             Modifier.pressable {
                 defaults.putBool(StudyMode.flashcardsNoticeKey, true)
                 defaults.putString(StudyMode.storageKey, StudyMode.flashcards.rawValue)
@@ -280,7 +277,7 @@ private fun AppIconNotice(modifier: Modifier = Modifier, onOpenPicker: () -> Uni
                 style = AppType.headline,
                 color = colors.label,
             )
-            RoundSymbolButton(R.drawable.ic_x, "Dismiss App Icon tip") { defaults.putBool(AppIconManager.noticeKey, true) }
+            RoundSymbolButton(R.drawable.ic_x, "Dismiss app icon tip") { defaults.putBool(AppIconManager.noticeKey, true) }
         }
         Row(
             Modifier
@@ -317,7 +314,7 @@ private fun AppIconNotice(modifier: Modifier = Modifier, onOpenPicker: () -> Uni
             color = colors.secondaryLabel,
         )
         Text(
-            "Choose App Icon",
+            "Choose app icon",
             Modifier.pressable(onClick = onOpenPicker).padding(vertical = 14.dp),
             style = textActionStyle(),
             color = colors.label,

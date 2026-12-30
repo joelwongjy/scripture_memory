@@ -141,7 +141,7 @@ final class AppIconManager: ObservableObject {
     }
 
     var settingsSummary: String {
-        matchCurrentPack ? "Current Pack" : activeIcon.shortLabel
+        matchCurrentPack ? "Current pack" : activeIcon.shortLabel
     }
 
     func refreshFromSystem() {

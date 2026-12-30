@@ -35,7 +35,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.heading
@@ -104,6 +107,7 @@ fun AppSheet(
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(1f) }
     var closing by remember { mutableStateOf(false) }
+    val edge = rememberScrollEdge()
 
     fun close() {
         if (closing) return
@@ -153,7 +157,8 @@ fun AppSheet(
                     .graphicsLayer { translationY = height * offset.value }
                     .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     .background(colors.background)
-                    .imePadding(),
+                    .imePadding()
+                    .nestedScroll(edge),
             ) {
                 Box(
                     Modifier
@@ -186,12 +191,14 @@ fun AppSheet(
                         .then(if (fullHeight) Modifier.weight(1f) else Modifier)
                         .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                 ) {
-                    content(SheetController(::close))
+                    CompositionLocalProvider(LocalSheetEdge provides edge) { content(SheetController(::close)) }
                 }
             }
         }
     }
 }
+
+private val LocalSheetEdge = compositionLocalOf<ScrollEdge?> { null }
 
 @Composable
 fun SheetHeader(
@@ -200,13 +207,15 @@ fun SheetHeader(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    CenteredBar(
-        modifier = modifier,
-        minHeight = 48.dp,
-        leading = { leading?.invoke() },
-        title = { Text(title, style = AppType.headline, maxLines = 1) },
-        trailing = { trailing?.invoke() },
-    )
+    Box(modifier) {
+        CenteredBar(
+            minHeight = 48.dp,
+            leading = { leading?.invoke() },
+            title = { Text(title, style = AppType.headline, maxLines = 1) },
+            trailing = { trailing?.invoke() },
+        )
+        if (LocalSheetEdge.current?.isScrolled == true) Divider(Modifier.align(Alignment.BottomCenter))
+    }
 }
 
 @Composable

@@ -14,14 +14,14 @@ struct VerseScrubberRow: View {
     var body: some View {
         if verseCount > 1 {
             HStack(spacing: 12) {
-                Button("Previous Verse", systemImage: "chevron.left", action: onStepBack)
+                Button("Previous verse", systemImage: "chevron.left", action: onStepBack)
                     .disabled(currentIndex == 0)
                 track
                     .accessibilityElement()
                     .accessibilityLabel("Verse position")
                     .accessibilityValue("\(currentIndex + 1) of \(verseCount)")
                     .accessibilityAdjustableAction { move(to: Double(currentIndex + ($0 == .increment ? 1 : -1))) }
-                Button("Next Verse", systemImage: "chevron.right", action: onStepForward)
+                Button("Next verse", systemImage: "chevron.right", action: onStepForward)
                     .disabled(currentIndex >= verseCount - 1)
             }
             .buttonStyle(RoundButtonStyle())

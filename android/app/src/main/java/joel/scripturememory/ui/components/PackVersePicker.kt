@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.R
@@ -23,13 +24,14 @@ import joel.scripturememory.ui.packs.fullName
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
 enum class PackVerseMarker { Checkmark, Pin }
 
 @Composable
 private fun PackVerseMarker.Mark() {
     when (this) {
-        PackVerseMarker.Checkmark -> SelectionCheckmark()
+        PackVerseMarker.Checkmark -> SelectionMark(true)
         PackVerseMarker.Pin -> Icon(
             R.drawable.ic_push_pin_fill,
             size = 16.dp,
@@ -54,7 +56,7 @@ fun PackVersePicker(
     val navigator = LocalNavigator.current
     GroupedSection(modifier, title = header, note = note, footer = footer) {
         packs.forEachIndexed { index, pack ->
-            if (index > 0) RowDivider()
+            if (index > 0) RowDivider(if (isAccessibilityTextSize()) 0.dp else packRowInset)
             val chosen = pack.verses.firstOrNull { it.srsKey == selectedKey }
             Box(
                 Modifier
@@ -91,8 +93,9 @@ internal fun VersePickList(
     onSelect: (Verse) -> Unit,
 ) {
     val navigator = LocalNavigator.current
-    Column(Modifier.fillMaxSize()) {
-        TopBar(pack.fullName, onBack = navigator::pop)
+    val edge = rememberScrollEdge()
+    Column(Modifier.fillMaxSize().nestedScroll(edge)) {
+        TopBar(pack.fullName, showsBackground = edge.isScrolled, onBack = navigator::pop)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(

@@ -29,7 +29,7 @@ enum AnalyticsEvent: Equatable {
     case searchResultOpened(rank: Int, matchedOnReference: Bool)
     case searchFoundNothing
 
-    case contestCreated(verses: Int, pack: String, wholePack: Bool)
+    case contestCreated(verses: Int, pack: String, wholePack: Bool, ownPacks: Int)
     case contestAnswersViewed
     case verseDrawEnded(packs: Int, picks: Int, narrowed: Bool)
 
@@ -114,8 +114,9 @@ enum AnalyticsEvent: Equatable {
             return ["results": AnalyticsRange.count(results)]
         case .searchResultOpened(let rank, let onReference):
             return ["rank": AnalyticsRange.count(rank), "matchedOn": onReference ? "reference" : "text"]
-        case .contestCreated(let verses, let pack, let wholePack):
-            return ["verses": AnalyticsRange.count(verses), "pack": pack, "wholePack": String(wholePack)]
+        case .contestCreated(let verses, let pack, let wholePack, let ownPacks):
+            return ["verses": AnalyticsRange.count(verses), "pack": pack, "wholePack": String(wholePack),
+                    "ownPacks": String(ownPacks)]
         case .verseDrawEnded(let packs, let picks, let narrowed):
             return ["packs": String(packs), "picks": AnalyticsRange.count(picks), "narrowed": String(narrowed)]
         case .settingChanged(let setting, let value):

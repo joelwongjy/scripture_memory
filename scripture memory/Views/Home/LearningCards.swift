@@ -52,9 +52,7 @@ struct ContinueLearningCard: View {
     private var heading: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(spot.isPinned ? "Pinned" : "Continue learning")
-                    .font(.title2.weight(.bold))
-                    .accessibilityAddTraits(.isHeader)
+                ListHeading(spot.isPinned ? "Pinned" : "Continue learning")
                 Text("\(spot.pack.shortName) · \(spot.indexInPack + 1) of \(spot.pack.verses.count)")
                     .font(.subheadline)
                     .foregroundStyle(AppColour.grey)
@@ -97,7 +95,7 @@ struct GoToCurrentVerseCard: View {
             .padding(.horizontal, AppLayout.panelPadding)
             .padding(.vertical, AppLayout.panelRowPadding)
             .frame(maxWidth: .infinity)
-            .floatingCard(radius: 20)
+            .floatingCard()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -114,9 +112,9 @@ struct AllLearntCard: View {
                 .foregroundStyle(AppColour.good)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Every verse learnt")
-                    .font(.callout.weight(.semibold))
-                Text("Keep them sharp in Daily Review below.")
-                    .font(.footnote)
+                    .font(.title3.weight(.bold))
+                Text("Keep reviewing to remember them.")
+                    .font(.subheadline)
                     .foregroundStyle(AppColour.grey)
             }
             Spacer()

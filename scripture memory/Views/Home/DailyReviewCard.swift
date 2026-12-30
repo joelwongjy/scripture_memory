@@ -52,10 +52,10 @@ struct DailyReviewCard: View {
                 .font(.system(size: 26))
                 .foregroundStyle(AppColour.grey)
             VStack(alignment: .leading, spacing: 2) {
-                Text("No active packs")
-                    .font(.callout.weight(.semibold))
+                Text("No packs in review")
+                    .font(.title3.weight(.bold))
                 Text("Turn on a pack to start your daily review.")
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(AppColour.grey)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -66,7 +66,7 @@ struct DailyReviewCard: View {
 
     /// Anki's three counts, in Anki's colours and words, over one Start button.
     private func due(_ counts: DueCounts) -> some View {
-        let action = studyMode == .flashcards ? "Review with Flashcards" : "Start review"
+        let action = studyMode == .flashcards ? "Review with flashcards" : "Start review"
         return VStack(spacing: 16) {
             if isTall {
                 PackFan(packs: counts.packs, width: 140)
@@ -80,7 +80,7 @@ struct DailyReviewCard: View {
             }
             Button(action: start) { Text(action) }
                 .buttonStyle(InkButtonStyle())
-                .accessibilityLabel("\(action), \(counts.total) \(counts.total == 1 ? "card" : "cards")")
+                .accessibilityLabel("\(action), \(counts.total) \(counts.total == 1 ? "verse" : "verses")")
         }
     }
 
@@ -181,8 +181,7 @@ struct DailyReviewCard: View {
         let tomorrow = Calendar.current.startOfDay(for: now).addingTimeInterval(SRSStore.secondsPerDay)
 
         if counts.overLimit > 0 {
-            return "You've reached today's limit of \(dailyReviewCap) reviews. "
-                + "\(counts.overLimit) more \(counts.overLimit == 1 ? "is" : "are") waiting for tomorrow."
+            return "You've reached today's review limit. The rest will wait."
         }
 
         if let next, next < tomorrow {
@@ -201,9 +200,9 @@ struct DailyReviewCard: View {
         }
         // New verses remain, but the new-verse limit is zero.
         if counts.newCandidates > 0 {
-            return "Raise your daily new verses in Settings to keep going."
+            return "To learn more, raise your new verse limit in Settings."
         }
-        return "You've reviewed every verse in your active packs."
+        return "Nothing to review right now."
     }
 
     // MARK: - Counts
@@ -252,12 +251,11 @@ struct DailyReviewCard: View {
 
     private func formatRelative(_ date: Date) -> String {
         let dt = date.timeIntervalSince(Date())
-        if dt <= 0 { return "now" }
-        if dt < 60 { return "<1m" }
-        if dt < 3_600 { return "\(Int(dt / 60))m" }
-        if dt < SRSStore.secondsPerDay { return "\(Int(dt / 3_600))h" }
-        let days = Int(dt / SRSStore.secondsPerDay)
-        return days == 1 ? "1 day" : "\(days) days"
+        func count(_ n: Int, _ unit: String) -> String { n == 1 ? "1 \(unit)" : "\(n) \(unit)s" }
+        if dt < 60 { return "less than a minute" }
+        if dt < 3_600 { return count(Int(dt / 60), "minute") }
+        if dt < SRSStore.secondsPerDay { return count(Int(dt / 3_600), "hour") }
+        return count(Int(dt / SRSStore.secondsPerDay), "day")
     }
 
     private func start() {

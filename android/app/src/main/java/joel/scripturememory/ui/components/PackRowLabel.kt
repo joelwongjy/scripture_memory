@@ -17,6 +17,8 @@ import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
+val packRowInset = 58.dp
+
 @Composable
 fun PackRowLabel(
     pack: Pack,
@@ -33,7 +35,7 @@ fun PackRowLabel(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(VerseRowMetrics.accessorySpacing),
     ) {
-        if (showsBadge) PackBadge(pack)
+        if (showsBadge && !isAccessibilityTextSize()) PackBadge(pack)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title ?: pack.fullName,
@@ -45,7 +47,7 @@ fun PackRowLabel(
                 detail ?: Wording.verses(pack.verses.size),
                 style = VerseRowMetrics.titleStyle,
                 color = colors.secondaryLabel,
-                maxLines = 1,
+                maxLines = if (isAccessibilityTextSize()) Int.MAX_VALUE else 1,
             )
         }
         trailing?.invoke(this)

@@ -182,8 +182,33 @@ struct AppList<Content: View>: View {
         .padding(.trailing, AppLayout.screenMargin - system.trailing)
         .background { SystemMarginReader(margins: $system) }
         .toggleStyle(InkSwitchStyle())
+        .environment(\.systemListMargins, system)
         .appPage()
     }
+}
+
+private struct SystemListMarginsKey: EnvironmentKey {
+    static let defaultValue = NSDirectionalEdgeInsets(top: 0, leading: AppLayout.screenMargin, bottom: 0, trailing: AppLayout.screenMargin)
+}
+
+private extension EnvironmentValues {
+    var systemListMargins: NSDirectionalEdgeInsets {
+        get { self[SystemListMarginsKey.self] }
+        set { self[SystemListMarginsKey.self] = newValue }
+    }
+}
+
+private struct AppListRow: ViewModifier {
+    let vertical: CGFloat
+    @Environment(\.systemListMargins) private var margins
+
+    func body(content: Content) -> some View {
+        content.listRowInsets(EdgeInsets(top: vertical, leading: margins.leading, bottom: vertical, trailing: margins.trailing))
+    }
+}
+
+extension View {
+    func appListRow(vertical: CGFloat = 0) -> some View { modifier(AppListRow(vertical: vertical)) }
 }
 
 private struct SystemMarginReader: UIViewRepresentable {

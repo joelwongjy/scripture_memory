@@ -66,7 +66,7 @@ struct VerseDrawView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !choosing {
                     BottomActionBar {
-                        PrimaryActionButton(title: "Random Verse", isEnabled: !deck.isEmpty, action: pick)
+                        PrimaryActionButton(title: "Random verse", isEnabled: !deck.isEmpty, action: pick)
                     }
                     .transition(.move(edge: .bottom))
                 }
@@ -80,8 +80,8 @@ struct VerseDrawView: View {
     }
 
     private var title: String {
-        if choosing { return isAdding ? "Add a Pack" : "Choose a Pack" }
-        return opened.count > 1 ? "\(opened.count) Packs" : opened.first?.shortName ?? ""
+        if choosing { return isAdding ? "Add a pack" : "Choose a pack" }
+        return opened.count > 1 ? "\(opened.count) packs" : opened.first?.shortName ?? ""
     }
 
     // MARK: - Stack
@@ -249,7 +249,7 @@ struct VerseDrawView: View {
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: "plus").font(.title3.weight(.semibold))
-                Text("Add Pack").font(.subheadline.weight(.semibold))
+                Text("Add pack").font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(Color.accentColor)
             .frame(width: m.pouchWidth, height: m.halfHeight)
@@ -344,13 +344,13 @@ struct VerseDrawView: View {
         Button(action: resume) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Same as Last Time")
+                    Text("Same as last time")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                     ForEach(lastTime) { pack in
                         HStack(spacing: 8) {
                             PackBadge(pack: pack)
-                            Text("\(pack.shortName), \(span(of: pack).label(pack.number))")
+                            Text(span(of: pack).isWhole ? "All of \(pack.shortName)" : "\(pack.shortName), \(span(of: pack).label(pack.number))")
                                 .font(.subheadline)
                                 .foregroundStyle(AppColour.grey)
                                 .multilineTextAlignment(.leading)
@@ -418,6 +418,7 @@ struct VerseDrawView: View {
 }
 
 private struct VerseSpanSheet: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     private enum End { case first, last }
 
     private struct Choice: Identifiable, Equatable {
@@ -430,7 +431,7 @@ private struct VerseSpanSheet: View {
         var joinsAbove: Bool { index > first && index <= last }
         var joinsBelow: Bool { index >= first && index < last }
         var spoken: String {
-            if first == last, index == first { return "The only verse" }
+            if first == last, index == first { return "From and up to" }
             if index == first { return "From" }
             if index == last { return "Up to" }
             return isInside ? "Included" : ""
@@ -480,7 +481,7 @@ private struct VerseSpanSheet: View {
             field(.first)
             field(.last)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, AppLayout.screenMargin)
         .padding(.bottom, 12)
     }
 
@@ -488,7 +489,7 @@ private struct VerseSpanSheet: View {
         let isOn = end == kind
         let label = kind == .first ? "From" : "Up to"
         return Button {
-            HapticEngine.selection()
+            HapticEngine.light()
             withAnimation(AppMotion.content) {
                 end = kind
                 top = max(0, (kind == .first ? span.first : span.last) - 1)
@@ -507,10 +508,7 @@ private struct VerseSpanSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(isOn ? AppColour.ink : AppColour.line, lineWidth: isOn ? 2 : 1)
-            }
+            .fieldBox(isFocused: isOn)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -527,37 +525,27 @@ private struct VerseSpanSheet: View {
     }
 
     private var footer: some View {
-        HStack {
-            Button {
-                span = VerseSpan(count: span.count)
-                dismiss()
-            } label: {
-                Text("Use All").underline()
+        BottomActionBar {
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 16))) {
+                if !typeSize.isAccessibilitySize { useAll }
+                Button { dismiss() } label: {
+                    Text("Draw from \(Wording.verses(span.size))").contentTransition(.numericText())
+                }
+                .buttonStyle(InkButtonStyle())
+                if typeSize.isAccessibilitySize { useAll }
             }
-            .font(.headline)
-            .foregroundStyle(AppColour.ink)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            Spacer()
-            Button { dismiss() } label: {
-                Text("Draw from \(Wording.verses(span.size))")
-                    .font(.headline)
-                    .contentTransition(.numericText())
-                    .foregroundStyle(AppColour.onInk)
-                    .padding(.horizontal, 28)
-                    .frame(minHeight: 50)
-                    .background(AppColour.ink, in: .rect(cornerRadius: 12, style: .continuous))
-            }
-            .buttonStyle(CardButtonStyle())
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 24)
-        .padding(.vertical, 12)
-        .overlay(alignment: .top) { Divider() }
+    }
+
+    private var useAll: some View {
+        BarTextButton("Use all verses") {
+            span = VerseSpan(count: span.count)
+            dismiss()
+        }
     }
 
     private func pick(_ index: Int) {
-        HapticEngine.selection()
+        HapticEngine.light()
         withAnimation(AppMotion.repeated) {
             switch end {
             case .first:
@@ -585,7 +573,7 @@ private struct VerseSpanSheet: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, 24)
+                .padding(.horizontal, AppLayout.screenMargin)
                 .padding(.bottom, 16)
             }
             .scrollPosition(id: $top, anchor: .top)
@@ -656,29 +644,18 @@ private struct VerseSpanSheet: View {
 
     private func chips(_ sections: [Range<Int>]) -> some View {
         VStack(spacing: 0) {
-            Divider()
+            AppColour.rule.frame(height: 1)
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(sections, id: \.lowerBound) { section in
                         let isOn = section.contains(max(top ?? 0, sections[0].lowerBound))
-                        Button {
-                            HapticEngine.selection()
+                        ChoicePill(title: pack.verses[section.lowerBound].part, isOn: isOn) {
+                            HapticEngine.light()
                             withAnimation(AppMotion.content) { top = section.lowerBound }
-                        } label: {
-                            Text(pack.verses[section.lowerBound].part)
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(AppColour.ink)
-                                .lineLimit(1)
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 44)
-                                .overlay { Capsule().strokeBorder(isOn ? AppColour.ink : AppColour.line, lineWidth: isOn ? 1.5 : 1) }
-                                .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(isOn ? .isSelected : [])
                     }
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, AppLayout.screenMargin)
                 .padding(.vertical, 12)
             }
             .scrollIndicators(.hidden)

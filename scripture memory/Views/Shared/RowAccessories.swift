@@ -2,16 +2,6 @@ import SwiftUI
 
 // MARK: - Row accessories
 
-/// The tick that marks the chosen row in a single-choice list.
-struct SelectionCheckmark: View {
-    var body: some View {
-        Image(systemName: "checkmark")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Color.accentColor)
-            .accessibilityLabel("Selected")
-    }
-}
-
 /// The circle-tick that marks an included row in a multi-choice list. `mixed`
 /// is the "some of this group" state a pack header shows.
 struct SelectionCircle: View {

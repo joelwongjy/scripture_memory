@@ -64,8 +64,8 @@ struct VerseFastScrollOverlay: View {
 
     private var thumb: some View {
         ZStack {
-            Circle().fill(Color(.secondarySystemBackground))
-                .overlay(Circle().strokeBorder(Color(.separator), lineWidth: 0.5))
+            Circle().fill(AppColour.card)
+                .overlay(Circle().strokeBorder(AppColour.line, lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.15), radius: 4, x: 0, y: 2)
             Image(systemName: "chevron.up.chevron.down")
                 .font(.system(size: 13, weight: .semibold))
@@ -110,8 +110,8 @@ struct VerseFastScrollOverlay: View {
         .padding(.horizontal, 14).padding(.vertical, 9)
         .background(
             Capsule(style: .continuous)
-                .fill(Color(.secondarySystemBackground))
-                .overlay(Capsule().strokeBorder(Color(.separator), lineWidth: 0.5))
+                .fill(AppColour.card)
+                .overlay(Capsule().strokeBorder(AppColour.line, lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.15), radius: 6, x: 0, y: 2)
         )
     }

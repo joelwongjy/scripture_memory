@@ -482,8 +482,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AppInfo.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Scripture Memory";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Microphone access is needed for speech-to-text verse input.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Speech recognition is used to transcribe your spoken verse.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Scripture Memory uses the microphone so you can say a verse instead of typing it.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Speech recognition turns the verse you say into text.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -531,8 +531,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AppInfo.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Scripture Memory";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Microphone access is needed for speech-to-text verse input.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Speech recognition is used to transcribe your spoken verse.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Scripture Memory uses the microphone so you can say a verse instead of typing it.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Speech recognition turns the verse you say into text.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -570,7 +570,7 @@
 				DEVELOPMENT_TEAM = 767L2N7FG8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ScriptureWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Scripture Verse";
+				INFOPLIST_KEY_CFBundleDisplayName = "Scripture verse";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -600,7 +600,7 @@
 				DEVELOPMENT_TEAM = 767L2N7FG8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ScriptureWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Scripture Verse";
+				INFOPLIST_KEY_CFBundleDisplayName = "Scripture verse";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

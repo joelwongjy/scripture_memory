@@ -163,7 +163,7 @@ fun ReviewCompleteView(packs: List<Pack>, grades: List<SRSGrade>, onContinue: ()
                     )
                     StatRow(
                         listOf(
-                            (if (grades.size == 1) "card" else "cards") to "${grades.size}",
+                            (if (grades.size == 1) "verse" else "verses") to "${grades.size}",
                             "remembered" to "$percent%",
                             "day streak" to "${StreakStore.shared.current}",
                         ),
@@ -204,7 +204,7 @@ private fun tomorrowLine(): String {
     ).total
     return when (n) {
         0 -> "That's everything for now. Nothing is due tomorrow."
-        1 -> "That's it for today. 1 card is waiting tomorrow."
-        else -> "That's it for today. $n cards are waiting tomorrow."
+        1 -> "That's it for today. You have 1 verse tomorrow."
+        else -> "That's it for today. You have $n verses tomorrow."
     }
 }

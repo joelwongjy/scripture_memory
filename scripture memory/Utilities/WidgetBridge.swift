@@ -78,7 +78,9 @@ enum WidgetBridge {
             week: week,
             upcoming: upcoming
         )
-        let newData = try? JSONEncoder().encode(snap)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let newData = try? encoder.encode(snap)
         guard newData != defaults.data(forKey: snapshotKey) else { return }   // no change → no reload
         if let newData { defaults.set(newData, forKey: snapshotKey) }
         WidgetCenter.shared.reloadAllTimelines()

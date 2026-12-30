@@ -56,11 +56,9 @@ import joel.scripturememory.ui.components.AlertAction
 import joel.scripturememory.ui.components.AppAlert
 import joel.scripturememory.ui.components.BarPillButton
 import joel.scripturememory.ui.components.BottomActionBar
-import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.LocalBottomBarPadding
 import joel.scripturememory.ui.components.LocalCovers
 import joel.scripturememory.ui.components.ReadableList
-import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.study.TestSessionScreen
@@ -83,11 +81,11 @@ private sealed interface PackListItem {
 }
 
 private fun seriesTitle(pack: Pack): String = when {
-    pack.isUserMade -> "Your Packs"
+    pack.isUserMade -> "Your packs"
     pack.name.startsWith("DEP") -> "DEP 242"
     pack.name.startsWith("TMS 180") -> "TMS 180"
     pack.name == "5 Assurances" || pack.name == "TMS 60" -> "Growing in Christ"
-    else -> "More Packs"
+    else -> "More packs"
 }
 
 private fun listFormatted(names: List<String>): String = when (names.size) {
@@ -233,11 +231,11 @@ fun TestSetupScreen() {
         CompositionLocalProvider(LocalBottomBarPadding provides inset + barSpace) {
             ReadableList(
                 title = "Quiz",
-                showsLargeTitle = true,
+                isTab = true,
                 verticalSpacing = 0.dp,
                 actions = {
                     if (selectedVerseIds.isNotEmpty()) {
-                        BarPillButton("Deselect All") {
+                        BarPillButton("Deselect all") {
                             selectedVerseIds = emptySet()
                             HapticEngine.light()
                         }
@@ -247,7 +245,7 @@ fun TestSetupScreen() {
                 savedSession?.let { session ->
                     item(key = "inProgress") {
                         Column(Modifier.animateItem()) {
-                            SectionHeader("In Progress")
+                            SectionHeader("In progress")
                             val sessionIds = remember(session.id) { session.verses.map { it.id }.toSet() }
                             val packsText = remember(session.id, bibleVersion) {
                                 listFormatted(
@@ -277,29 +275,15 @@ fun TestSetupScreen() {
 
                 item(key = "quickPick") {
                     Column(Modifier.animateItem()) {
-                        SectionHeader("Quick Pick")
-                        val upToCurrent = versesUpToCurrent()
-                        val starred = favorites.verses(visiblePacks)
-                        val shortcuts = buildList {
-                            currentPack()?.let {
-                                val soFar = currentPackUpToCurrent()
-                                add(Triple("${it.shortName} so far", Wording.verses(soFar.size), soFar))
-                            }
-                            if (upToCurrent.isNotEmpty()) add(Triple("Everything so far", Wording.verses(upToCurrent.size), upToCurrent))
-                            if (starred.isNotEmpty()) add(Triple("Favourites", "${starred.size}", starred))
-                        }
-                        shortcuts.forEachIndexed { index, (title, detail, verses) ->
-                            Column(Modifier) {
-                                if (index > 0) RowDivider()
-                                ListRow(
-                                    title = title,
-                                    value = detail,
-                                    onClick = {
-                                        select(verses)
-                                        HapticEngine.light()
-                                    },
-                                )
-                            }
+                        SectionHeader("Suggested")
+                        val shortcuts = listOf(
+                            "Current pack" to currentPackUpToCurrent(),
+                            "Learnt" to catalogue.filter(learning::isLearnt),
+                            "Favourites" to favorites.verses(visiblePacks),
+                        ).filter { it.second.isNotEmpty() }
+                        ShortcutPills(shortcuts, selectedVerseIds) {
+                            select(it)
+                            HapticEngine.light()
                         }
                     }
                 }
@@ -385,7 +369,7 @@ fun TestSetupScreen() {
                         maximum = selectedCount,
                         onCountChange = { quizCount = it },
                         entry = entry,
-                        title = if (selectedCount == 1) "Quiz 1 Verse" else "Start",
+                        title = "Start quiz",
                     ) { if (savedSession != null) showOverwriteAlert = true else launchNewSession() }
                 }
             }
@@ -398,11 +382,11 @@ fun TestSetupScreen() {
 
     if (showOverwriteAlert) {
         AppAlert(
-            title = "Existing Session",
-            message = "You have an unfinished session. Starting a new one will overwrite it.",
+            title = "Start a new quiz?",
+            message = "You'll lose your place in the quiz you haven't finished.",
             actions = listOf(
-                AlertAction("Keep Session", isCancel = true),
-                AlertAction("Start New", isDestructive = true, onClick = ::launchNewSession),
+                AlertAction("Cancel", isCancel = true),
+                AlertAction("Start new quiz", isDestructive = true, onClick = ::launchNewSession),
             ),
             onDismiss = { showOverwriteAlert = false },
         )

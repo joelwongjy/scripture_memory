@@ -31,12 +31,12 @@ struct PinVersePicker: View {
                     }
                 }
                 PackVersePicker(packs: packs, selectedKey: pinnedKey, marker: .pin,
-                                note: "Pick a verse to feature on your Home screen and widget. This doesn't change your learning progress.") { verse in
+                                note: "Show a verse on Home and in the widget. Your current verse stays the same.") { verse in
                     onPick(verse)
                     dismiss()
                 }
             }
-            .navigationTitle("Pin a Verse")
+            .navigationTitle("Pin a verse")
             .analyticsScreen(.pinPicker)
             .pageBar()
             .toolbar {

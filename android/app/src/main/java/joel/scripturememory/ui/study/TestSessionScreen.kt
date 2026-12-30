@@ -242,7 +242,7 @@ private fun SessionTopBar(state: TestSessionState, modifier: Modifier) {
                     ChromeGroupButton(R.drawable.ic_x, "Close", onClick = state::close)
                     ChromeGroupButton(
                         R.drawable.ic_arrow_u_up_left,
-                        "Undo Last Rating",
+                        "Undo last rating",
                         enabled = state.vm.gradedOrder.isNotEmpty(),
                         onClick = state::undoLastGrade,
                     )
@@ -274,7 +274,7 @@ private fun SessionRail(state: TestSessionState) {
             ChromeGroup {
                 ChromeGroupButton(
                     R.drawable.ic_arrow_u_up_left,
-                    "Undo Last Rating",
+                    "Undo last rating",
                     enabled = state.vm.gradedOrder.isNotEmpty(),
                     onClick = state::undoLastGrade,
                 )
@@ -291,7 +291,7 @@ private fun HideKeyboardButton(state: TestSessionState) {
     Box(
         Modifier
             .size(44.dp)
-            .semantics { contentDescription = "Hide Keyboard" }
+            .semantics { contentDescription = "Hide keyboard" }
             .pressable(pressedScale = 0.9f, onClick = state::hideKeyboard),
         contentAlignment = Alignment.Center,
     ) {
@@ -625,7 +625,7 @@ private fun BottomControls(state: TestSessionState, isShort: Boolean, compactSum
         if (studyMode == StudyMode.submit && !state.isReview && !showSummary && vm.isCardAnswered &&
             vm.verses.all { it.id in vm.submitResults }
         ) {
-            PrimaryButton("End Session", onClick = state::finishSession)
+            PrimaryButton("Finish", onClick = state::finishSession)
         }
     }
 }
@@ -718,7 +718,9 @@ private fun NextButton(state: TestSessionState) {
         "Next",
         modifier = if (visible) Modifier else Modifier.clearAndSetSemantics {},
         icon = R.drawable.ic_check_circle_fill,
-        iconTint = colors.green,
+        iconTint = colors.onAccent,
+        foreground = colors.onAccent,
+        background = colors.accent,
         enabled = visible && !state.isLastCard,
         disabledAlpha = if (visible) 0.5f else 0f,
         verticalPadding = 14.6.dp,

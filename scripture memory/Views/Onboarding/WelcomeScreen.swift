@@ -30,13 +30,13 @@ struct WelcomeScreen: View {
                 VStack(alignment: .leading, spacing: 30) {
                     FeatureRow(icon: "text.book.closed.fill",
                                title: "Learn verse by verse",
-                               subtitle: "One card at a time, in order, at your own pace.")
+                               subtitle: "One verse at a time, in order, at your own pace.")
                     FeatureRow(icon: "arrow.triangle.2.circlepath",
                                title: "Review regularly",
-                               subtitle: "Verses come back right before you’d forget them.")
+                               subtitle: "Verses come back when it's time to review them.")
                     FeatureRow(icon: "person.2.fill",
                                title: "Test each other",
-                               subtitle: "Draw any verse from a pack, or set a Scripture Memory Contest.")
+                               subtitle: "Draw random verses together, or prepare for the Scripture Memory Contest.")
                 }
                 .padding(.horizontal, 30)
                 .padding(.bottom, 24)

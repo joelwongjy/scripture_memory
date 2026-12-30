@@ -114,7 +114,7 @@ fun VerseSearchScreen() {
 
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalBottomBarPadding provides listBottom) {
-            ReadableList("Search", state = listState, showsLargeTitle = true, verticalSpacing = 0.dp) {
+            ReadableList("Search", state = listState, isTab = true, verticalSpacing = 0.dp) {
                 verseSearchSections(searchText, results, ::open)
             }
         }

@@ -24,8 +24,8 @@ fun Modifier.pressable(
 ): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) pressedScale else 1f, AppMotion.control(), label = "pressScale")
-    val alpha by animateFloatAsState(if (pressed) pressedAlpha else 1f, AppMotion.control(), label = "pressAlpha")
+    val scale by animateFloatAsState(if (pressed) pressedScale else 1f, AppMotion.repeated(), label = "pressScale")
+    val alpha by animateFloatAsState(if (pressed) pressedAlpha else 1f, AppMotion.repeated(), label = "pressAlpha")
     return this
         .graphicsLayer {
             scaleX = scale

@@ -47,6 +47,7 @@ import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
 import joel.scripturememory.system.OpenedFile
 import joel.scripturememory.ui.components.AppSheet
+import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.ContentUnavailable
 import joel.scripturememory.ui.components.DisclosureRow
 import joel.scripturememory.ui.components.GroupedSection
@@ -55,10 +56,8 @@ import joel.scripturememory.ui.components.ListRow
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.ProgressPanel
 import joel.scripturememory.ui.components.RowDivider
-import joel.scripturememory.ui.components.CloseButton
 import joel.scripturememory.ui.components.SheetAction
 import joel.scripturememory.ui.components.SheetHeader
-import joel.scripturememory.ui.components.StepNumber
 import joel.scripturememory.ui.components.SymbolDisc
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.ToggleRow
@@ -117,7 +116,7 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
             stage = result.fold(
                 onSuccess = { plan ->
                     if (plan.decks.isEmpty() && plan.matches.isEmpty()) {
-                        Stage.Failed("No notes have a reference like Romans 8:28.")
+                        Stage.Failed("We couldn't find any verses. Each note needs a reference, such as Romans 8:28.")
                     } else {
                         includes.clear()
                         includes.addAll(plan.decks.map { true })
@@ -160,16 +159,16 @@ fun AnkiImportSheet(initialFile: File? = null, onDismiss: () -> Unit) {
             }
             Stage.Intro -> {
                 ScrollingSections { Intro() }
-                SheetAction("Choose File") { chooser.launch(documentTypes) }
+                SheetAction("Choose file") { chooser.launch(documentTypes) }
             }
             is Stage.Failed -> Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
                 ContentUnavailable(
                     icon = R.drawable.ic_file,
-                    title = "Couldn’t Read This File",
+                    title = "Couldn’t read this file",
                     description = current.message,
                     actions = {
                         PrimaryButton(
-                            "Choose Another File",
+                            "Choose another file",
                             Modifier.width(IntrinsicSize.Max),
                             onClick = { chooser.launch(documentTypes) },
                         )
@@ -225,7 +224,7 @@ private fun Intro() {
     ) {
         SymbolDisc(R.drawable.ic_download)
         Text(
-            "Bring your deck",
+            "Import your Anki deck",
             Modifier.semantics { heading() },
             style = AppType.title2,
             color = colors.label,
@@ -244,12 +243,12 @@ private fun Intro() {
     ) {
         val steps = listOf(
             "Choose your deck, then Export.",
-            "Pick Anki Deck Package, with scheduling.",
-            "Save to Files, then choose it below.",
+            "Choose Anki Deck Package and include scheduling.",
+            "Save the file, then choose it below.",
         )
         steps.forEachIndexed { i, step ->
             if (i > 0) RowDivider()
-            ListRow(step, leading = { StepNumber(i + 1) })
+            ListRow(step, leading = { Text("${i + 1}", style = AppType.body, color = AppTheme.colors.secondaryLabel) })
         }
     }
 }
@@ -278,7 +277,7 @@ private fun Review(
                 else -> " · Start fresh"
             },
         ) {
-            ToggleRow("Import as Pack", checked = includes[i], onCheckedChange = { includes[i] = it })
+            ToggleRow("Import as pack", checked = includes[i], onCheckedChange = { includes[i] = it })
             if (includes[i]) {
                 LabelledField(
                     label = "Pack name",
@@ -290,7 +289,7 @@ private fun Review(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
                 if (withProgress > 0) {
-                    ToggleRow("Use Anki Schedule", checked = schedules[i], onCheckedChange = { schedules[i] = it })
+                    ToggleRow("Use Anki schedule", checked = schedules[i], onCheckedChange = { schedules[i] = it })
                 }
                 deck.verses.firstOrNull()?.let { first ->
                     RowDivider()
@@ -310,9 +309,9 @@ private fun Review(
     if (plan.matches.isNotEmpty()) {
         GroupedSection(
             title = if (plan.matches.size == 1) "1 verse already in the app" else "${plan.matches.size} verses already in the app",
-            footer = "Matching text and translations use the built-in cards. Your newer reviews stay in place.",
+            footer = "These won't be added again. Any newer reviews in this app are kept.",
         ) {
-            ToggleRow("Keep Anki Progress", checked = includeMatches, onCheckedChange = onIncludeMatches)
+            ToggleRow("Use Anki schedule", checked = includeMatches, onCheckedChange = onIncludeMatches)
         }
     }
     if (plan.skipped.isNotEmpty()) {
@@ -340,13 +339,13 @@ private fun Review(
 
 @Composable
 private fun Done(summary: AnkiImportSummary) {
-    GroupedSection(title = "Imported", footer = "Known cards come up in Daily Review when due.") {
+    GroupedSection(title = "Imported", footer = "Verses with a schedule come up in daily review when due.") {
         val rows = buildList {
             if (summary.versesAdded > 0) {
                 add("Verses added" to "${summary.versesAdded}")
                 add((if (summary.packsCreated == 1) "New pack" else "New packs") to "${summary.packsCreated}")
             }
-            if (summary.matchedBundled > 0) add("Built-in cards matched" to "${summary.matchedBundled}")
+            if (summary.matchedBundled > 0) add("Built-in verses matched" to "${summary.matchedBundled}")
             add("Schedules imported" to "${summary.progressCarried}")
         }
         rows.forEachIndexed { i, (title, value) ->
@@ -357,6 +356,6 @@ private fun Done(summary: AnkiImportSummary) {
 }
 
 private fun message(error: Throwable): String = when (error) {
-    AnkiImportException.Empty -> "This deck is empty."
+    AnkiImportException.Empty -> "This deck is empty. Choose one with verses in it."
     else -> "Export it again as an Anki Deck Package (.apkg)."
 }

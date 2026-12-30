@@ -87,7 +87,7 @@ private struct VerseSearchRow: View {
                 Image(systemName: "star.fill")
                     .font(.footnote)
                     .foregroundStyle(AppColour.star)
-                    .accessibilityLabel("Favourite")
+                    .accessibilityLabel("In favourites")
             }
             RowChevron()
         }

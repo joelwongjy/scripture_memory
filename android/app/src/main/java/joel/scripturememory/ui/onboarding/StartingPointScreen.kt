@@ -56,13 +56,13 @@ fun StartingPointScreen(
     } ?: 0
 
     InlineScreen(
-        title = if (isOnboarding) "Your Starting Point" else "Current Verse",
+        title = if (isOnboarding) "Your starting point" else "Current verse",
         leading = if (isOnboarding) null else ({ CloseButton(onCancel) }),
         bottomBar = {
             Box(Modifier.background(colors.chrome).navigationBarsPadding()) {
                 BottomActionBar {
                     PrimaryButton(
-                        pending?.let { "Start at ${it.book} ${it.reference}" } ?: "Choose a Verse",
+                        pending?.let { "Start at ${it.book} ${it.reference}" } ?: "Choose a verse",
                         Modifier.readableColumn(),
                         enabled = pending != null,
                     ) {
@@ -118,7 +118,7 @@ fun StartingPointScreen(
             message = "${Wording.verses(forgotten)} will be marked as not learnt.",
             actions = listOf(
                 AlertAction("Cancel", isCancel = true),
-                AlertAction("Move Back", isDestructive = true) { onPick(pending) },
+                AlertAction("Move back", isDestructive = true) { onPick(pending) },
             ),
             onDismiss = { confirmsMoveBack = false },
         )

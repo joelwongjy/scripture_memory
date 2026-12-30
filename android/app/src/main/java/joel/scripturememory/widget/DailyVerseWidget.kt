@@ -75,10 +75,10 @@ class ScriptureProgressWidget : GlanceAppWidget(errorUiLayout = R.layout.widget_
                 CanvasWidget(
                     options = options,
                     description = buildString {
-                        append("Up next")
+                        append(if (snapshot.isPinned) "Pinned" else "Current verse")
                         verse?.let { append(", ${it.title}, ${it.fullReference}") }
                         append(". ${snapshot.streak} day streak, ${snapshot.dueToday} due today, ")
-                        append("${snapshot.learned} learned.")
+                        append("${snapshot.learned} learnt.")
                     },
                     open = verse?.deepLinkUri,
                     render = { renderer, dark -> renderer.progress(snapshot, verse, dark) },

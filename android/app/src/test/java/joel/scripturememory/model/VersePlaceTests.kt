@@ -69,6 +69,15 @@ class VersePlaceTests {
     }
 
     @Test
+    fun testContestNamesTheOwnPacksItIncludes() {
+        assertEquals("DEP 2", ContestTest.label("DEP 2", emptyList()))
+        assertEquals("DEP 2 and OYO", ContestTest.label("DEP 2", listOf("OYO")))
+        assertEquals("DEP 2, OYO and Romans", ContestTest.label("DEP 2", listOf("OYO", "Romans")))
+        val old = Json.decodeFromString<ContestTest>("""{"upTo":"DEP 2","lastKey":"a","keys":["a"],"showsAnswers":true}""")
+        assertEquals(emptyList<String>(), old.ownPacks)
+    }
+
+    @Test
     fun testDrawNeverRepeatsAReference() {
         val identities = listOf("a", "b", "a", "c", "b", "d")
         repeat(200) {

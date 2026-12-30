@@ -84,6 +84,7 @@ import joel.scripturememory.ui.components.SegmentedControl
 import joel.scripturememory.ui.components.StackHost
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.TextButton
+import joel.scripturememory.ui.components.ToggleRow
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.VersePickList
 import joel.scripturememory.ui.components.pressable
@@ -105,25 +106,26 @@ internal fun ContestScreen(onClose: () -> Unit) {
     DismissOnBack(onBack = onClose)
     val store = ContestStore.shared
     val packs = BibleVersion.saved().bundledPacks
+    val ownPacks = ContestStore.ownPacks
     val test = store.test
     val navigator = remember { Navigator() }
     var confirmsNewTest by remember { mutableStateOf(false) }
 
     when {
         test == null -> StackHost(navigator, Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalBottomBarPadding provides 0.dp) { Setup(packs, onClose) }
+            CompositionLocalProvider(LocalBottomBarPadding provides 0.dp) { Setup(packs, ownPacks, onClose) }
         }
-        test.showsAnswers -> Answers(test, packs, onClose) { confirmsNewTest = true }
-        else -> TestPaper(test, packs, onClose) { confirmsNewTest = true }
+        test.showsAnswers -> Answers(test, packs, ownPacks, onClose) { confirmsNewTest = true }
+        else -> TestPaper(test, packs + ownPacks, onClose) { confirmsNewTest = true }
     }
 
     if (confirmsNewTest) {
         AppAlert(
             title = "Discard this test?",
-            message = "This list of verses and its answers will be gone.",
+            message = "You won't be able to see this list or its answers again.",
             actions = listOf(
                 AlertAction("Cancel", isCancel = true),
-                AlertAction("Discard Test", isDestructive = true) { store.test = null },
+                AlertAction("Discard test", isDestructive = true) { store.test = null },
             ),
             onDismiss = { confirmsNewTest = false },
         )
@@ -136,7 +138,6 @@ private fun ContestPage(
     state: LazyListState,
     onClose: () -> Unit,
     onNewTest: (() -> Unit)?,
-    showsLargeTitle: Boolean = false,
     bar: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
@@ -147,12 +148,11 @@ private fun ContestPage(
                 title = title,
                 modifier = Modifier.weight(1f),
                 state = state,
-                showsLargeTitle = showsLargeTitle,
                 verticalSpacing = 0.dp,
                 leading = { CloseButton(onClose) },
                 titleContent = if (onNewTest == null) null else ({ PagePicker() }),
                 actions = onNewTest?.let {
-                    { TextButton("New", Modifier.semantics { contentDescription = "New Test" }, onClick = it) }
+                    { TextButton("New", Modifier.semantics { contentDescription = "New test" }, onClick = it) }
                 },
                 content = content,
             )
@@ -174,7 +174,7 @@ private fun PagePicker() {
     val scale = density.fontScale.coerceAtMost(maxPickerScale)
     CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
         SegmentedControl(
-            options = listOf("Verse List", "Answers"),
+            options = listOf("Verse list", "Answers"),
             selected = if (store.test?.showsAnswers == true) 1 else 0,
             onSelect = {
                 if (it == 1 && store.test?.showsAnswers == false) Analytics.log(AnalyticsEvent.ContestAnswersViewed)
@@ -214,7 +214,7 @@ private fun Modifier.packStrip(index: Int, last: Int): Modifier {
 }
 
 @Composable
-private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
+private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) {
     val store = ContestStore.shared
     var lastKey by rememberSaveable {
         val start = packs.firstOrNull { it.name == LearningStore.shared.currentVerse?.packName }
@@ -227,7 +227,10 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
     val included = remember(packs, lastKey) { ContestStore.verses(lastKey, packs) }
     val lastVerse = included.lastOrNull()
     val last = packs.indexOfFirst { it.name == lastVerse?.packName }
-    val available = remember(included) { VersePassage.separateCount(included.map { it.passage }) }
+    val own = ownPacks.filter(store::includes)
+    val available = remember(included, own) {
+        VersePassage.separateCount((included + own.flatMap(ContestStore::testable)).map { it.passage })
+    }
     val navigator = LocalNavigator.current
     val state = rememberLazyListState(initialFirstVisibleItemIndex = if (last > 5) last - 2 else 0)
 
@@ -236,15 +239,15 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
         state = state,
         onClose = onClose,
         onNewTest = null,
-        showsLargeTitle = true,
         bar = {
-            CountActions(count, available, { count = it }, entry, "Create Test") {
+            CountActions(count, available, { count = it }, entry, "Create test") {
                 if (lastVerse != null) {
                     val verses = count.coerceAtMost(available)
-                    store.create(lastVerse, packs, verses)
+                    store.create(lastVerse, packs, own, verses)
                     Analytics.log(
                         AnalyticsEvent.ContestCreated(
                             verses, lastVerse.packName, packs.any { it.verses.lastOrNull()?.srsKey == lastVerse.srsKey },
+                            own.size,
                         ),
                     )
                 }
@@ -299,6 +302,16 @@ private fun Setup(packs: List<Pack>, onClose: () -> Unit) {
                             }
                         },
                     )
+                    ownPacks.forEach { mine ->
+                        RowDivider(packTextInset)
+                        ToggleRow(
+                            "Include ${mine.name}",
+                            checked = store.includes(mine),
+                            onCheckedChange = { store.include(mine, it) },
+                            modifier = Modifier.padding(start = packTextInset),
+                            subtitle = Wording.verses(ContestStore.testable(mine).size),
+                        )
+                    }
                 }
             }
         }
@@ -328,7 +341,7 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
     KeepScreenOn()
     val verses = rememberVerses(test, packs)
     ContestPage(
-        title = "Verse List",
+        title = "Verse list",
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
@@ -359,17 +372,18 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
                 }
             }
         }
-        item(key = "footer") { ListNote("Write these on the test paper. The list is saved for marking later.", Modifier.padding(top = 8.dp)) }
+        item(key = "footer") { ListNote("Write each verse on paper. This list stays here for marking later.", Modifier.padding(top = 8.dp)) }
     }
 }
 
 @Composable
-private fun Answers(test: ContestTest, packs: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
+private fun Answers(test: ContestTest, packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit, onNewTest: () -> Unit) {
     KeepScreenOn()
-    val verses = rememberVerses(test, packs)
-    val sources = remember(test, packs) {
-        val byName = packs.associateBy { it.name }
-        ContestStore.verses(test.lastKey, packs).groupBy({ it.identity }, { it.packName })
+    val verses = rememberVerses(test, packs + ownPacks)
+    val sources = remember(test, packs, ownPacks) {
+        val own = ownPacks.filter { it.userPackID in test.ownPacks }
+        val byName = (packs + own).associateBy { it.name }
+        (ContestStore.verses(test.lastKey, packs) + own.flatMap(ContestStore::testable)).groupBy({ it.identity }, { it.packName })
             .mapValues { (_, names) -> names.distinct().mapNotNull(byName::get) }
     }
     ContestPage(

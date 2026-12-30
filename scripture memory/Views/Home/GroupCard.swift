@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct GroupCard: View {
-    let packs: [Pack]
     let onContest: () -> Void
     let onDraw: () -> Void
 
@@ -16,7 +15,7 @@ struct GroupCard: View {
                 .accessibilityAddTraits(.isHeader)
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: AppLayout.spacing)) : AnyLayout(HStackLayout(spacing: AppLayout.spacing))
             layout {
-                tile("Verse Draw", detail: "A random verse from any pack", action: onDraw) { PackFan(packs: packs) }
+                tile("Verse Draw", detail: "A random verse from any pack", action: onDraw) { VerseCardFan() }
                 tile("Scripture Memory Contest", detail: contestDetail, action: onContest) { TestPaper() }
             }
             .fixedSize(horizontal: false, vertical: true)

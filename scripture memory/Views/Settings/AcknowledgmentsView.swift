@@ -17,12 +17,12 @@ struct AcknowledgmentsView: View {
                 Text("Figtree. Copyright © 2022 The Figtree Project Authors. Licensed under the SIL Open Font License, Version 1.1.")
             }
         }
-        .navigationTitle("Acknowledgments")
+        .navigationTitle("Acknowledgements")
         .bareBackButton()
         .pageBar()
     }
 }
 
-#Preview("Acknowledgments") {
+#Preview("Acknowledgements") {
     NavigationStack { AcknowledgmentsView() }
 }

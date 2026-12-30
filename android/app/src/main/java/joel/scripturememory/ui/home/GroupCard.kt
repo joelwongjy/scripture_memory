@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.model.ContestStore
-import joel.scripturememory.model.Pack
 import joel.scripturememory.model.Wording
 import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.Text
@@ -28,12 +27,12 @@ import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
 @Composable
-internal fun GroupCard(packs: List<Pack>, onContest: () -> Unit, onDraw: () -> Unit) {
+internal fun GroupCard(onContest: () -> Unit, onDraw: () -> Unit) {
     val detail = ContestStore.shared.test
         ?.let { "${Wording.verses(it.keys.size)}, up to ${it.upTo.replace(' ', '\u00A0')}" }
         ?: "Write 15 from memory"
     val draw = @Composable { modifier: Modifier ->
-        Tile("Verse Draw", "A random verse from any pack", onDraw, modifier) { PackFan(packs) }
+        Tile("Verse Draw", "A random verse from any pack", onDraw, modifier) { VerseCardFan() }
     }
     val contest = @Composable { modifier: Modifier ->
         Tile("Scripture Memory Contest", detail, onContest, modifier) { TestPaperArt() }
