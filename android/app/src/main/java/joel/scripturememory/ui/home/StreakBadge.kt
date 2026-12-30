@@ -57,7 +57,7 @@ internal fun StreakBadge(onClick: () -> Unit) {
                 contentDescription =
                     if (lit || count == 0) "$count day streak" else "$count day streak, open the app today to keep it"
             }
-            .pressable(label = "Shows your streak", pressedScale = 0.95f, onClick = onClick)
+            .pressable(label = "Show your streak", pressedScale = 0.95f, onClick = onClick)
             .clip(Capsule)
             .background(colors.fill)
             .padding(horizontal = 14.dp),

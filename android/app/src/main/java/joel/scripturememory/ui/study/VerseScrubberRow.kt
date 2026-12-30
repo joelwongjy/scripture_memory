@@ -60,7 +60,7 @@ fun VerseScrubberRow(
     ) {
         ChromeIconButton(
             R.drawable.ic_caret_left,
-            "Previous Verse",
+            "Previous verse",
             enabled = currentIndex != 0,
             iconSize = 16.dp,
             onClick = onStepBack,
@@ -74,7 +74,7 @@ fun VerseScrubberRow(
         )
         ChromeIconButton(
             R.drawable.ic_caret_right,
-            "Next Verse",
+            "Next verse",
             enabled = currentIndex < verseCount - 1,
             iconSize = 16.dp,
             onClick = onStepForward,

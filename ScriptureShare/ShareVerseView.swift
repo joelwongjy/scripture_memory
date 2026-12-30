@@ -81,7 +81,7 @@ struct ShareVerseView: View {
                     LabelledField(label: "Verse", example: "Type or paste the verse", text: $text,
                                   focus: $focus, field: .text, keepsExample: true, lines: 3...10)
                         .fieldRow()
-                    LabelledField(label: "Title", example: "Optional", text: $title, focus: $focus, field: .title)
+                    LabelledField(label: "Title (optional)", example: "Christ the Center", text: $title, focus: $focus, field: .title)
                         .textInputAutocapitalization(.words)
                         .fieldRow()
                     choice("Pack", value: packName, selection: $packID) {
@@ -93,16 +93,16 @@ struct ShareVerseView: View {
                 }
             }
             .onAppear { if referenceText.isEmpty { focus = .reference } }
-            .navigationTitle("Add Verse")
+            .navigationTitle("Add verse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 CloseBarItem(action: onCancel)
             }
-            .bottomAction("Add Verse", isEnabled: reference != nil && !trimmedText.isEmpty, action: add)
+            .bottomAction("Add verse", isEnabled: reference != nil && !trimmedText.isEmpty, action: add)
         }
     }
 
-    private var newPackName: String { packs.isEmpty ? "New Pack “OYO”" : "New Pack" }
+    private var newPackName: String { packs.isEmpty ? "New pack “OYO”" : "New pack" }
 
     private var packName: String { packs.first { $0.id == packID }?.name ?? newPackName }
 

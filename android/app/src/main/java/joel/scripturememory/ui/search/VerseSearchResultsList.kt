@@ -69,7 +69,7 @@ private fun VerseSearchRow(result: VerseSearchResult, query: String, onClick: ()
         highlight = query,
         trailing = {
             if (isFavorite) {
-                Icon(R.drawable.ic_star_fill, size = 15.dp, tint = colors.yellow, contentDescription = "Favourite")
+                Icon(R.drawable.ic_star_fill, size = 15.dp, tint = colors.yellow, contentDescription = "In favourites")
             }
             RowChevron()
         },

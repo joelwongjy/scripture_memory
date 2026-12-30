@@ -255,7 +255,13 @@ extension View {
         }
     }
 
-    @ViewBuilder func pageBar() -> some View {
+    @ViewBuilder func solidTopEdge() -> some View {
+        if #available(iOS 26, *) { modifier(SolidTopEdge()) } else { self }
+    }
+
+    func pageBar() -> some View { solidTopEdge().inlineBar() }
+
+    @ViewBuilder private func inlineBar() -> some View {
         #if compiler(>=6.4)
         if #available(iOS 27, *) {
             toolbarTitleDisplayMode(.inline).toolbarMinimizationBehavior(.never, for: .navigationBar)
@@ -337,5 +343,18 @@ private struct SwipeBack: UIViewControllerRepresentable {
             guard let navigation = navigationController else { return false }
             return navigation.viewControllers.count > 1 && navigation.transitionCoordinator == nil
         }
+    }
+}
+
+@available(iOS 26, *)
+private struct SolidTopEdge: ViewModifier {
+    @State private var isScrolled = false
+
+    func body(content: Content) -> some View {
+        content
+            .scrollEdgeEffectStyle(isScrolled ? .hard : .soft, for: .top)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 1 } action: { _, scrolled in
+                isScrolled = scrolled
+            }
     }
 }

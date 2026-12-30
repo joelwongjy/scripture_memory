@@ -85,7 +85,7 @@ struct ReviewCompleteView: View {
                         .padding(.horizontal, 32)
 
                     StatRow(stats: [
-                        (grades.count == 1 ? "card" : "cards", "\(grades.count)"),
+                        (grades.count == 1 ? "verse" : "verses", "\(grades.count)"),
                         ("remembered", "\(percent)%"),
                         ("day streak", "\(streak.current)"),
                     ])
@@ -124,8 +124,8 @@ struct ReviewCompleteView: View {
                                            dailyReviewCap: dailyReviewCap, now: endOfTomorrow).total
         switch n {
         case 0:  return "That's everything for now. Nothing is due tomorrow."
-        case 1:  return "That's it for today. 1 card is waiting tomorrow."
-        default: return "That's it for today. \(n) cards are waiting tomorrow."
+        case 1:  return "That's it for today. You have 1 verse tomorrow."
+        default: return "That's it for today. You have \(n) verses tomorrow."
         }
     }
 }

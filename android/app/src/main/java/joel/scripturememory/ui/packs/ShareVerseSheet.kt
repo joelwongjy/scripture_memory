@@ -69,7 +69,7 @@ fun ShareVerseSheet(
     val trimmedText = text.text.trimmingWhitespacesAndNewlines()
     val translationChoices = if (translation in VerseTranslation.choices) VerseTranslation.choices
     else VerseTranslation.choices + translation
-    val newPackLabel = if (packs.isEmpty()) "New Pack “OYO”" else "New Pack"
+    val newPackLabel = if (packs.isEmpty()) "New pack “OYO”" else "New pack"
     fun packName(id: String) = packs.firstOrNull { it.id == id }?.name ?: newPackLabel
 
     fun add() {
@@ -95,7 +95,7 @@ fun ShareVerseSheet(
 
     AppSheet(onDismiss = onDismiss, fullHeight = true) { sheet ->
         SheetHeader(
-            "Add Verse",
+            "Add verse",
             leading = { CloseButton(sheet.dismiss) },
         )
         Column(
@@ -156,7 +156,7 @@ fun ShareVerseSheet(
             )
             LabelledChoice("Pack", packName(packID)) { choosingPack = true }
         }
-        SheetAction("Add Verse", enabled = reference != null && trimmedText.isNotEmpty()) {
+        SheetAction("Add verse", enabled = reference != null && trimmedText.isNotEmpty()) {
             add()
             sheet.dismiss()
         }

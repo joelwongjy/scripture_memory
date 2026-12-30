@@ -94,14 +94,14 @@ internal class TestSessionState(
 
     val sessionTitle: String
         get() = when (session.kind) {
-            SessionKind.srs -> if (session.round > 1) "Another look" else "Review"
+            SessionKind.srs -> if (session.round > 1) "Review again" else "Review"
             SessionKind.pack -> "Practice"
             SessionKind.custom -> "Quiz"
         }
 
     val showsCardLabel: Boolean get() = isReview
 
-    val positionLabel: String get() = "Card ${vm.currentIndex + 1} of ${vm.verses.size}"
+    val positionLabel: String get() = "Verse ${vm.currentIndex + 1} of ${vm.verses.size}"
 
     private val firstSubmitField: SubmitField
         get() = if (vm.currentVerse?.titleWords?.isEmpty() == true) SubmitField.verse else SubmitField.title

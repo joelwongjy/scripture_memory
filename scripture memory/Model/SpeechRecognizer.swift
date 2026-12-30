@@ -10,6 +10,7 @@ class SpeechRecognizer: ObservableObject {
 
     /// Why dictation couldn't start, for the UI to show.
     @Published var errorMessage: String?
+    @Published private(set) var needsPermission = false
 
     private var recognizer: SFSpeechRecognizer?
     private var recognitionTask: SFSpeechRecognitionTask?
@@ -20,6 +21,7 @@ class SpeechRecognizer: ObservableObject {
     func startListening() {
         guard !isListening else { return }
         errorMessage = nil
+        needsPermission = false
 
         SFSpeechRecognizer.requestAuthorization { [weak self] status in
             Task { @MainActor in
@@ -28,7 +30,8 @@ class SpeechRecognizer: ObservableObject {
                 case .authorized:
                     self.requestMicAndBegin()
                 default:
-                    self.errorMessage = "Speech recognition permission was denied. Enable it in Settings › Privacy › Speech Recognition."
+                    self.needsPermission = true
+                    self.errorMessage = "To dictate, turn on Speech Recognition for Scripture Memory in Settings."
                 }
             }
         }
@@ -57,7 +60,8 @@ class SpeechRecognizer: ObservableObject {
                 if granted {
                     self.beginRecognition()
                 } else {
-                    self.errorMessage = "Microphone access was denied. Enable it in Settings › Privacy › Microphone."
+                    self.needsPermission = true
+                    self.errorMessage = "To dictate, turn on the microphone for Scripture Memory in Settings."
                 }
             }
         }

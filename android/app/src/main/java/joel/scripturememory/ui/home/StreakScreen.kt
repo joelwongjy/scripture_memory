@@ -187,7 +187,7 @@ private fun MonthGrid(month: YearMonth, modifier: Modifier = Modifier, isDone: (
         modifier
             .fillMaxWidth()
             .clearAndSetSemantics {
-                contentDescription = "$practised of ${all.size} days active this month" +
+                contentDescription = "${monthTitle(month)}: $practised of ${all.size} days active" +
                     if (practised == 0) "" else ", on the " + all.filter(isDone).joinToString(", ") { "${it.dayOfMonth}" }
             },
         verticalArrangement = Arrangement.spacedBy(6.dp),

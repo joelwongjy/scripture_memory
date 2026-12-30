@@ -11,7 +11,7 @@ struct AppIconPickerView: View {
     var body: some View {
         AppList {
             AppSection {
-                Toggle("Match Current Pack", isOn: Binding(
+                Toggle("Match current pack", isOn: Binding(
                     get: { manager.matchCurrentPack },
                     set: { manager.setMatchCurrentPack($0) }
                 ))
@@ -22,7 +22,7 @@ struct AppIconPickerView: View {
             iconSection("DEP 242", options: AppIconOption.depOptions)
             iconSection("TMS 180", options: AppIconOption.tms180Options)
         }
-        .navigationTitle("App Icon")
+        .navigationTitle("App icon")
         .bareBackButton()
         .pageBar()
         .onAppear { manager.refreshFromSystem() }

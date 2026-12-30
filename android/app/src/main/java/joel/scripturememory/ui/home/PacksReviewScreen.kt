@@ -65,10 +65,10 @@ fun PacksReviewScreen() {
         dailyReviewCap = AppDefaults.standard.getInt(NewCardCap.dailyReviewCapKey) ?: NewCardCap.dailyReviewCapDefault,
     )
 
-    ReadableList("Packs in Review", onBack = navigator::pop, verticalSpacing = 0.dp) {
+    ReadableList("Packs in review", onBack = navigator::pop, verticalSpacing = 0.dp) {
         item(key = "tip") {
             Text(
-                "All packs are reviewed by default. Turn one off to skip its verses in Daily Review.",
+                "All packs are reviewed by default. Turn one off to skip its verses in daily review.",
                 Modifier.padding(bottom = 10.dp),
                 style = AppType.footnote,
                 color = AppTheme.colors.secondaryLabel,

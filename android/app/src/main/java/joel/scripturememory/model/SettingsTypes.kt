@@ -6,7 +6,7 @@ enum class NewCapUnit {
 
     val rawValue: String get() = name
 
-    val settingTitle: String get() = if (this == day) "New Verses per Day" else "New Verses per Week"
+    val settingTitle: String get() = if (this == day) "New verses per day" else "New verses per week"
     val pickerLabel: String get() = if (this == day) "Day" else "Week"
 
     companion object {
@@ -52,9 +52,9 @@ enum class StudyMode {
 
     val displayName: String
         get() = when (this) {
-            firstLetter -> "First Letter"
-            fullWord -> "Full Word"
-            submit -> "Entire Verse"
+            firstLetter -> "First letter"
+            fullWord -> "Full word"
+            submit -> "Entire verse"
             flashcards -> "Flashcards"
         }
 
@@ -67,7 +67,7 @@ enum class StudyMode {
         }
 
     val inputPlaceholder: String
-        get() = if (this == fullWord) "Type each word" else "First letter of each word"
+        get() = if (this == fullWord) "Type each word" else "First letters"
 
     companion object {
         const val storageKey = "studyMode"
@@ -131,8 +131,8 @@ enum class CardAppearance {
 
     val displayName: String
         get() = when (this) {
-            matchSystem -> "Match Appearance"
-            alwaysLight -> "Always Light"
+            matchSystem -> "Match appearance"
+            alwaysLight -> "Always light"
         }
 
     companion object {

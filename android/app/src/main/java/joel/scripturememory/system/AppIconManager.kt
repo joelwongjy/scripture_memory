@@ -91,7 +91,7 @@ object AppIconManager {
         private set
 
     val settingsSummary: String
-        get() = if (matchCurrentPack) "Current Pack" else activeIcon.shortLabel
+        get() = if (matchCurrentPack) "Current pack" else activeIcon.shortLabel
 
     fun configure(context: Context) {
         appContext = context.applicationContext

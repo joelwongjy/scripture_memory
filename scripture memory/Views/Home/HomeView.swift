@@ -144,7 +144,7 @@ struct HomeView: View {
                     RoundSymbol(name: "xmark")
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss Flashcards tip")
+                .accessibilityLabel("Dismiss flashcards tip")
                 .padding(.trailing, -12)
             }
             Text(StudyMode.flashcards.instructions)
@@ -156,12 +156,12 @@ struct HomeView: View {
                 studyMode = .flashcards
                 Analytics.log(.settingChanged(setting: "studyMode", value: studyMode.rawValue))
             } label: {
-                Text("Use Flashcards")
+                Text("Use flashcards")
                     .textAction()
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityHint("Sets the study mode for Daily Review, Practice and Quiz. Change it anytime in Settings.")
+            .accessibilityHint("Sets the study mode for daily review, practice and quizzes. Change it anytime in Settings.")
         }
         .padding(.horizontal, AppLayout.panelPadding)
         .padding(.vertical, 4)
@@ -190,7 +190,7 @@ struct HomeView: View {
                     RoundSymbol(name: "xmark")
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss App Icon tip")
+                .accessibilityLabel("Dismiss app icon tip")
                 .padding(.trailing, -12)
             }
 
@@ -226,7 +226,7 @@ struct HomeView: View {
             NavigationLink {
                 AppIconPickerView()
             } label: {
-                Text("Choose App Icon")
+                Text("Choose app icon")
                     .textAction()
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())

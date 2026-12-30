@@ -3,7 +3,7 @@ import TipKit
 
 private struct NewPersonalPackTip: Tip {
     var title: Text { Text("You can now add OYO packs") }
-    var message: Text? { Text("Tap + and choose New Pack.") }
+    var message: Text? { Text("Tap + and choose New pack.") }
     var options: [TipOption] { MaxDisplayCount(1) }
 }
 
@@ -106,7 +106,7 @@ struct PackListView: View {
             get: { deleting != nil }, set: { if !$0 { deleting = nil } }
         ), presenting: deleting) { pack in
             Button("Cancel", role: .cancel) {}
-            Button("Delete Pack", role: .destructive) { userPacks.deletePack(id: pack.id) }
+            Button("Delete pack", role: .destructive) { userPacks.deletePack(id: pack.id) }
         } message: { pack in
             Text(pack.deletionMessage)
         }
@@ -187,12 +187,12 @@ struct PackListView: View {
             Button {
                 addingVerse = true
             } label: {
-                Label("Add Verse", systemImage: "plus")
+                Label("Add verse", systemImage: "plus")
             }
             Button {
                 editing = EditedPack(packID: nil)
             } label: {
-                Label("New Pack", systemImage: "rectangle.stack.badge.plus")
+                Label("New pack", systemImage: "rectangle.stack.badge.plus")
             }
             Button {
                 importing = true
@@ -204,7 +204,7 @@ struct PackListView: View {
         }
         .menuStyle(.button)
         .buttonStyle(RoundButtonStyle(size: AppLayout.barButtonSize))
-        .accessibilityLabel("Add Pack or Verse")
+        .accessibilityLabel("Add pack or verse")
         .simultaneousGesture(LongPressGesture(minimumDuration: 0).onEnded { _ in
             addPackTip.invalidate(reason: .actionPerformed)
         })
@@ -230,7 +230,7 @@ struct PackListView: View {
                         packTile(pack)
                     }
                 } header: {
-                    Text("Your Packs")
+                    Text("Your packs")
                         .font(.title2.weight(.bold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, AppLayout.spacing)
@@ -286,24 +286,24 @@ struct PackListView: View {
                 Button {
                     editing = EditedPack(packID: id, addsVerse: true)
                 } label: {
-                    Label("Add Verse", systemImage: "plus")
+                    Label("Add verse", systemImage: "plus")
                 }
                 Button {
                     editing = EditedPack(packID: id)
                 } label: {
-                    Label("Edit Pack", systemImage: "pencil")
+                    Label("Edit pack", systemImage: "pencil")
                 }
                 Button(role: .destructive) {
                     deleting = userPacks.pack(id: id)
                 } label: {
-                    Label("Delete Pack", systemImage: "trash")
+                    Label("Delete pack", systemImage: "trash")
                 }
             }
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { tileFrames.byPack[pack.id] = $0 }
         .opacity(opened?.origin != nil && opened?.pack.id == pack.id ? 0 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(pack.verses.count == 1 ? "\(pack.name), 1 card" : "\(pack.name), \(pack.verses.count) cards")
+        .accessibilityLabel(pack.verses.count == 1 ? "\(pack.name), 1 verse" : "\(pack.name), \(pack.verses.count) verses")
         .accessibilityValue(pack.verses.contains { $0.srsKey == learning.currentVerse?.srsKey } ? "Current pack" : "")
         .accessibilityAddTraits(.isButton)
     }

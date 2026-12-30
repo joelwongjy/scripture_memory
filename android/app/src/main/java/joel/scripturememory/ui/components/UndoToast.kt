@@ -54,7 +54,7 @@ data class UndoToastState(
 ) {
     companion object {
         fun markedComplete(verse: Verse, learning: LearningStore) =
-            UndoToastState("Marked as complete") { learning.unmarkLearnt(verse) }
+            UndoToastState("Marked as learnt") { learning.unmarkLearnt(verse) }
     }
 }
 

@@ -30,14 +30,14 @@ struct ContestView: View {
                     ToolbarItem(placement: .principal) { pagePicker }
                     BarItem(.trailing) {
                         BarTextButton("New") { confirmsNewTest = true }
-                            .accessibilityLabel("New Test")
+                            .accessibilityLabel("New test")
                     }
                 }
             }
             .confirmationDialog("Discard this test?", isPresented: $confirmsNewTest, titleVisibility: .visible) {
-                Button("Discard Test", role: .destructive, action: startOver)
+                Button("Discard test", role: .destructive, action: startOver)
             } message: {
-                Text("This list of verses and its answers will be gone.")
+                Text("You won't be able to see this list or its answers again.")
             }
         }
         .analyticsScreen(.contest)
@@ -50,7 +50,7 @@ struct ContestView: View {
             if shows, store.test?.showsAnswers == false { Analytics.log(.contestAnswersViewed) }
             store.test?.showsAnswers = shows
         })) {
-            Text("Verse List").tag(false)
+            Text("Verse list").tag(false)
             Text("Answers").tag(true)
         }
         .pickerStyle(.segmented)
@@ -104,7 +104,7 @@ struct ContestView: View {
         }
         .navigationTitle("Scripture Memory Contest")
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            CountActionBar(count: $count, maximum: available, title: "Create Test", isEnabled: available > 0) {
+            CountActionBar(count: $count, maximum: available, title: "Create test", isEnabled: available > 0) {
                 guard let last else { return }
                 let own = includedOwnPacks
                 withAnimation(AppMotion.content) {
@@ -221,7 +221,7 @@ struct ContestView: View {
     private var paper: some View {
         AppList {
             Group {
-                AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Write these on the test paper. The list is saved for marking later.") {
+                AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Write each verse on paper. This list stays here for marking later.") {
                     ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text("\(i + 1)")
@@ -238,7 +238,7 @@ struct ContestView: View {
                 }
             }
         }
-        .navigationTitle("Verse List")
+        .navigationTitle("Verse list")
         .keepsScreenAwake()
     }
 

@@ -115,7 +115,7 @@ struct AllLearntCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Every verse learnt")
                     .font(.callout.weight(.semibold))
-                Text("Keep them sharp in Daily Review below.")
+                Text("Keep reviewing to remember them.")
                     .font(.footnote)
                     .foregroundStyle(AppColour.grey)
             }

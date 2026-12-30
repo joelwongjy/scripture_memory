@@ -192,7 +192,7 @@ struct VerseEntryView: View {
                         .font(.custom(AppFont.family, fixedSize: 13))
                         .foregroundStyle(grey)
                     Spacer()
-                    Text("\(entry.learned) learned")
+                    Text("\(entry.learned) learnt")
                         .font(.custom(AppFont.family, fixedSize: 12).weight(.medium))
                         .foregroundStyle(grey)
                 }
@@ -241,7 +241,7 @@ struct VerseEntryView: View {
             HStack(spacing: 7) {
                 Image(systemName: due > 0 ? "play.fill" : "checkmark.circle.fill")
                     .font(.system(size: 13, weight: .bold))
-                Text(due > 0 ? "Review \(due) due today" : "All caught up today")
+                Text(due == 0 ? "All caught up" : due == 1 ? "Review 1 verse" : "Review \(due) verses")
                     .font(.custom(AppFont.family, fixedSize: 14).weight(.semibold))
                 Spacer(minLength: 0)
             }
@@ -273,7 +273,7 @@ struct StatsColumnsView: View {
             separator
             column("rectangle.stack.fill", ink, "\(dueToday)", "due today")
             separator
-            column("checkmark.seal.fill", good, "\(learned)", "learned")
+            column("checkmark.seal.fill", good, "\(learned)", "learnt")
         }
     }
 
@@ -308,7 +308,7 @@ struct ScriptureVerseWidget: Widget {
         StaticConfiguration(kind: kind, provider: VerseProvider()) { entry in
             VerseEntryView(entry: entry)
         }
-        .configurationDisplayName("Scripture Verse")
+        .configurationDisplayName("Scripture verse")
         .description("Your current verse, or one you pin in the app.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
@@ -319,6 +319,7 @@ struct ScriptureVerseWidget: Widget {
 struct ProgressEntry: TimelineEntry {
     let date:     Date
     let verse:    WidgetVerse?
+    let isPinned: Bool
     let streak:   Int
     let dueToday: Int
     let learned:  Int
@@ -334,6 +335,7 @@ struct ProgressProvider: TimelineProvider {
         let snap = SharedStore.snapshot()?.on(date)
         return ProgressEntry(date: date,
                              verse: snap?.featuredVerse ?? VerseLibrary.allVerses.first,
+                             isPinned: snap?.isPinned ?? false,
                              streak: snap?.streak ?? 0,
                              dueToday: snap?.dueToday ?? 0,
                              learned: snap?.learned ?? 0)
@@ -345,7 +347,7 @@ struct ProgressEntryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("UP NEXT")
+            Text(entry.isPinned ? "PINNED" : "CURRENT VERSE")
                 .font(.custom(AppFont.family, fixedSize: 11).weight(.semibold))
                 .foregroundStyle(grey)
                 .tracking(0.6)
@@ -390,7 +392,7 @@ struct ScriptureProgressWidget: Widget {
             ProgressEntryView(entry: entry)
         }
         .configurationDisplayName("Progress")
-        .description("Your streak, today's reviews, and what's up next.")
+        .description("Your streak, today's reviews, and your current verse.")
         .supportedFamilies([.systemMedium])
     }
 }

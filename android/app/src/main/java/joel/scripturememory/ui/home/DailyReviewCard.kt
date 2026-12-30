@@ -118,7 +118,7 @@ fun DailyReviewCard(
         ) { shown ->
             when (shown) {
                 ReviewPanelState.NoActivePacks -> StateRow(
-                    "No active packs",
+                    "No packs in review",
                     "Turn on a pack to start your daily review.",
                     packsLink,
                 ) { Icon(R.drawable.ic_cards_slash, size = 28.dp, tint = AppTheme.colors.secondaryLabel) }
@@ -199,8 +199,8 @@ private fun Title(text: String) {
 
 @Composable
 private fun Due(counts: DueCounts, isTall: Boolean, packsLink: @Composable () -> Unit, onStart: () -> Unit) {
-    val action = if (StudyMode.saved() == StudyMode.flashcards) "Review with Flashcards" else "Start review"
-    val label = "$action, ${counts.total} ${if (counts.total == 1) "card" else "cards"}"
+    val action = if (StudyMode.saved() == StudyMode.flashcards) "Review with flashcards" else "Start review"
+    val label = "$action, ${counts.total} ${if (counts.total == 1) "verse" else "verses"}"
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (isTall) {
             PackFan(counts.packs, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 20.dp), width = 140.dp)
@@ -278,8 +278,7 @@ private fun caughtUpMessage(
     val tomorrow = Date.from(now.localDate(zone).plusDays(1).atStartOfDay(zone).toInstant())
 
     if (counts.overLimit > 0) {
-        return "You've reached today's limit of $dailyReviewCap reviews. " +
-            "${counts.overLimit} more ${if (counts.overLimit == 1) "is" else "are"} waiting for tomorrow."
+        return "You've reached today's review limit. The rest will wait."
     }
     if (next != null && next < tomorrow) return "Your next review is in ${formatRelative(next, now)}."
     if (counts.newCandidates > 0 && newCap.amount > 0) {
@@ -288,16 +287,15 @@ private fun caughtUpMessage(
         return if (n == 1) "Come back $whenBack for a new verse." else "Come back $whenBack for $n new verses."
     }
     if (next != null) return "Your next review is in ${formatRelative(next, now)}."
-    if (counts.newCandidates > 0) return "Raise your daily new verses in Settings to keep going."
-    return "You've reviewed every verse in your active packs."
+    if (counts.newCandidates > 0) return "To learn more, raise your new verse limit in Settings."
+    return "Nothing to review right now."
 }
 
 private fun formatRelative(date: Date, now: Date): String {
     val dt = date.timeIntervalSince(now)
-    if (dt <= 0) return "now"
-    if (dt < 60) return "<1m"
-    if (dt < 3_600) return "${(dt / 60).toInt()}m"
-    if (dt < SRSStore.secondsPerDay) return "${(dt / 3_600).toInt()}h"
-    val days = (dt / SRSStore.secondsPerDay).toInt()
-    return if (days == 1) "1 day" else "$days days"
+    fun count(n: Int, unit: String) = if (n == 1) "1 $unit" else "$n ${unit}s"
+    if (dt < 60) return "less than a minute"
+    if (dt < 3_600) return count((dt / 60).toInt(), "minute")
+    if (dt < SRSStore.secondsPerDay) return count((dt / 3_600).toInt(), "hour")
+    return count((dt / SRSStore.secondsPerDay).toInt(), "day")
 }

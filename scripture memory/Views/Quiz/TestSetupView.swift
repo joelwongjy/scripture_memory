@@ -23,8 +23,6 @@ struct TestSetupView: View {
     @ObservedObject private var learning  = LearningStore.shared
     @ObservedObject private var favorites = FavoritesStore.shared
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     @State private var selectedVerseIds:  Set<Int>    = []
     @State private var expandedPackIds:   Set<String> = []
 
@@ -61,11 +59,11 @@ struct TestSetupView: View {
     }
 
     private static func seriesTitle(_ pack: Pack) -> String {
-        if pack.isUserMade { return "Your Packs" }
+        if pack.isUserMade { return "Your packs" }
         if pack.name.hasPrefix("DEP") { return "DEP 242" }
         if pack.name.hasPrefix("TMS 180") { return "TMS 180" }
         if pack.name == "5 Assurances" || pack.name == "TMS 60" { return "Growing in Christ" }
-        return "More Packs"
+        return "More packs"
     }
 
     // Flat items for packs + their expanded verses — driven by expandedPackIds
@@ -87,13 +85,13 @@ struct TestSetupView: View {
             Group {
                 // Resume card — separate section so it stands apart
                 if let session = savedSession {
-                    TitledSection("In Progress") {
+                    TitledSection("In progress") {
                         resumeRow(session)
                     }
                 }
 
-                TitledSection("Quick Pick") {
-                    shortcutTiles
+                TitledSection("Suggested") {
+                    shortcutPills
                 }
 
                 ForEach(packSeries, id: \.title) { series in
@@ -137,11 +135,11 @@ struct TestSetupView: View {
         .onChange(of: quizCount) { _, _ in
             UserDefaults.standard.set(quizCount, forKey: Self.quizCountKey)
         }
-        .alert("Existing Session", isPresented: $showOverwriteAlert) {
-            Button("Keep Session", role: .cancel) { }
-            Button("Start New", role: .destructive) { launchNewSession() }
+        .alert("Start a new quiz?", isPresented: $showOverwriteAlert) {
+            Button("Cancel", role: .cancel) { }
+            Button("Start new quiz", role: .destructive) { launchNewSession() }
         } message: {
-            Text("You have an unfinished session. Starting a new one will overwrite it.")
+            Text("You'll lose your place in the quiz you haven't finished.")
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !selectedVerseIds.isEmpty { bottomBar }
@@ -178,9 +176,9 @@ struct TestSetupView: View {
             Button("Resume") { activeSession = session }
                 .buttonStyle(InkButtonStyle(fills: false))
         }
-        .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onTapGesture { activeSession = session }
+        .appListRow(vertical: 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Unfinished quiz, \(done) of \(total) verses done, \(packsText)")
         .accessibilityAction { activeSession = session }
@@ -196,34 +194,29 @@ struct TestSetupView: View {
     // MARK: - Shortcuts
 
     private var shortcuts: [(title: String, verses: [Verse])] {
-        var found: [(title: String, verses: [Verse])] = []
-        if let pack = currentPack { found.append(("\(pack.shortName) so far", currentPackUpToCurrent)) }
-        let upToCurrent = versesUpToCurrent()
-        if !upToCurrent.isEmpty, upToCurrent.count != found.first?.verses.count {
-            found.append(("Everything so far", upToCurrent))
-        }
-        let starred = favorites.verses(in: visiblePacks)
-        if !starred.isEmpty { found.append(("Favourites", starred)) }
-        return found
+        let learnt = catalogue.filter(learning.isLearnt)
+        return [("Current pack", currentPackUpToCurrent), ("Learnt", learnt), ("Favourites", favorites.verses(in: visiblePacks))]
+            .filter { !$0.1.isEmpty }
     }
 
-    private var shortcutTiles: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            ForEach(shortcuts, id: \.title) { shortcut in
-                shortcutTile(shortcut.title, verses: shortcut.verses)
+    private var shortcutPills: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(shortcuts, id: \.title) { shortcut in
+                    shortcutPill(shortcut.title, verses: shortcut.verses)
+                }
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, 2)
+        .scrollClipDisabled()
         .listRowSeparator(.hidden)
+        .appListRow(vertical: 4)
     }
 
     /// Clearing the selection, in the navigation bar where Mail and Files put it.
     @ViewBuilder
     private var deselectAllButton: some View {
         if !selectedVerseIds.isEmpty {
-            Button("Deselect All") {
+            Button("Deselect all") {
                 selectedVerseIds = []
                 HapticEngine.light()
             }
@@ -231,32 +224,23 @@ struct TestSetupView: View {
         }
     }
 
-    private func shortcutTile(_ title: String, verses: [Verse]) -> some View {
+    private func shortcutPill(_ title: String, verses: [Verse]) -> some View {
         let isOn = selectedVerseIds == Set(verses.map(\.id))
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return Button {
             select(verses)
-            HapticEngine.light()
+            HapticEngine.selection()
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppColour.ink)
-                    .minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-                Text(Wording.verses(verses.count))
-                    .font(.footnote)
-                    .foregroundStyle(AppColour.grey)
-            }
-            .multilineTextAlignment(.leading)
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 64, maxHeight: .infinity, alignment: .topLeading)
-            .background(isOn ? AppColour.quiet : .clear, in: shape)
-            .overlay { shape.strokeBorder(isOn ? AppColour.ink : AppColour.fieldLine, lineWidth: 1) }
-            .contentShape(shape)
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isOn ? AppColour.page : AppColour.ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(isOn ? AppColour.ink : AppColour.quiet, in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(CardButtonStyle())
-        .accessibilityElement(children: .combine)
+        .animation(AppMotion.repeated, value: isOn)
+        .accessibilityLabel("\(title), \(Wording.verses(verses.count))")
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -396,7 +380,7 @@ struct TestSetupView: View {
 
     private var bottomBar: some View {
         CountActionBar(count: $quizCount, maximum: selectedCount,
-                       title: selectedCount == 1 ? "Quiz 1 Verse" : "Start") {
+                       title: "Start quiz") {
             if savedSession != nil { showOverwriteAlert = true }
             else                   { launchNewSession() }
         }

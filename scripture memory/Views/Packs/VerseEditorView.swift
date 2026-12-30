@@ -101,7 +101,7 @@ struct VerseEditorView: View {
                         }
                         if editing != nil {
                             AppSection {
-                                Button("Delete Verse", role: .destructive) { confirmDelete = true }
+                                Button("Delete verse", role: .destructive) { confirmDelete = true }
                                     .foregroundStyle(AppColour.wrong)
                             }
                         }
@@ -114,12 +114,12 @@ struct VerseEditorView: View {
             .background(AppColour.page)
             .dismissesKeyboardOnTap()
             .undoToast($addedToast)
-            .bottomAction(editing == nil ? "Add Verse" : "Save", isEnabled: canSave, action: save)
-            .navigationTitle(editing != nil ? "Edit Verse" : added == 0 ? "Add Verse" : "Add Another Verse")
+            .bottomAction(editing == nil ? "Add verse" : "Save", isEnabled: canSave, action: save)
+            .navigationTitle(editing != nil ? "Edit verse" : added == 0 ? "Add verse" : "Add another verse")
             .pageBar()
             .toolbar { toolbar }
-            .confirmationDialog("Delete Verse?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete Verse", role: .destructive) {
+            .confirmationDialog(editing.map { "Delete \($0.book) \($0.reference)?" } ?? "", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete verse", role: .destructive) {
                     if let editing, let packID { store.deleteVerses([editing.id], in: packID) }
                     dismiss()
                 }
@@ -254,7 +254,7 @@ struct VerseEditorView: View {
                 Button {
                     if let bibleAppURL { openURL(bibleAppURL) }
                 } label: {
-                    Label("Open in Bible", systemImage: "book")
+                    Label("Open Bible app", systemImage: "book")
                         .lineLimit(1)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppColour.ink)
@@ -265,7 +265,7 @@ struct VerseEditorView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(bibleAppURL == nil)
-                .accessibilityLabel(reference.map { "Find \($0.display) in the Bible app" } ?? "Find in the Bible app")
+                .accessibilityLabel(reference.map { "Open Bible app, \($0.display)" } ?? "Open Bible app")
                 PasteControl { providers in
                     guard let item = providers.first else { return }
                     // A Bible app may provide rich text without a plain string.
@@ -311,8 +311,8 @@ struct VerseEditorView: View {
                 if hasChanges { confirmDiscard = true } else { dismiss() }
             }
             .confirmationDialog(editing == nil ? "Discard this verse?" : "Discard your changes?", isPresented: $confirmDiscard) {
-                Button(editing == nil ? "Discard Verse" : "Discard Changes", role: .destructive) { dismiss() }
-                Button("Keep Editing", role: .cancel) {}
+                Button(editing == nil ? "Discard verse" : "Discard changes", role: .destructive) { dismiss() }
+                Button("Keep editing", role: .cancel) {}
             }
         }
     }

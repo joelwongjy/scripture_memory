@@ -120,7 +120,7 @@ private fun AddPackButton(onClick: () -> Unit) {
             ) {
                 Column(Modifier.weight(1f, fill = false).padding(vertical = 14.dp)) {
                     Text("You can now add OYO packs", style = AppType.headline, color = colors.label)
-                    Text("Tap + and choose New Pack.", style = AppType.subheadline, color = colors.secondaryLabel)
+                    Text("Tap + and choose New pack.", style = AppType.subheadline, color = colors.secondaryLabel)
                 }
                 Box(
                     Modifier.size(48.dp).semantics { contentDescription = "Dismiss OYO tip" }
@@ -132,7 +132,7 @@ private fun AddPackButton(onClick: () -> Unit) {
             }
         },
     ) {
-        BarCircleButton(R.drawable.ic_plus, "Add Pack or Verse") {
+        BarCircleButton(R.drawable.ic_plus, "Add pack or verse") {
             tip.dismiss()
             onClick()
         }
@@ -243,7 +243,7 @@ fun PackListScreen() {
                         .onGloballyPositioned { tileFrames.byPack[pack.id] = Rect(it.positionInRoot(), it.size.toSize()) }
                         .graphicsLayer { alpha = if (openedPack == pack.id) 0f else 1f }
                         .clearAndSetSemantics {
-                            contentDescription = if (pack.verses.size == 1) "${pack.name}, 1 card" else "${pack.name}, ${pack.verses.size} cards"
+                            contentDescription = if (pack.verses.size == 1) "${pack.name}, 1 verse" else "${pack.name}, ${pack.verses.size} verses"
                             role = Role.Button
                             onClick {
                                 open(pack)
@@ -251,15 +251,15 @@ fun PackListScreen() {
                             }
                             pack.userPackID?.let { id ->
                                 customActions = listOf(
-                                    CustomAccessibilityAction("Add Verse") {
+                                    CustomAccessibilityAction("Add verse") {
                                         editing = EditedPack(id, addsVerse = true)
                                         true
                                     },
-                                    CustomAccessibilityAction("Edit Pack") {
+                                    CustomAccessibilityAction("Edit pack") {
                                         editing = EditedPack(id)
                                         true
                                     },
-                                    CustomAccessibilityAction("Delete Pack") {
+                                    CustomAccessibilityAction("Delete pack") {
                                         deleting = id
                                         true
                                     },
@@ -280,9 +280,9 @@ fun PackListScreen() {
                     if (menuPack == pack.id && id != null) {
                         AppMenu(
                             actions = listOf(
-                                MenuAction("Add Verse", R.drawable.ic_plus) { editing = EditedPack(id, addsVerse = true) },
-                                MenuAction("Edit Pack", R.drawable.ic_pencil) { editing = EditedPack(id) },
-                                MenuAction("Delete Pack", R.drawable.ic_trash, isDestructive = true) { deleting = id },
+                                MenuAction("Add verse", R.drawable.ic_plus) { editing = EditedPack(id, addsVerse = true) },
+                                MenuAction("Edit pack", R.drawable.ic_pencil) { editing = EditedPack(id) },
+                                MenuAction("Delete pack", R.drawable.ic_trash, isDestructive = true) { deleting = id },
                             ),
                             onDismiss = { menuPack = null },
                         )
@@ -329,8 +329,8 @@ fun PackListScreen() {
                     if (showsAddMenu) {
                         AppMenu(
                             actions = listOf(
-                                MenuAction("Add Verse", R.drawable.ic_plus) { addingVerse = true },
-                                MenuAction("New Pack", R.drawable.ic_stack) { editing = EditedPack(null) },
+                                MenuAction("Add verse", R.drawable.ic_plus) { addingVerse = true },
+                                MenuAction("New pack", R.drawable.ic_stack) { editing = EditedPack(null) },
                                 MenuAction("Import from Anki", R.drawable.ic_download) { importing = true },
                             ),
                             onDismiss = { showsAddMenu = false },
@@ -353,7 +353,7 @@ fun PackListScreen() {
             if (ownRows.isNotEmpty()) {
                 item(key = "yourPacks") {
                     ListHeading(
-                        "Your Packs",
+                        "Your packs",
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = AppLayout.screenMargin)

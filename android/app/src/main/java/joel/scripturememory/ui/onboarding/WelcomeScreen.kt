@@ -72,12 +72,12 @@ fun WelcomeScreen(onContinue: () -> Unit) {
                         FeatureRow(
                             R.drawable.ic_arrows_clockwise,
                             "Review regularly",
-                            "Verses come back right before you’d forget them.",
+                            "Verses come back when it's time to review them.",
                         )
                         FeatureRow(
                             R.drawable.ic_users_fill,
                             "Test each other",
-                            "Draw any verse from a pack, or set a Scripture Memory Contest.",
+                            "Draw random verses together, or prepare for the Scripture Memory Contest.",
                         )
                     }
                 }

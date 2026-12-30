@@ -122,10 +122,10 @@ internal fun ContestScreen(onClose: () -> Unit) {
     if (confirmsNewTest) {
         AppAlert(
             title = "Discard this test?",
-            message = "This list of verses and its answers will be gone.",
+            message = "You won't be able to see this list or its answers again.",
             actions = listOf(
                 AlertAction("Cancel", isCancel = true),
-                AlertAction("Discard Test", isDestructive = true) { store.test = null },
+                AlertAction("Discard test", isDestructive = true) { store.test = null },
             ),
             onDismiss = { confirmsNewTest = false },
         )
@@ -154,7 +154,7 @@ private fun ContestPage(
                 leading = { CloseButton(onClose) },
                 titleContent = if (onNewTest == null) null else ({ PagePicker() }),
                 actions = onNewTest?.let {
-                    { TextButton("New", Modifier.semantics { contentDescription = "New Test" }, onClick = it) }
+                    { TextButton("New", Modifier.semantics { contentDescription = "New test" }, onClick = it) }
                 },
                 content = content,
             )
@@ -176,7 +176,7 @@ private fun PagePicker() {
     val scale = density.fontScale.coerceAtMost(maxPickerScale)
     CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
         SegmentedControl(
-            options = listOf("Verse List", "Answers"),
+            options = listOf("Verse list", "Answers"),
             selected = if (store.test?.showsAnswers == true) 1 else 0,
             onSelect = {
                 if (it == 1 && store.test?.showsAnswers == false) Analytics.log(AnalyticsEvent.ContestAnswersViewed)
@@ -243,7 +243,7 @@ private fun Setup(packs: List<Pack>, ownPacks: List<Pack>, onClose: () -> Unit) 
         onNewTest = null,
         showsLargeTitle = true,
         bar = {
-            CountActions(count, available, { count = it }, entry, "Create Test") {
+            CountActions(count, available, { count = it }, entry, "Create test") {
                 if (lastVerse != null) {
                     val verses = count.coerceAtMost(available)
                     store.create(lastVerse, packs, own, verses)
@@ -344,7 +344,7 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
     KeepScreenOn()
     val verses = rememberVerses(test, packs)
     ContestPage(
-        title = "Verse List",
+        title = "Verse list",
         state = rememberLazyListState(),
         onClose = onClose,
         onNewTest = onNewTest,
@@ -375,7 +375,7 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
                 }
             }
         }
-        item(key = "footer") { ListNote("Write these on the test paper. The list is saved for marking later.", Modifier.padding(top = 8.dp)) }
+        item(key = "footer") { ListNote("Write each verse on paper. This list stays here for marking later.", Modifier.padding(top = 8.dp)) }
     }
 }
 

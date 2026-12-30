@@ -93,7 +93,7 @@ data class BookGroup(val name: String, val testament: Testament, val indices: Li
                     if (book < VersePlace.firstNewTestamentBook) Testament.Old else Testament.New,
                     verses.sortedWith(compareBy({ it.first }, { it.second })).map { it.second },
                 )
-            } + other.map { (name, indices) -> BookGroup(name.ifEmpty { "No Reference" }, Testament.Other, indices) }
+            } + other.map { (name, indices) -> BookGroup(name.ifEmpty { "No reference" }, Testament.Other, indices) }
         }
     }
 }

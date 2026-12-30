@@ -101,7 +101,7 @@ struct BookGroup: Equatable {
                           .map(\.index))
         }
         return known + other.keys.sorted().map {
-            BookGroup(name: $0.isEmpty ? "No Reference" : $0, testament: .other, indices: other[$0] ?? [])
+            BookGroup(name: $0.isEmpty ? "No reference" : $0, testament: .other, indices: other[$0] ?? [])
         }
     }
 }

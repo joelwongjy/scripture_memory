@@ -60,11 +60,11 @@ struct TestSessionView: View {
 
     private var isReview: Bool { sessionKind == .srs }
 
-    /// The daily review reads "Review", and "Another look" once it comes back
+    /// The daily review reads "Review", and "Review again" once it comes back
     /// round to the cards you missed; a self-test picked on the Quiz tab, "Quiz".
     private var sessionTitle: String {
         switch sessionKind {
-        case .srs:    return round > 1 ? "Another look" : "Review"
+        case .srs:    return round > 1 ? "Review again" : "Review"
         case .pack:   return "Practice"
         case .custom: return "Quiz"
         }
@@ -75,7 +75,7 @@ struct TestSessionView: View {
     /// the label is orientation, not a clue.
     private var showsCardLabel: Bool { isReview }
 
-    private var positionLabel: String { "Card \(vm.currentIndex + 1) of \(vm.verses.count)" }
+    private var positionLabel: String { "Verse \(vm.currentIndex + 1) of \(vm.verses.count)" }
 
     private var firstSubmitField: SubmitField {
         vm.currentVerse?.titleWords.isEmpty == true ? .verse : .title
@@ -232,7 +232,7 @@ struct TestSessionView: View {
         if isReview {
             // On the leading edge so it stays reachable while the keyboard is up.
             BarItem(.leading) {
-                BarIconButton("Undo Last Rating", "arrow.uturn.backward", action: undoLastGrade)
+                BarIconButton("Undo last rating", "arrow.uturn.backward", action: undoLastGrade)
                     .disabled(vm.gradedOrder.isEmpty)
             }
         }
@@ -254,7 +254,7 @@ struct TestSessionView: View {
         }
         if isEditing {
             BarItem(.trailing) {
-                BarIconButton("Hide Keyboard", "keyboard.chevron.compact.down") {
+                BarIconButton("Hide keyboard", "keyboard.chevron.compact.down") {
                     isInputFocused = false
                     submitFocus = nil
                 }
@@ -413,7 +413,7 @@ struct TestSessionView: View {
             }
 
             // Quiz has no rating to advance the learning cursor, so finishing the
-            // current learning verse offers a manual "Complete".
+            // current learning verse offers a manual "Mark learnt".
             if !showSessionSummary, !isReview, vm.isCardComplete,
                let v = vm.currentVerse, learning.isCurrent(v) {
                 MarkCompleteButton {
@@ -421,7 +421,7 @@ struct TestSessionView: View {
                     HapticEngine.success()
                     undoToastState = .markedComplete(v, learning: learning)
                 }
-                .accessibilityLabel("Mark current verse as complete")
+                .accessibilityLabel("Mark as learnt")
                 .transition(.scale.combined(with: .opacity))
             }
 
@@ -429,7 +429,7 @@ struct TestSessionView: View {
             if studyMode == .submit, !isReview, !showSessionSummary, vm.isCardAnswered,
                vm.verses.allSatisfy({ vm.submitResults[$0.id] != nil }) {
                 Button(action: finishSession) {
-                    Text("End Session")
+                    Text("Finish")
                 }
                 .buttonStyle(InkButtonStyle())
             }

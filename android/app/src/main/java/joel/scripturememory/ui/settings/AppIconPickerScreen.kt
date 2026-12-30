@@ -51,7 +51,7 @@ fun AppIconPickerScreen() {
     val currentTarget = AppIconOption.forPackName(LearningStore.shared.currentVerse?.packName)
     val selectedIcon = if (matchPack) currentTarget else activeIcon
 
-    InlineScreen("App Icon", onBack = navigator::pop) {
+    InlineScreen("App icon", onBack = navigator::pop) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -61,7 +61,7 @@ fun AppIconPickerScreen() {
             Column(Modifier.readableColumn().padding(horizontal = AppLayout.screenMargin)) {
                 GroupedSection {
                     ToggleRow(
-                        title = "Match Current Pack",
+                        title = "Match current pack",
                         checked = matchPack,
                         onCheckedChange = AppIconManager::updateMatchCurrentPack,
                     )

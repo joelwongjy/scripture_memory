@@ -64,8 +64,8 @@ enum CardAppearance: String, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .matchSystem: return "Match Appearance"
-        case .alwaysLight: return "Always Light"
+        case .matchSystem: return "Match appearance"
+        case .alwaysLight: return "Always light"
         }
     }
 }

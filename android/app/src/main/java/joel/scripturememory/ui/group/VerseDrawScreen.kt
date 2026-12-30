@@ -101,7 +101,7 @@ import joel.scripturememory.ui.components.TextButton
 import joel.scripturememory.ui.components.TopBar
 import joel.scripturememory.ui.components.TrackScreen
 import joel.scripturememory.ui.components.dimOnPress
-import joel.scripturememory.ui.components.floatingCard
+import joel.scripturememory.ui.components.outlined
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.components.readableColumn
 import joel.scripturememory.ui.packs.PackBadge
@@ -269,7 +269,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
     }
 
     val title = when {
-        choosing -> if (isAdding) "Add a Pack" else "Choose a Pack"
+        choosing -> if (isAdding) "Add a pack" else "Choose a pack"
         opened.size > 1 -> "${opened.size} Packs"
         else -> opened.firstOrNull()?.shortName.orEmpty()
     }
@@ -337,7 +337,7 @@ internal fun VerseDrawScreen(packs: List<Pack>, onClose: () -> Unit) {
                     .then(if (choosing) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 BottomActionBar(Modifier.background(colors.background).background(colors.chrome).navigationBarsPadding()) {
-                    PrimaryButton("Random Verse", Modifier.readableColumn(), enabled = deck.isNotEmpty(), onClick = ::pick)
+                    PrimaryButton("Random verse", Modifier.readableColumn(), enabled = deck.isNotEmpty(), onClick = ::pick)
                 }
             }
         }
@@ -660,7 +660,7 @@ private fun VerseSpanSheet(pack: Pack, span: VerseSpan, onChange: (VerseSpan) ->
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            TextButton("Use All") {
+            TextButton("Use all verses") {
                 onChange(VerseSpan(span.count))
                 sheet.dismiss()
             }
@@ -734,7 +734,7 @@ private fun ColumnScope.SpanVerses(pack: Pack, span: VerseSpan, state: LazyListS
                     isEnd = index == span.first || index == span.last,
                     isInside = index in span.first..span.last,
                     spoken = when {
-                        index == span.first && index == span.last -> "The only verse"
+                        index == span.first && index == span.last -> "From and up to"
                         index == span.first -> "From"
                         index == span.last -> "Up to"
                         index in span.first..span.last -> "Included"
@@ -842,18 +842,18 @@ private fun ResumeRow(packs: List<Pack>, span: (Pack) -> VerseSpan, onClick: () 
             .padding(bottom = AppLayout.screenMargin)
             .semantics(mergeDescendants = true) {}
             .pressable(onClick = onClick)
-            .floatingCard(RoundedCornerShape(20.dp))
+            .outlined()
             .padding(horizontal = AppLayout.panelPadding, vertical = AppLayout.panelRowPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Same as Last Time", style = AppType.body.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
+            Text("Same as last time", style = AppType.body.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
             packs.forEach { pack ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PackBadge(pack)
                     Text(
-                        "${pack.shortName}, ${span(pack).label(pack::number)}",
+                        if (span(pack).isWhole) "All of ${pack.shortName}" else "${pack.shortName}, ${span(pack).label(pack::number)}",
                         style = AppType.subheadline,
                         color = colors.secondaryLabel,
                     )
@@ -884,6 +884,6 @@ private fun AddPackSlot(m: PouchMetrics, enabled: Boolean, onClick: () -> Unit, 
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         Icon(R.drawable.ic_plus, size = 20.dp, tint = colors.accent)
-        Text("Add Pack", style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
+        Text("Add pack", style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
     }
 }

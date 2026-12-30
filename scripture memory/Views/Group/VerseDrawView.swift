@@ -66,7 +66,7 @@ struct VerseDrawView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !choosing {
                     BottomActionBar {
-                        PrimaryActionButton(title: "Random Verse", isEnabled: !deck.isEmpty, action: pick)
+                        PrimaryActionButton(title: "Random verse", isEnabled: !deck.isEmpty, action: pick)
                     }
                     .transition(.move(edge: .bottom))
                 }
@@ -80,7 +80,7 @@ struct VerseDrawView: View {
     }
 
     private var title: String {
-        if choosing { return isAdding ? "Add a Pack" : "Choose a Pack" }
+        if choosing { return isAdding ? "Add a pack" : "Choose a pack" }
         return opened.count > 1 ? "\(opened.count) Packs" : opened.first?.shortName ?? ""
     }
 
@@ -249,7 +249,7 @@ struct VerseDrawView: View {
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: "plus").font(.title3.weight(.semibold))
-                Text("Add Pack").font(.subheadline.weight(.semibold))
+                Text("Add pack").font(.subheadline.weight(.semibold))
             }
             .foregroundStyle(Color.accentColor)
             .frame(width: m.pouchWidth, height: m.halfHeight)
@@ -344,13 +344,13 @@ struct VerseDrawView: View {
         Button(action: resume) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Same as Last Time")
+                    Text("Same as last time")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                     ForEach(lastTime) { pack in
                         HStack(spacing: 8) {
                             PackBadge(pack: pack)
-                            Text("\(pack.shortName), \(span(of: pack).label(pack.number))")
+                            Text(span(of: pack).isWhole ? "All of \(pack.shortName)" : "\(pack.shortName), \(span(of: pack).label(pack.number))")
                                 .font(.subheadline)
                                 .foregroundStyle(AppColour.grey)
                                 .multilineTextAlignment(.leading)
@@ -430,7 +430,7 @@ private struct VerseSpanSheet: View {
         var joinsAbove: Bool { index > first && index <= last }
         var joinsBelow: Bool { index >= first && index < last }
         var spoken: String {
-            if first == last, index == first { return "The only verse" }
+            if first == last, index == first { return "From and up to" }
             if index == first { return "From" }
             if index == last { return "Up to" }
             return isInside ? "Included" : ""
@@ -532,7 +532,7 @@ private struct VerseSpanSheet: View {
                 span = VerseSpan(count: span.count)
                 dismiss()
             } label: {
-                Text("Use All").underline()
+                Text("Use all verses").underline()
             }
             .font(.headline)
             .foregroundStyle(AppColour.ink)

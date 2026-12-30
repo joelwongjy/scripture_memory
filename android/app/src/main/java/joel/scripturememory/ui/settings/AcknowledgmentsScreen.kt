@@ -76,7 +76,7 @@ private val phosphor = License("Phosphor Icons", "MIT License", "Copyright (c) 2
 @Composable
 fun AcknowledgmentsScreen() {
     val navigator = LocalNavigator.current
-    InlineScreen("Acknowledgments", onBack = navigator::pop) {
+    InlineScreen("Acknowledgements", onBack = navigator::pop) {
         Column(
             Modifier
                 .fillMaxSize()

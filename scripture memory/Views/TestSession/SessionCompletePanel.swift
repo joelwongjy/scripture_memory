@@ -17,10 +17,10 @@ struct SessionCompletePanel: View {
             if studyMode == .submit {
                 let mistakes = -vm.sessionScore
                 let score = mistakes == 0 ? "No mistakes" : mistakes == 1 ? "1 mistake" : "\(mistakes) mistakes"
-                Text(vm.verses.count == 1 ? score : "\(score) · \(vm.perfectCount) of \(vm.verses.count) perfect")
+                Text(vm.verses.count == 1 ? score : "\(vm.perfectCount) of \(vm.verses.count) correct · \(score.lowercased())")
                     .foregroundStyle(AppColour.grey)
             } else if vm.verses.count > 1 {
-                Text("\(vm.verses.count) verses reviewed")
+                Text("\(vm.verses.count) verses done")
                     .foregroundStyle(AppColour.grey)
             }
         }
@@ -29,7 +29,7 @@ struct SessionCompletePanel: View {
     }
 
     var body: some View {
-        let again = vm.kind == .pack ? "Practice Again" : "Try Again"
+        let again = vm.kind == .pack ? "Practise again" : "Quiz again"
         VStack(spacing: 8) {
             result
                 .frame(maxHeight: compact ? nil : .infinity, alignment: .bottom)

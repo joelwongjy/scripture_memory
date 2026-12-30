@@ -142,7 +142,7 @@ fun AllLearntCard(modifier: Modifier = Modifier) {
         Icon(R.drawable.ic_seal_check_fill, size = 28.dp, tint = colors.green)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Every verse learnt", style = AppType.headline, color = colors.label)
-            Text("Keep them sharp in Daily Review below.", style = AppType.footnote, color = colors.secondaryLabel)
+            Text("Keep reviewing to remember them.", style = AppType.footnote, color = colors.secondaryLabel)
         }
     }
 }

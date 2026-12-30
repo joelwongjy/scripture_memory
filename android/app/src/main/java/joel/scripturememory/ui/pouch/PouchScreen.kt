@@ -469,7 +469,7 @@ private fun PouchTopBar(
                     if (onEdit != null) {
                         PillButton(
                             "Edit",
-                            Modifier.semantics { contentDescription = "Edit Pack" },
+                            Modifier.semantics { contentDescription = "Edit pack" },
                             onClick = { if (c.fanned) onEdit() },
                         )
                     }
@@ -477,7 +477,7 @@ private fun PouchTopBar(
                         Box(
                             Modifier
                                 .semantics {
-                                    contentDescription = "Bible Version"
+                                    contentDescription = "Bible version"
                                     stateDescription = version.displayName
                                 }
                                 .pressable(label = "Change the Bible version") {
@@ -821,7 +821,7 @@ private fun CardAccessory(verse: Verse, onComplete: ((Verse, VerseActionSource) 
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                "Complete",
+                "Mark learnt",
                 style = AppType.footnote.copy(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = with(density) { 13.dp.toSp() },
@@ -979,11 +979,11 @@ private fun FannedCard(
                         true
                     }
                     customActions = listOf(
-                        CustomAccessibilityAction("Practice This Verse") {
+                        CustomAccessibilityAction("Practise this verse") {
                             onPractice()
                             true
                         },
-                        CustomAccessibilityAction(if (isFavorite) "Remove from favourites" else "Favourite") {
+                        CustomAccessibilityAction(if (isFavorite) "Remove from favourites" else "Add to favourites") {
                             toggleStar()
                             true
                         },
@@ -1005,11 +1005,11 @@ private fun FannedCard(
             if (showsMenu) {
                 AppMenu(
                     actions = listOf(
-                        MenuAction("Practice This Verse", R.drawable.ic_play_fill, onClick = onPractice),
+                        MenuAction("Practise this verse", R.drawable.ic_play_fill, onClick = onPractice),
                         if (isLearnt) {
-                            MenuAction("Mark as Not Learnt", R.drawable.ic_arrow_u_up_left, onClick = ::toggleLearnt)
+                            MenuAction("Mark as not learnt", R.drawable.ic_arrow_u_up_left, onClick = ::toggleLearnt)
                         } else {
-                            MenuAction("Mark as Learnt", R.drawable.ic_check_circle, onClick = ::toggleLearnt)
+                            MenuAction("Mark as learnt", R.drawable.ic_check_circle, onClick = ::toggleLearnt)
                         },
                     ),
                     onDismiss = { showsMenu = false },

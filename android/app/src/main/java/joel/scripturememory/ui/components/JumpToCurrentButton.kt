@@ -58,7 +58,7 @@ fun JumpToCurrentButton(
 
     Row(
         modifier
-            .semantics { contentDescription = "Jump to current verse" }
+            .semantics { contentDescription = "Go to current verse" }
             .pressable(onClick = action)
             .softShadow(Capsule, 6.dp)
             .clip(Capsule)
@@ -75,7 +75,7 @@ fun JumpToCurrentButton(
             exit = fadeOut(AppMotion.movement()) + shrinkHorizontally(AppMotion.movement()),
         ) {
             Text(
-                "Jump to current verse",
+                "Go to current verse",
                 Modifier.padding(start = 6.dp),
                 style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.onAccent,

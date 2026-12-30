@@ -287,9 +287,9 @@ fun VerseEditorSheet(
         }
         SheetHeader(
             when {
-                editing != null -> "Edit Verse"
-                added == 0 -> "Add Verse"
-                else -> "Add Another Verse"
+                editing != null -> "Edit verse"
+                added == 0 -> "Add verse"
+                else -> "Add another verse"
             },
             leading = {
                 CloseButton { if (hasChanges) confirmDiscard = true else sheet.dismiss() }
@@ -407,10 +407,10 @@ fun VerseEditorSheet(
                             ),
                             keyboardActions = KeyboardActions(onDone = { keyboard.close() }),
                         )
-                        val bibleLabel = reference?.let { "Find ${it.display} in the Bible app" } ?: "Find in the Bible app"
+                        val bibleLabel = reference?.let { "Open Bible app, ${it.display}" } ?: "Open Bible app"
                         val openInBible = @Composable { modifier: Modifier ->
                             QuietButton(
-                                "Open in Bible",
+                                "Open Bible app",
                                 modifier.clearAndSetSemantics {
                                     contentDescription = bibleLabel
                                     role = Role.Button
@@ -458,21 +458,21 @@ fun VerseEditorSheet(
 
                     if (editing != null) {
                         GroupedSection {
-                            ListRow("Delete Verse", titleColor = colors.red, onClick = { confirmDelete = true })
+                            ListRow("Delete verse", titleColor = colors.red, onClick = { confirmDelete = true })
                         }
                     }
                 }
             }
             UndoToastHost(addedToast) { addedToast = it }
         }
-        SheetAction(if (editing == null) "Add Verse" else "Save", enabled = canSave) { save(sheet.dismiss) }
+        SheetAction(if (editing == null) "Add verse" else "Save", enabled = canSave) { save(sheet.dismiss) }
 
         if (confirmDiscard) {
             AppAlert(
                 title = if (editing == null) "Discard this verse?" else "Discard your changes?",
                 actions = listOf(
-                    AlertAction("Keep Editing", isCancel = true),
-                    AlertAction(if (editing == null) "Discard Verse" else "Discard Changes", isDestructive = true) {
+                    AlertAction("Keep editing", isCancel = true),
+                    AlertAction(if (editing == null) "Discard verse" else "Discard changes", isDestructive = true) {
                         sheet.dismiss()
                     },
                 ),
@@ -482,11 +482,11 @@ fun VerseEditorSheet(
 
         if (confirmDelete && editing != null && packID != null) {
             AppAlert(
-                title = "Delete Verse?",
+                title = "Delete ${editing.book} ${editing.reference}?",
                 message = "Its review history is deleted too.",
                 actions = listOf(
                     AlertAction("Cancel", isCancel = true),
-                    AlertAction("Delete Verse", isDestructive = true) {
+                    AlertAction("Delete verse", isDestructive = true) {
                         store.deleteVerses(setOf(editing.id), packID)
                         sheet.dismiss()
                     },

@@ -462,7 +462,7 @@ struct PouchView: View {
                 }
                 .menuStyle(.button)
                 .buttonStyle(.plain)
-                .accessibilityLabel("Bible Version")
+                .accessibilityLabel("Bible version")
                 .accessibilityValue(bibleVersion.displayName)
             }
     }
@@ -485,12 +485,12 @@ struct PouchView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Edit Pack")
+                .accessibilityLabel("Edit pack")
             }
     }
 
     private var versionPicker: some View {
-        Picker("Bible Version", selection: Binding(get: { bibleVersion }, set: chooseVersion)) {
+        Picker("Bible version", selection: Binding(get: { bibleVersion }, set: chooseVersion)) {
             ForEach(BibleVersion.allCases, id: \.self) { version in
                 Text(version.displayName).tag(version)
             }
@@ -570,8 +570,8 @@ struct PouchView: View {
             cardAccessory(verse)
         }
         .paperAppearance()
-        .accessibilityAction(named: "Practice This Verse") { practiceVerse(verse) }
-        .accessibilityAction(named: FavoritesStore.shared.isFavorite(verse) ? "Remove from favourites" : "Favourite") {
+        .accessibilityAction(named: "Practise this verse") { practiceVerse(verse) }
+        .accessibilityAction(named: FavoritesStore.shared.isFavorite(verse) ? "Remove from favourites" : "Add to favourites") {
             toggleStar(verse)
         }
         .accessibilityAction(named: learning.isLearnt(verse) ? "Mark as not learnt" : "Mark as learnt") {
@@ -583,7 +583,7 @@ struct PouchView: View {
     private func cardAccessory(_ verse: Verse) -> some View {
         if learning.isCurrent(verse) {
             Button { markComplete(verse, from: .card) } label: {
-                Text("Complete")
+                Text("Mark learnt")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(AppColour.onInk)
                     .padding(.horizontal, 12)
@@ -607,13 +607,13 @@ struct PouchView: View {
     @ViewBuilder
     private func cardMenu(_ verse: Verse) -> some View {
         Button { practiceVerse(verse) } label: {
-            Label("Practice This Verse", systemImage: "play.fill")
+            Label("Practise this verse", systemImage: "play.fill")
         }
         Button { toggleLearnt(verse) } label: {
             if learning.isLearnt(verse) {
-                Label("Mark as Not Learnt", systemImage: "arrow.uturn.backward")
+                Label("Mark as not learnt", systemImage: "arrow.uturn.backward")
             } else {
-                Label("Mark as Learnt", systemImage: "checkmark.circle")
+                Label("Mark as learnt", systemImage: "checkmark.circle")
             }
         }
     }

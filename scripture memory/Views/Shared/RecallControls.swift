@@ -187,7 +187,7 @@ struct TryAgainButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label("Try Again", systemImage: "arrow.counterclockwise")
+            Label("Try again", systemImage: "arrow.counterclockwise")
                 .studyActionLabel()
         }
     }
@@ -199,7 +199,7 @@ struct MarkCompleteButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text("Complete").studyActionLabel()
+            Text("Mark learnt").studyActionLabel()
         }
     }
 }

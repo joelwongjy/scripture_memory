@@ -93,7 +93,7 @@ final class VersePlaceTests: XCTestCase {
 
     func testBooksFollowTheBibleAndVersesFollowTheBook() {
         XCTAssertEqual(groups.map(\.name), ["Nehemiah", "Psalm", "Malachi", "Matthew", "John", "Romans", "Hebrews",
-                                            "1 John", "Jude", "No Reference", "Family Motto"])
+                                            "1 John", "Jude", "No reference", "Family Motto"])
         XCTAssertEqual(groups[1].indices, [4, 5, 3])
         XCTAssertEqual(groups[4].indices, [2, 14, 1])
         XCTAssertEqual(groups[2].testament, "Old Testament")

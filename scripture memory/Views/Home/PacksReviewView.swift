@@ -13,7 +13,7 @@ struct PacksReviewView: View {
     @AppStorage(NewCardCap.unitKey)   private var newCapUnit:   NewCapUnit = NewCardCap.fallback.unit
     @AppStorage(NewCardCap.dailyReviewCapKey) private var dailyReviewCap: Int = NewCardCap.dailyReviewCapDefault
 
-    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 30
+    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 33
     @Environment(\.dynamicTypeSize) private var dynamicType
 
     private var packs: [Pack] { packPrefs.visible(from: bibleVersion.packs) }
@@ -22,7 +22,7 @@ struct PacksReviewView: View {
         AppList {
             Group {
                 let today = todaysReview
-                AppSection(note: "All packs are reviewed by default. Turn one off to skip its verses in Daily Review.") {
+                AppSection(note: "All packs are reviewed by default. Turn one off to skip its verses in daily review.") {
                     if !dynamicType.isAccessibilitySize { columnHeadings }
                     ForEach(packs) { pack in
                         Toggle(isOn: Binding(
@@ -45,7 +45,7 @@ struct PacksReviewView: View {
                 }
             }
         }
-        .navigationTitle("Packs in Review")
+        .navigationTitle("Packs in review")
         .bareBackButton()
         .pageBar()
     }
@@ -64,12 +64,13 @@ struct PacksReviewView: View {
                     Text(title).fixedSize().frame(width: columnWidth)
                 }
             }
-            Toggle("", isOn: .constant(true)).labelsHidden().hidden()
+            Toggle("", isOn: .constant(true)).labelsHidden().toggleStyle(.switch).padding(.trailing, 2).hidden()
         }
         .font(.caption.weight(.medium))
         .foregroundStyle(AppColour.grey)
+        .frame(maxHeight: .infinity, alignment: .bottom)
         .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 10, leading: AppLayout.screenMargin, bottom: 0, trailing: AppLayout.screenMargin))
+        .appListRow()
         .accessibilityHidden(true)
     }
 

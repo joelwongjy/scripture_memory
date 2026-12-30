@@ -142,6 +142,7 @@ fun SettingsScreen() {
     var showsExportMenu by remember { mutableStateOf(false) }
     var pendingExport by rememberSaveable { mutableStateOf<String?>(null) }
     var exportFailed by rememberSaveable { mutableStateOf(false) }
+    var failedExport by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
     var nothingToExport by rememberSaveable { mutableStateOf(false) }
     var showNotificationsDenied by rememberSaveable { mutableStateOf(false) }
     var showLearningSetup by rememberSaveable { mutableStateOf(false) }
@@ -157,6 +158,7 @@ fun SettingsScreen() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
+                failedExport = work
                 exportFailed = true
             } finally {
                 exporting = false
@@ -226,7 +228,7 @@ fun SettingsScreen() {
     val ordered = Catalogue.verses(PackPreferencesStore.shared.visible(bibleVersion.packs))
     val currentLearningLabel = when {
         ordered.isEmpty() -> "None"
-        else -> LearningStore.shared.current(ordered)?.let { "${it.verse.book} ${it.verse.reference}" } ?: "All learnt"
+        else -> LearningStore.shared.current(ordered)?.let { "${it.verse.book} ${it.verse.reference}" } ?: "Learnt"
     }
 
     TrackScreen(AnalyticsScreen.settings)
@@ -234,16 +236,12 @@ fun SettingsScreen() {
     LargeTitleColumn("Settings") {
         GroupedSection(
             title = "Study",
-            footer = if (studyMode.usesWordBlanks && hardMode) {
-                "${studyMode.instructions} Hard Mode hides the word blanks."
-            } else {
-                studyMode.instructions
-            },
         ) {
             StudyMode.entries.forEachIndexed { index, mode ->
                 if (index > 0) RowDivider()
                 ListRow(
                     title = mode.displayName,
+                    subtitle = mode.instructions,
                     modifier = Modifier.semantics {
                         selected = mode == studyMode
                         role = Role.RadioButton
@@ -260,7 +258,7 @@ fun SettingsScreen() {
             }
             if (studyMode.usesWordBlanks) {
                 RowDivider()
-                ToggleRow("Hard Mode", hardMode, onCheckedChange = {
+                ToggleRow("Hard mode", hardMode, subtitle = "Hides the word blanks.", onCheckedChange = {
                     defaults.putBool(hardModeKey, it)
                     logSetting("hardMode", it.toString())
                 })
@@ -276,7 +274,7 @@ fun SettingsScreen() {
             )
         }
 
-        GroupedSection(title = "Daily Review") {
+        GroupedSection(title = "Daily review") {
             CapRow(
                 icon = R.drawable.ic_sparkle,
                 title = cap.unit.settingTitle,
@@ -295,7 +293,7 @@ fun SettingsScreen() {
                     .padding(vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RowLabel("Count Per", R.drawable.ic_calendar, Modifier.weight(1f))
+                RowLabel("Limit new verses by", R.drawable.ic_calendar, Modifier.weight(1f))
                 SegmentedControl(
                     options = NewCapUnit.entries.map { it.pickerLabel },
                     selected = NewCapUnit.entries.indexOf(cap.unit),
@@ -312,7 +310,7 @@ fun SettingsScreen() {
             RowDivider(iconRowInset)
             CapRow(
                 icon = R.drawable.ic_arrow_clockwise,
-                title = "Reviews per Day",
+                title = "Reviews per day",
                 value = dailyReviewCap,
                 range = 0..500,
                 onValueChange = {
@@ -322,7 +320,7 @@ fun SettingsScreen() {
             )
             RowDivider(iconRowInset)
             ToggleRow(
-                "Review Earlier Verses",
+                "Review learnt verses",
                 reviewsKnown,
                 onCheckedChange = {
                     defaults.putBool(SRSQueueBuilder.NewCardPolicy.reviewsKnownKey, it)
@@ -334,7 +332,7 @@ fun SettingsScreen() {
 
         GroupedSection(title = "Reminders") {
             ToggleRow(
-                "Daily Reminder",
+                "Daily reminder",
                 reminderEnabled,
                 onCheckedChange = ::handleReminderToggle,
                 leading = { RowIcon(R.drawable.ic_bell) },
@@ -373,8 +371,8 @@ fun SettingsScreen() {
             )
             RowDivider(iconRowInset)
             ValueRow(
-                title = "App Icon",
-                icon = R.drawable.ic_sparkle,
+                title = "App icon",
+                icon = R.drawable.ic_squares_four,
                 value = AppIconManager.settingsSummary,
                 trailingIcon = R.drawable.ic_caret_right,
                 onClick = { navigator.push("appIcon") { AppIconPickerScreen() } },
@@ -383,17 +381,17 @@ fun SettingsScreen() {
 
         GroupedSection(title = "Privacy") {
             ToggleRow(
-                "Share Anonymous Usage",
+                "Share anonymous usage",
                 Analytics.isEnabled,
                 onCheckedChange = Analytics::setEnabled,
                 leading = { RowIcon(R.drawable.ic_chart_bar) },
             )
         }
 
-        GroupedSection(title = "Your Data") {
+        GroupedSection(title = "Your data") {
             Box {
                 ListRow(
-                    if (exporting) "Preparing Deck…" else "Export to Anki",
+                    if (exporting) "Preparing deck…" else "Export to Anki",
                     leading = { RowIcon(R.drawable.ic_export) },
                     enabled = !exporting,
                     onClick = { showsExportMenu = true },
@@ -401,7 +399,7 @@ fun SettingsScreen() {
                 if (showsExportMenu) {
                     AppMenu(
                         actions = listOf(
-                            MenuAction("Save File", R.drawable.ic_download) { exportDeck(share = false) },
+                            MenuAction("Save file", R.drawable.ic_download) { exportDeck(share = false) },
                             MenuAction("Share", R.drawable.ic_export) { exportDeck(share = true) },
                         ),
                         onDismiss = { showsExportMenu = false },
@@ -410,7 +408,7 @@ fun SettingsScreen() {
             }
             RowDivider(iconRowInset)
             ListRow(
-                "Reset Review Progress",
+                "Reset review progress",
                 leading = { RowIcon(R.drawable.ic_arrow_counter_clockwise, AppTheme.colors.red) },
                 titleColor = AppTheme.colors.red,
                 onClick = { showResetAlert = true },
@@ -422,13 +420,13 @@ fun SettingsScreen() {
                 ListRow(title = "Version", value = appVersionString)
                 RowDivider()
                 ListRow(
-                    title = "Acknowledgments",
+                    title = "Acknowledgements",
                     showsChevron = true,
                     onClick = { navigator.push("acknowledgments") { AcknowledgmentsScreen() } },
                 )
                 RowDivider()
                 ListRow(
-                    title = "Privacy Policy",
+                    title = "Privacy policy",
                     showsChevron = true,
                     onClick = { runCatching { uriHandler.openUri(privacyPolicyUrl) } },
                 )
@@ -489,7 +487,7 @@ fun SettingsScreen() {
 
     if (showNotificationsDenied) {
         AppAlert(
-            title = "Notifications Are Off",
+            title = "Notifications are off",
             message = "Turn on notifications for Scripture Memory in Settings.",
             actions = listOf(
                 AlertAction("Cancel", isCancel = true),
@@ -506,16 +504,16 @@ fun SettingsScreen() {
 
     if (exportFailed) {
         AppAlert(
-            title = "Couldn’t Export Deck",
+            title = "Couldn’t export deck",
             message = "Check that you have enough free space and try again.",
-            actions = listOf(AlertAction("OK", isCancel = true)),
+            actions = listOf(AlertAction("Cancel", isCancel = true), AlertAction("Try again", onClick = { failedExport?.let(::exportWork) })),
             onDismiss = { exportFailed = false },
         )
     }
 
     if (nothingToExport) {
         AppAlert(
-            title = "Nothing to Export Yet",
+            title = "Nothing to export yet",
             message = "Start a pack or make your own, and it will be included.",
             actions = listOf(AlertAction("OK", isCancel = true)),
             onDismiss = { nothingToExport = false },
@@ -524,11 +522,11 @@ fun SettingsScreen() {
 
     if (showResetAlert) {
         AppAlert(
-            title = "Reset Review Progress?",
-            message = "This clears the review schedule and last practice date for every card. This can’t be undone.",
+            title = "Reset review progress?",
+            message = "This clears the review schedule and last practice date for every verse. Verses you've learnt stay marked as learnt. You can't undo this.",
             actions = listOf(
                 AlertAction("Cancel", isCancel = true),
-                AlertAction("Reset", isDestructive = true, onClick = { SRSStore.shared.resetAll() }),
+                AlertAction("Reset progress", isDestructive = true, onClick = { SRSStore.shared.resetAll() }),
             ),
             onDismiss = { showResetAlert = false },
         )

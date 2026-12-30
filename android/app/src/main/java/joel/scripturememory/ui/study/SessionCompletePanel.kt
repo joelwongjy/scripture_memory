@@ -30,7 +30,7 @@ fun SessionCompletePanel(
     val colors = AppTheme.colors
     val practice = vm.kind == SessionKind.pack
     val count = vm.verses.size
-    val again = if (practice) "Practice Again" else "Try Again"
+    val again = if (practice) "Practise again" else "Quiz again"
 
     @Composable
     fun Done(modifier: Modifier) {
@@ -63,12 +63,12 @@ fun SessionCompletePanel(
                     else -> "$mistakes mistakes"
                 }
                 Text(
-                    if (count == 1) score else "$score · ${vm.perfectCount} of $count perfect",
+                    if (count == 1) score else "${vm.perfectCount} of $count correct · ${score.lowercase()}",
                     style = AppType.body,
                     color = colors.secondaryLabel,
                 )
             } else if (count > 1) {
-                Text("$count verses reviewed", style = AppType.body, color = colors.secondaryLabel)
+                Text("$count verses done", style = AppType.body, color = colors.secondaryLabel)
             }
         }
         if (compact) {

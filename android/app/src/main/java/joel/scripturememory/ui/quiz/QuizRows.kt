@@ -1,17 +1,19 @@
 package joel.scripturememory.ui.quiz
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,8 +33,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -57,7 +64,6 @@ import joel.scripturememory.ui.study.CapsuleShape
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
-import joel.scripturememory.ui.theme.isAccessibilityTextSize
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -94,37 +100,37 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, note: S
 }
 
 @Composable
-internal fun ShortcutTiles(shortcuts: List<Pair<String, List<Verse>>>, selected: Set<Int>, onSelect: (List<Verse>) -> Unit) {
-    val tiles = @Composable { each: Modifier ->
-        shortcuts.forEach { (title, verses) ->
-            ShortcutTile(title, verses.size, selected == verses.map { it.id }.toSet(), each) { onSelect(verses) }
-        }
-    }
-    if (isAccessibilityTextSize()) {
-        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { tiles(Modifier.fillMaxWidth()) }
-    } else {
-        Row(
-            Modifier.padding(top = 10.dp).fillMaxWidth().height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) { tiles(Modifier.weight(1f).fillMaxHeight()) }
-    }
-}
-
-@Composable
-private fun ShortcutTile(title: String, count: Int, isOn: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun ShortcutPills(shortcuts: List<Pair<String, List<Verse>>>, selected: Set<Int>, onSelect: (List<Verse>) -> Unit) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        modifier
-            .semantics(mergeDescendants = true) { selected = isOn }
-            .pressable(onClick = onClick)
-            .background(if (isOn) colors.fill else colors.background, shape)
-            .border(1.dp, if (isOn) colors.label else colors.fieldLine, shape)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+    Row(
+        Modifier.padding(top = 8.dp).fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title, Modifier.padding(bottom = 2.dp), style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.label)
-        Text(Wording.verses(count), style = AppType.footnote, color = colors.secondaryLabel)
+        shortcuts.forEach { (title, verses) ->
+            val isOn = selected == verses.map { it.id }.toSet()
+            val fill by animateColorAsState(if (isOn) colors.label else colors.fill, AppMotion.control(), label = "pill")
+            Box(
+                Modifier
+                    .clearAndSetSemantics {
+                        contentDescription = "$title, ${Wording.verses(verses.size)}"
+                        role = Role.Button
+                        this.selected = isOn
+                        onClick { onSelect(verses); true }
+                    }
+                    .pressable { onSelect(verses) }
+                    .background(fill, CapsuleShape)
+                    .defaultMinSize(minHeight = 44.dp)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    title,
+                    style = AppType.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isOn) colors.background else colors.label,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

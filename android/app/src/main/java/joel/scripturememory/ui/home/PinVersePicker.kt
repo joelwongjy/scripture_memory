@@ -47,7 +47,7 @@ fun PinVersePicker(
             StackHost(navigator, Modifier.weight(1f)) {
                 Column(Modifier.fillMaxSize()) {
                     SheetHeader(
-                        "Pin a Verse",
+                        "Pin a verse",
                         leading = { CloseButton(sheet.dismiss) },
                     )
                     LazyColumn(
@@ -82,8 +82,7 @@ fun PinVersePicker(
                                 packs = packs,
                                 selectedKey = pinnedKey,
                                 marker = PackVerseMarker.Pin,
-                                note = "Pick a verse to feature on your Home screen and widget. " +
-                                    "This doesn't change your learning progress.",
+                                note = "Show a verse on Home and in the widget. Your current verse stays the same.",
                             ) { verse ->
                                 onPick(verse)
                                 sheet.dismiss()
