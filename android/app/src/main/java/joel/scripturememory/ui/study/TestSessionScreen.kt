@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -75,6 +76,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import joel.scripturememory.R
+import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.CardSection
 import joel.scripturememory.model.CardSwipeConfig
 import joel.scripturememory.model.Date
@@ -368,6 +370,9 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
                     }
                     if (showsPosition) PositionLabel(state, Modifier.align(Alignment.TopEnd))
                 }
+                if (maxHeight - cardH > 44.dp + 60.dp * density.fontScale) {
+                    FadeNotice(state, Modifier.align(Alignment.TopCenter).padding(top = cardH + 44.dp).width(cardWidth))
+                }
             }
 
             if (vm.verses.size > 1 && !state.isReview && !isShort) {
@@ -386,6 +391,26 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
             BottomControls(state, isShort, compactSummary)
         }
     }
+}
+
+@Composable
+private fun FadeNotice(state: TestSessionState, modifier: Modifier) {
+    val verse = state.vm.currentVerse ?: return
+    val defaults = AppDefaults.standard
+    val hints = WordHints.saved()
+    if (!state.studyMode.usesWordBlanks || hints != WordHints.fading) return
+    if (state.vm.isCardComplete || state.showSessionSummary) return
+    val notice = WordHints.notice(hints.faded(SRSStore.shared.state(verse))) ?: return
+    val shows = remember(verse.id) { defaults.getBool(WordHints.noticeKey) != true }
+    if (!shows) return
+    LaunchedEffect(verse.id) { defaults.putBool(WordHints.noticeKey, true) }
+    Text(
+        notice,
+        modifier,
+        style = AppType.footnote,
+        color = AppTheme.colors.secondaryLabel,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

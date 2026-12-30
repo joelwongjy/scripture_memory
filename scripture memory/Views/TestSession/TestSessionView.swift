@@ -12,6 +12,9 @@ struct TestSessionView: View {
 
     @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
     @AppStorage(WordHints.storageKey) private var wordHints = WordHints.saved()
+    @AppStorage(WordHints.noticeKey) private var fadeNoticeSeen = false
+    @State private var fadeNoticeVerse: Int?
+    @ScaledMetric(relativeTo: .footnote) private var fadeNoticeRoom: CGFloat = 60
 
     @FocusState private var isInputFocused: Bool
     @FocusState private var submitFocus:    SubmitField?
@@ -82,6 +85,12 @@ struct TestSessionView: View {
         vm.currentVerse?.titleWords.isEmpty == true ? .verse : .title
     }
 
+    private var fadeNotice: String? {
+        guard studyMode.usesWordBlanks, wordHints == .fading, !vm.isCardComplete, !showSessionSummary,
+              let verse = vm.currentVerse, !fadeNoticeSeen || fadeNoticeVerse == verse.id else { return nil }
+        return WordHints.notice(faded: wordHints.faded(SRSStore.shared.state(for: verse)))
+    }
+
     private var isEditing: Bool { isInputFocused || submitFocus != nil }
 
     private var isLastCard: Bool { vm.currentIndex >= vm.verses.count - 1 }
@@ -140,6 +149,22 @@ struct TestSessionView: View {
                     }
                     .padding(.top, 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .overlay(alignment: .top) {
+                        if area.size.height - cardH > 44 + fadeNoticeRoom, let fadeNotice {
+                            Text(fadeNotice)
+                                .font(.footnote)
+                                .foregroundStyle(AppColour.grey)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(width: cardWidth)
+                                .offset(y: cardH + 44)
+                                .transition(.opacity)
+                                .onAppear {
+                                    fadeNoticeVerse = vm.currentVerse?.id
+                                    fadeNoticeSeen = true
+                                }
+                        }
+                    }
                 }
                 .frame(height: showSessionSummary && !compactResult ? cardHeight + 12 : nil)
 
@@ -178,6 +203,7 @@ struct TestSessionView: View {
         }
         .onChange(of: vm.currentIndex) { _, _ in
             if let verse = vm.currentVerse { onCardShown?(verse) }
+            fadeNoticeVerse = nil
             vm.clearInputs()
             vm.resetDictation()
             if speech.isListening { speech.stopListening() }

@@ -42,6 +42,13 @@ class WordHintsTests {
     }
 
     @Test
+    fun testNoticeOnlyOnceBlanksHaveGone() {
+        assertEquals(null, WordHints.notice(0))
+        assertEquals("You know this one better now, so there are fewer blanks.", WordHints.notice(1))
+        assertEquals("You know this one well now, so there are no blanks.", WordHints.notice(WordHints.mostFaded))
+    }
+
+    @Test
     fun testForgettingAVerseBringsEveryBlankBack() {
         val known = SRSCardState.newCard("a", Date.now()).copy(phase = SRSPhase.review, interval = 60.0)
         assertEquals(WordHints.mostFaded, WordHints.fading.faded(known))

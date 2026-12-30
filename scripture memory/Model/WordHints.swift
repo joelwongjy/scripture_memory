@@ -7,6 +7,7 @@ enum WordHints: String, CaseIterable {
 
     static let storageKey = "wordHints.v1"
     static let hardModeKey = "hardMode"
+    static let noticeKey = "wordHintsNoticeSeen.v1"
 
     static func saved(_ defaults: UserDefaults = .standard) -> WordHints {
         if let choice = WordHints(rawValue: defaults.string(forKey: storageKey) ?? "") { return choice }
@@ -52,6 +53,14 @@ enum WordHints: String, CaseIterable {
         case 1:  return faded < 2
         case 2:  return faded < 3
         default: return faded < 1
+        }
+    }
+
+    static func notice(faded: Int) -> String? {
+        switch faded {
+        case 0:         return nil
+        case mostFaded: return "You know this one well now, so there are no blanks."
+        default:        return "You know this one better now, so there are fewer blanks."
         }
     }
 

@@ -36,6 +36,12 @@ final class WordHintsTests: XCTestCase {
         }
     }
 
+    func testNoticeOnlyOnceBlanksHaveGone() {
+        XCTAssertNil(WordHints.notice(faded: 0))
+        XCTAssertEqual(WordHints.notice(faded: 1), "You know this one better now, so there are fewer blanks.")
+        XCTAssertEqual(WordHints.notice(faded: WordHints.mostFaded), "You know this one well now, so there are no blanks.")
+    }
+
     func testForgettingAVerseBringsEveryBlankBack() {
         var state = SRSCardState.newCard(key: "a", now: Date())
         state.phase = .review

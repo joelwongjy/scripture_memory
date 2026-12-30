@@ -34,6 +34,7 @@ enum class WordHints {
     companion object {
         const val storageKey = "wordHints.v1"
         const val hardModeKey = "hardMode"
+        const val noticeKey = "wordHintsNoticeSeen.v1"
         const val mostFaded = 4
 
         fun saved(defaults: KeyValueStore = AppDefaults.standard): WordHints {
@@ -51,6 +52,12 @@ enum class WordHints {
             1 -> faded < 2
             2 -> faded < 3
             else -> faded < 1
+        }
+
+        fun notice(faded: Int): String? = when (faded) {
+            0 -> null
+            mostFaded -> "You know this one well now, so there are no blanks."
+            else -> "You know this one better now, so there are fewer blanks."
         }
 
         fun spoken(section: String, words: List<String>, revealed: Int): String {
