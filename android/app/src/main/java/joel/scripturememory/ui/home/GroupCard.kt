@@ -62,9 +62,7 @@ private fun Tile(title: String, detail: String, onClick: () -> Unit, modifier: M
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Box(Modifier.weight(1f)) {
-            Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).heightIn(min = 92.dp), contentAlignment = Alignment.Center) { art() }
-        }
+        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).heightIn(min = 92.dp), contentAlignment = Alignment.Center) { art() }
         Text(title, style = AppType.headline, color = colors.label)
         Text(detail, style = AppType.subheadline, color = colors.secondaryLabel)
     }
