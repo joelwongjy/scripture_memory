@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ContestView: View {
-    @AppStorage(BibleVersion.storageKey) private var bibleVersion: BibleVersion = .niv84
     @ObservedObject private var store = ContestStore.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -9,9 +8,7 @@ struct ContestView: View {
     @State private var count = ContestStore.defaultCount
     @State private var confirmsNewTest = false
 
-    private var packs: [Pack] { bibleVersion.bundledPacks }
-    private var ownPacks: [Pack] { ContestStore.ownPacks }
-    private var includedOwnPacks: [Pack] { ownPacks.filter(store.includes) }
+    private var packs: [Pack] { ContestStore.packs }
 
     var body: some View {
         NavigationStack {
@@ -62,7 +59,7 @@ struct ContestView: View {
 
     private func restore() {
         guard last == nil else { return }
-        last = packs.flatMap(\.verses).first { $0.srsKey == store.lastVerse } ?? ContestStore.learntSoFar(in: packs)
+        last = packs.flatMap(\.verses).first { $0.srsKey == store.lastVerse } ?? ContestStore.learningUpTo(in: packs)
     }
 
     private func startOver() {
@@ -71,11 +68,10 @@ struct ContestView: View {
 
     // MARK: - Setup
 
-    private var lastPackIndex: Int { packs.firstIndex { $0.name == last?.packName } ?? -1 }
+    private var lastPackIndex: Int { packs.firstIndex { $0.verses.contains { $0.srsKey == last?.srsKey } } ?? -1 }
 
     private var available: Int {
-        let verses = ContestStore.verses(upTo: last?.srsKey, in: packs) + includedOwnPacks.flatMap(ContestStore.testable)
-        return VersePassage.separateCount(verses.map(\.passage))
+        VersePassage.separateCount(ContestStore.verses(upTo: last?.srsKey, in: packs).map(\.passage))
     }
 
     private var setup: some View {
@@ -84,8 +80,7 @@ struct ContestView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 4) {
                         ListHeading("Test up to")
-                        ListNote(ownPacks.isEmpty ? "Every pack before the one you pick is included."
-                            : "Every pack before the one you pick is included. Tap your own packs to add or remove them.")
+                        ListNote("Every pack before the one you pick is included.")
                     }
                     .padding(.bottom, 12)
                     ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
@@ -93,9 +88,6 @@ struct ContestView: View {
                         if i == lastPackIndex, let last {
                             lastVerseRow(last, in: pack)
                         }
-                    }
-                    ForEach(Array(ownPacks.enumerated()), id: \.element.id) { i, pack in
-                        ownPackRow(pack, at: i)
                     }
                 }
                 .padding(.horizontal, AppLayout.screenMargin)
@@ -110,13 +102,12 @@ struct ContestView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             CountActionBar(count: $count, maximum: available, title: "Create test", isEnabled: available > 0) {
                 guard let last else { return }
-                let own = includedOwnPacks
                 withAnimation(AppMotion.content) {
-                    store.create(upTo: last, in: packs, adding: own, count: min(count, available))
+                    store.create(upTo: last, in: packs, count: min(count, available))
                 }
                 Analytics.log(.contestCreated(verses: min(count, available), pack: last.packName,
                                               wholePack: packs.contains { $0.verses.last?.srsKey == last.srsKey },
-                                              ownPacks: own.count))
+                                              ownPacks: packs[...max(lastPackIndex, 0)].filter(\.isUserMade).count))
                 HapticEngine.success()
             }
         }
@@ -133,8 +124,24 @@ struct ContestView: View {
             withAnimation(AppMotion.repeated) { last = pack.verses.last }
             HapticEngine.light()
         } label: {
-            rowLabel(pack, count: pack.verses.count, isOutlined: isLast,
-                     strip: isIncluded ? Strip(isTop: index == 0, isBottom: isLast) : nil, isFirst: index == 0)
+            HStack(spacing: Self.textInset - Self.stripWidth) {
+                PackBadge(pack: pack)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .inset(by: -2)
+                            .strokeBorder(isLast ? AppColour.ink : .clear, lineWidth: 1)
+                    }
+                    .frame(width: Self.stripWidth, height: Self.tileHeight)
+                PackRowLabel(pack: pack) { EmptyView() }
+            }
+            .padding(.vertical, 12)
+            .background(alignment: .leading) {
+                if isIncluded { strip(index, isLast: isLast).frame(width: Self.stripWidth) }
+            }
+            .overlay(alignment: .top) {
+                if index > 0 { rowRule }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .id(pack.name)
@@ -143,64 +150,20 @@ struct ContestView: View {
         .accessibilityAddTraits(isLast ? .isSelected : [])
     }
 
-    private func ownPackRow(_ pack: Pack, at index: Int) -> some View {
-        let count = ContestStore.testable(pack).count
-        let isIncluded = store.includes(pack)
-        return Button {
-            withAnimation(AppMotion.repeated) { store.include(pack, !isIncluded) }
-            HapticEngine.light()
-        } label: {
-            rowLabel(pack, count: count, isOutlined: false,
-                     strip: isIncluded ? Strip(isTop: index == 0 || !store.includes(ownPacks[index - 1]),
-                                               isBottom: index == ownPacks.count - 1 || !store.includes(ownPacks[index + 1])) : nil,
-                     isFirst: false)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(pack.name), \(Wording.verses(count))")
-        .accessibilityValue(isIncluded ? "Included" : "Not included")
-        .accessibilityHint(isIncluded ? "Leaves this pack out" : "Adds this pack")
-    }
-
-    private struct Strip {
-        let isTop: Bool
-        let isBottom: Bool
-    }
-
-    private func rowLabel(_ pack: Pack, count: Int, isOutlined: Bool, strip: Strip?, isFirst: Bool) -> some View {
-        HStack(spacing: Self.textInset - Self.stripWidth) {
-            PackBadge(pack: pack)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .inset(by: -2)
-                        .strokeBorder(isOutlined ? AppColour.ink : .clear, lineWidth: 1)
-                }
-                .frame(width: Self.stripWidth, height: Self.tileHeight)
-            PackRowLabel(pack: pack, detail: Wording.verses(count))
-        }
-        .padding(.vertical, 12)
-        .background(alignment: .leading) {
-            if let strip { stripShape(strip).frame(width: Self.stripWidth) }
-        }
-        .overlay(alignment: .top) {
-            if !isFirst { rowRule }
-        }
-        .contentShape(Rectangle())
-    }
-
     private var rowRule: some View {
         Rectangle().fill(AppColour.rule).frame(height: 1).padding(.leading, Self.textInset)
     }
 
-    private func stripShape(_ strip: Strip) -> some View {
+    private func strip(_ index: Int, isLast: Bool) -> some View {
         GeometryReader { geo in
             let end = (geo.size.height - Self.tileHeight) / 2
-            let top = strip.isTop ? end : 0
-            let head: CGFloat = strip.isTop ? 12 : 0
-            let tail: CGFloat = strip.isBottom ? 12 : 0
+            let top = index == 0 ? end : 0
+            let head: CGFloat = index == 0 ? 12 : 0
+            let tail: CGFloat = isLast ? 12 : 0
             UnevenRoundedRectangle(topLeadingRadius: head, bottomLeadingRadius: tail,
                                    bottomTrailingRadius: tail, topTrailingRadius: head, style: .continuous)
                 .fill(AppColour.line)
-                .frame(height: max(0, geo.size.height - top - (strip.isBottom ? end : 0)))
+                .frame(height: max(0, geo.size.height - top - (isLast ? end : 0)))
                 .offset(y: top)
         }
     }
@@ -227,7 +190,7 @@ struct ContestView: View {
     // MARK: - Paper
 
     private var verses: [Verse?] {
-        let byKey = Dictionary((packs + ownPacks).flatMap(\.verses).map { ($0.srsKey, $0) }, uniquingKeysWith: { a, _ in a })
+        let byKey = Dictionary(packs.flatMap(\.verses).map { ($0.srsKey, $0) }, uniquingKeysWith: { a, _ in a })
         return store.test?.keys.map { byKey[$0] } ?? []
     }
 
@@ -239,7 +202,7 @@ struct ContestView: View {
         let sources = sources
         return AppList {
             Group {
-                AppSection(title: store.test?.coversEverything == true ? "All packs" : "Up to \(store.test?.upTo ?? "")", footer: "Write each verse on paper. This list stays here for marking later.") {
+                AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Write each verse on paper. This list stays here for marking later.") {
                     ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
                         let printedIn = verse.flatMap { sources[$0.identity] } ?? []
                         HStack(spacing: 6) {
@@ -310,9 +273,8 @@ struct ContestView: View {
     }
 
     private var sources: [String: [Pack]] {
-        let own = ownPacks.filter { store.test?.ownPacks?.contains($0.userPackID ?? "") == true }
-        let byName = Dictionary((packs + own).map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
-        let tested = ContestStore.verses(upTo: store.test?.lastKey, in: packs) + own.flatMap(ContestStore.testable)
+        let byName = Dictionary(packs.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        let tested = ContestStore.verses(upTo: store.test?.lastKey, in: packs)
         return Dictionary(grouping: tested, by: \.identity).mapValues { verses in
             var seen = Set<String>()
             return verses.map(\.packName).filter { seen.insert($0).inserted }.compactMap { byName[$0] }
