@@ -44,7 +44,7 @@ struct PackEditorView: View {
                 }
             }
             .navigationTitle(pack == nil ? "New Pack" : "Edit Pack")
-            .navigationBarTitleDisplayMode(.inline)
+            .pageBar()
             .toolbar { toolbar }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if pack == nil {

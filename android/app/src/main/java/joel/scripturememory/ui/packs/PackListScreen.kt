@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -83,6 +84,7 @@ import joel.scripturememory.ui.theme.AppType
 import kotlin.math.floor
 import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -164,6 +166,7 @@ fun PackListScreen() {
 
     val arrangement = PackArrangement.entries[pager.currentPage]
     LaunchedEffect(arrangement) { PackArrangement.save(arrangement) }
+    LaunchedEffect(pager) { snapshotFlow { pager.targetPage }.drop(1).collect { HapticEngine.light() } }
     var expandedBooks by remember { mutableStateOf(emptySet<String>()) }
 
     fun revealNewPack() {

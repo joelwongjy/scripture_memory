@@ -38,7 +38,7 @@ struct PinVersePicker: View {
             }
             .navigationTitle("Pin a Verse")
             .analyticsScreen(.pinPicker)
-            .navigationBarTitleDisplayMode(.inline)
+            .pageBar()
             .toolbar {
                 CloseBarItem { dismiss() }
             }

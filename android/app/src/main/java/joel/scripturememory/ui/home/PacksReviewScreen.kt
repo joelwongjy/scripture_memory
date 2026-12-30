@@ -43,8 +43,10 @@ import joel.scripturememory.ui.components.ReadableList
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.ToggleTrack
+import joel.scripturememory.ui.packs.shortName
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.AppType
+import joel.scripturememory.ui.theme.isAccessibilityTextSize
 
 private val toggleWidth = 48.dp
 
@@ -126,7 +128,12 @@ private fun PackReviewRow(pack: Pack, today: List<Verse>) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PackRowLabel(pack, Modifier.weight(1f), titleLineLimit = 2)
+        PackRowLabel(
+            pack,
+            Modifier.weight(1f),
+            title = pack.shortName,
+            showsBadge = !isAccessibilityTextSize(),
+        )
         Waiting(pack, today, active)
         ToggleTrack(active, tint = AppTheme.colors.accent)
     }

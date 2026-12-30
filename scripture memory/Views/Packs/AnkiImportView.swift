@@ -30,7 +30,7 @@ struct AnkiImportView: View {
         NavigationStack {
             content
                 .navigationTitle("Import from Anki")
-                .navigationBarTitleDisplayMode(.inline)
+                .pageBar()
                 .toolbar { CloseBarItem { dismiss() } }
                 .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         }

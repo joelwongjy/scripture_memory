@@ -14,9 +14,9 @@ struct GroupCard: View {
             Text("Test each other")
                 .font(.title2.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: AppLayout.spacing)) : AnyLayout(HStackLayout(spacing: AppLayout.spacing))
             layout {
-                tile("Verse Draw", detail: "Pick any verse from a pack", action: onDraw) { PackFan(packs: packs) }
+                tile("Verse Draw", detail: "A random verse from any pack", action: onDraw) { PackFan(packs: packs) }
                 tile("Scripture Memory Contest", detail: contestDetail, action: onContest) { TestPaper() }
             }
             .fixedSize(horizontal: false, vertical: true)

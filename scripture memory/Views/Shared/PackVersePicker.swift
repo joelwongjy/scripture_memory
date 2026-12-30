@@ -75,7 +75,7 @@ struct VersePickList: View {
         }
         .navigationTitle(pack.fullName)
         .bareBackButton()
-        .navigationBarTitleDisplayMode(.inline)
+        .pageBar()
     }
 
     private var groups: [[Verse]] {

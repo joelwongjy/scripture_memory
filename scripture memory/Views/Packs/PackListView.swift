@@ -79,6 +79,7 @@ struct PackListView: View {
         }
         .onChange(of: page) { _, page in
             guard let page else { return }
+            HapticEngine.selection()
             arrangement = page
             if page == .books { Analytics.log(.screenViewed(.books)) }
         }
@@ -88,7 +89,7 @@ struct PackListView: View {
         .background(AppColour.page)
         .navigationTitle("Packs")
         .analyticsScreen(.packs)
-        .toolbarTitleDisplayMode(.inline)
+        .pageBar()
         .toolbar {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
             BarItem(.leading) { titleTabs }
@@ -156,7 +157,7 @@ struct PackListView: View {
             .defaultScrollAnchor(PackArrangement.saved() == .books ? .trailing : .leading)
             .scrollPosition(id: $page)
             .scrollIndicators(.hidden)
-            .ignoresSafeArea(.container, edges: .vertical)
+            .ignoresSafeArea(.container)
         }
     }
 
@@ -166,6 +167,8 @@ struct PackListView: View {
             ScrollView { content() }
                 .contentMargins(.top, geo.safeAreaInsets.top, for: .automatic)
                 .contentMargins(.bottom, geo.safeAreaInsets.bottom, for: .automatic)
+                .contentMargins(.leading, geo.safeAreaInsets.leading, for: .automatic)
+                .contentMargins(.trailing, geo.safeAreaInsets.trailing, for: .automatic)
                 .defaultScrollAnchor(.top)
                 .onChange(of: createdPackID) { _, created in
                     guard id == .packs, let created else { return }
@@ -173,7 +176,7 @@ struct PackListView: View {
                     createdPackID = nil
                 }
         }
-        .frame(width: geo.size.width,
+        .frame(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
                height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
         .accessibilityHidden(page != id)
         .id(id)

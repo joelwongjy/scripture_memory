@@ -31,6 +31,47 @@ struct VersePlace: Hashable, Comparable {
     }
 }
 
+struct VersePassage: Equatable {
+    let book: String
+    let reference: String
+    let verses: [ClosedRange<Int>]
+
+    init(book: String, reference: String) {
+        self.book = BibleBooks.book(named: book)?.usfm ?? book.lowercased()
+        self.reference = reference.filter { !$0.isWhitespace }.lowercased()
+        var chapter = 0
+        func position(_ text: Substring) -> Int? {
+            let parts = text.split(separator: ":").map { Int($0.filter(\.isNumber)) }
+            guard let last = parts.last, let verse = last else { return nil }
+            if parts.count > 1, let given = parts[0] { chapter = given }
+            return chapter * 1000 + verse
+        }
+        verses = self.reference.split(whereSeparator: { $0 == "," || $0 == ";" }).compactMap { part in
+            let ends = part.split(whereSeparator: { $0 == "-" || $0 == "–" }).compactMap(position)
+            guard let first = ends.first, let last = ends.last, first <= last else { return nil }
+            return first...last
+        }
+    }
+
+    func overlaps(_ other: VersePassage) -> Bool {
+        guard book == other.book else { return false }
+        return reference == other.reference
+            || verses.contains { mine in other.verses.contains { mine.overlaps($0) } }
+    }
+
+    static func separateCount(_ passages: [VersePassage]) -> Int {
+        Dictionary(grouping: passages, by: \.book).values.reduce(0) { total, inBook in
+            var clusters: [[VersePassage]] = []
+            for passage in inBook {
+                let touching = clusters.filter { $0.contains(where: passage.overlaps) }
+                clusters.removeAll { $0.contains(where: passage.overlaps) }
+                clusters.append(touching.flatMap { $0 } + [passage])
+            }
+            return total + clusters.count
+        }
+    }
+}
+
 struct BookGroup: Equatable {
     let name: String
     let testament: Testament
@@ -79,6 +120,14 @@ enum VerseDraw {
     static func pick(_ count: Int, from identities: [String], avoiding drawn: Set<String> = []) -> [Int] {
         var random = SystemRandomNumberGenerator()
         return pick(count, from: identities, avoiding: drawn, using: &random)
+    }
+
+    static func pickSeparate(_ count: Int, from passages: [VersePassage]) -> [Int] {
+        var picked: [Int] = []
+        for i in passages.indices.shuffled() where picked.count < count {
+            if !picked.contains(where: { passages[$0].overlaps(passages[i]) }) { picked.append(i) }
+        }
+        return picked
     }
 }
 

@@ -163,11 +163,12 @@ struct LabelledChoice: View {
 
 struct InkSwitchStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Toggle(configuration).toggleStyle(.switch).tint(AppColour.switchOn)
+        Toggle(configuration).toggleStyle(.switch).tint(AppColour.switchOn).padding(.trailing, 2)
     }
 }
 
 struct AppList<Content: View>: View {
+    @State private var system = SystemMarginReader.latest
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -177,7 +178,39 @@ struct AppList<Content: View>: View {
                 .listRowSeparatorTint(AppColour.rule)
         }
         .listStyle(.plain)
+        .padding(.leading, AppLayout.screenMargin - system.leading)
+        .padding(.trailing, AppLayout.screenMargin - system.trailing)
+        .background { SystemMarginReader(margins: $system) }
         .toggleStyle(InkSwitchStyle())
         .appPage()
+    }
+}
+
+private struct SystemMarginReader: UIViewRepresentable {
+    static var latest = NSDirectionalEdgeInsets(top: 0, leading: AppLayout.screenMargin, bottom: 0, trailing: AppLayout.screenMargin)
+    @Binding var margins: NSDirectionalEdgeInsets
+
+    func makeUIView(context: Context) -> Reader {
+        let view = Reader()
+        view.isUserInteractionEnabled = false
+        view.onChange = { margins = $0 }
+        return view
+    }
+
+    func updateUIView(_ view: Reader, context: Context) {}
+
+    final class Reader: UIView {
+        var onChange: (NSDirectionalEdgeInsets) -> Void = { _ in }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            var responder = next
+            while let current = responder, !(current is UIViewController) { responder = current.next }
+            guard let controller = responder as? UIViewController else { return }
+            let margins = controller.systemMinimumLayoutMargins
+            guard margins.leading > 0 else { return }
+            SystemMarginReader.latest = margins
+            DispatchQueue.main.async { self.onChange(margins) }
+        }
     }
 }

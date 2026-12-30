@@ -100,7 +100,7 @@ struct TestSessionView: View {
         NavigationStack {
             session
                 .toolbar { toolbar }
-                .navigationBarTitleDisplayMode(.inline)
+                .pageBar()
         }
     }
 

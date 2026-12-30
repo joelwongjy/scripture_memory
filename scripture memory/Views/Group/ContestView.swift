@@ -21,7 +21,7 @@ struct ContestView: View {
                 }
             }
             .background(AppColour.page)
-            .navigationBarTitleDisplayMode(.inline)
+            .pageBar()
             .toolbar {
                 CloseBarItem { dismiss() }
                 if store.test != nil {
@@ -71,23 +71,29 @@ struct ContestView: View {
     private var lastPackIndex: Int { packs.firstIndex { $0.name == last?.packName } ?? -1 }
 
     private var available: Int {
-        Set(ContestStore.verses(upTo: last?.srsKey, in: packs).map(\.identity)).count
+        VersePassage.separateCount(ContestStore.verses(upTo: last?.srsKey, in: packs).map(\.passage))
     }
 
     private var setup: some View {
         ScrollViewReader { scroller in
-            AppList {
-                Group {
-                    AppSection(title: "Test up to", note: "Every pack before the one you pick is included.") {
-                        ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
-                            packRow(pack, isIncluded: i <= lastPackIndex, isLast: i == lastPackIndex)
-                            if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
-                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ListHeading("Test up to")
+                        ListNote("Every pack before the one you pick is included.")
+                    }
+                    .padding(.bottom, 12)
+                    ForEach(Array(packs.enumerated()), id: \.element.id) { i, pack in
+                        packRow(pack, at: i)
+                        if i == lastPackIndex, let last { lastVerseRow(last, in: pack) }
                     }
                 }
+                .padding(.horizontal, AppLayout.screenMargin)
+                .padding(.vertical, 12)
+                .readableColumn()
             }
             .onAppear {
-                if let last { scroller.scrollTo(last.packName, anchor: .center) }
+                if let last, lastPackIndex > 3 { scroller.scrollTo(last.packName, anchor: .center) }
             }
         }
         .navigationTitle("Scripture Memory Contest")
@@ -104,34 +110,78 @@ struct ContestView: View {
         }
     }
 
-    private func packRow(_ pack: Pack, isIncluded: Bool, isLast: Bool) -> some View {
-        Button {
+    private static let stripWidth: CGFloat = 60
+    private static let tileHeight: CGFloat = 42
+    private static let textInset: CGFloat = stripWidth + 14
+
+    private func packRow(_ pack: Pack, at index: Int) -> some View {
+        let isLast = index == lastPackIndex
+        let isIncluded = index <= lastPackIndex
+        return Button {
             withAnimation(AppMotion.repeated) { last = pack.verses.last }
-            HapticEngine.light()
+            HapticEngine.selection()
         } label: {
-            PackRowLabel(pack: pack, showsBadge: true) {
-                if isLast { Radio(isOn: true) } else if isIncluded {
-                    Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(AppColour.grey)
-                        .frame(width: 24)
-                } else { Radio(isOn: false) }
+            HStack(spacing: Self.textInset - Self.stripWidth) {
+                PackBadge(pack: pack)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .inset(by: -2)
+                            .strokeBorder(isLast ? AppColour.ink : .clear, lineWidth: 1)
+                    }
+                    .frame(width: Self.stripWidth, height: Self.tileHeight)
+                PackRowLabel(pack: pack) { EmptyView() }
             }
+            .padding(.vertical, 12)
+            .background(alignment: .leading) {
+                if isIncluded { strip(index, isLast: isLast).frame(width: Self.stripWidth) }
+            }
+            .overlay(alignment: .top) {
+                if index > 0 { rowRule }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .id(pack.name)
         .accessibilityLabel("\(pack.name), \(Wording.verses(pack.verses.count))")
-        .accessibilityValue(isIncluded ? "Included" : "Not included")
+        .accessibilityValue(isLast ? "Up to here" : isIncluded ? "Included" : "Not included")
         .accessibilityAddTraits(isLast ? .isSelected : [])
+    }
+
+    private var rowRule: some View {
+        Rectangle().fill(AppColour.rule).frame(height: 1).padding(.leading, Self.textInset)
+    }
+
+    private func strip(_ index: Int, isLast: Bool) -> some View {
+        GeometryReader { geo in
+            let end = (geo.size.height - Self.tileHeight) / 2
+            let top = index == 0 ? end : 0
+            let head: CGFloat = index == 0 ? 12 : 0
+            let tail: CGFloat = isLast ? 12 : 0
+            UnevenRoundedRectangle(topLeadingRadius: head, bottomLeadingRadius: tail,
+                                   bottomTrailingRadius: tail, topTrailingRadius: head, style: .continuous)
+                .fill(AppColour.line)
+                .frame(height: max(0, geo.size.height - top - (isLast ? end : 0)))
+                .offset(y: top)
+        }
     }
 
     private func lastVerseRow(_ verse: Verse, in pack: Pack) -> some View {
         NavigationLink {
             VersePickList(pack: pack, selectedKey: verse.srsKey, marker: .checkmark) { last = $0 }
         } label: {
-            LabeledContent("Last verse") {
-                Text(reference(verse))
-                    .foregroundStyle(Color.accentColor)
+            HStack(spacing: 8) {
+                Text("Last verse")
+                Spacer(minLength: 8)
+                Text(reference(verse)).foregroundStyle(AppColour.grey)
+                RowChevron()
             }
+            .foregroundStyle(AppColour.ink)
+            .padding(.leading, Self.textInset)
+            .frame(minHeight: 48)
+            .overlay(alignment: .top) { rowRule }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Paper

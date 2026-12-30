@@ -8,6 +8,7 @@ import SwiftUI
 struct DailyReviewCard: View {
     let activePacks: [Pack]
     let packsLabel: String
+    var isTall = false
     let onStart: (TestSession) -> Void
 
     @ObservedObject private var store = SRSStore.shared
@@ -38,7 +39,7 @@ struct DailyReviewCard: View {
                 caughtUp(counts)
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: isTall ? .infinity : nil)
         .padding(16)
         .floatingCard()
     }
@@ -67,21 +68,32 @@ struct DailyReviewCard: View {
     private func due(_ counts: DueCounts) -> some View {
         let action = studyMode == .flashcards ? "Review with Flashcards" : "Start review"
         return VStack(spacing: 16) {
-            HStack(spacing: 10) {
-                PackFan(packs: counts.packs)
-                VStack(alignment: .leading, spacing: 4) {
-                    title("Daily review")
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) { tally(counts) }
-                        VStack(alignment: .leading, spacing: 2) { tally(counts) }
-                    }
-                }
-                Spacer(minLength: 0)
-                packsLink
+            if isTall {
+                PackFan(packs: counts.packs, width: 140)
+                    .frame(maxHeight: .infinity)
+            }
+            let fan: CGFloat? = isTall ? nil : 78
+            ViewThatFits(in: .horizontal) {
+                summary(counts, fan: fan) { HStack(spacing: 8) { tally(counts) } }
+                summary(counts, fan: fan.map { $0 * 0.75 }) { HStack(spacing: 8) { tally(counts) } }
+                summary(counts, fan: fan) { VStack(alignment: .leading, spacing: 2) { tally(counts) } }
             }
             Button(action: start) { Text(action) }
                 .buttonStyle(InkButtonStyle())
                 .accessibilityLabel("\(action), \(counts.total) \(counts.total == 1 ? "card" : "cards")")
+        }
+    }
+
+    private func summary(_ counts: DueCounts, fan: CGFloat?, @ViewBuilder tally: () -> some View) -> some View {
+        HStack(spacing: 10) {
+            if let fan { PackFan(packs: counts.packs, width: fan) }
+            VStack(alignment: .leading, spacing: 4) {
+                title("Daily review")
+                tally()
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            packsLink
         }
     }
 
@@ -95,6 +107,7 @@ struct DailyReviewCard: View {
         NavigationLink { PacksReviewView() } label: { RoundSymbol(name: "slider.horizontal.3") }
             .buttonStyle(CardButtonStyle())
             .accessibilityLabel("Packs in review, \(packsLabel)")
+            .padding(.trailing, RoundSymbol.sideInset)
     }
 
     @ViewBuilder private func tally(_ counts: DueCounts) -> some View {
@@ -119,26 +132,45 @@ struct DailyReviewCard: View {
         .accessibilityHint(hint)
     }
 
-    private func caughtUp(_ counts: DueCounts) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 30))
-                .foregroundStyle(AppColour.good)
-                .symbolEffect(.bounce, options: .nonRepeating, value: appeared)
-                .onAppear { appeared = true }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(store.reviewedToday() > 0 ? "Done for today" : "All caught up")
-                    .font(.title3.weight(.bold))
-                    .accessibilityAddTraits(.isHeader)
-                Text(caughtUpMessage(counts))
-                    .font(.subheadline)
-                    .foregroundStyle(AppColour.grey)
-                    .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder private func caughtUp(_ counts: DueCounts) -> some View {
+        if isTall {
+            VStack(spacing: 10) {
+                caughtUpSeal(size: 52)
+                caughtUpText(counts, alignment: .center)
+                packsLink
             }
-            Spacer(minLength: 0)
-            packsLink
+            .frame(maxWidth: 280, maxHeight: .infinity)
+            .frame(maxWidth: .infinity)
+        } else {
+            HStack(spacing: 12) {
+                caughtUpSeal(size: 30)
+                caughtUpText(counts, alignment: .leading)
+                Spacer(minLength: 0)
+                packsLink
+            }
+            .padding(.vertical, 6)
         }
-        .padding(.vertical, 6)
+    }
+
+    private func caughtUpSeal(size: CGFloat) -> some View {
+        Image(systemName: "checkmark.seal.fill")
+            .font(.system(size: size))
+            .foregroundStyle(AppColour.good)
+            .symbolEffect(.bounce, options: .nonRepeating, value: appeared)
+            .onAppear { appeared = true }
+    }
+
+    private func caughtUpText(_ counts: DueCounts, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            Text(store.reviewedToday() > 0 ? "Done for today" : "All caught up")
+                .font(.title3.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
+            Text(caughtUpMessage(counts))
+                .font(.subheadline)
+                .foregroundStyle(AppColour.grey)
+                .multilineTextAlignment(alignment == .center ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// Whichever comes back soonest: a card due later today, the next batch of

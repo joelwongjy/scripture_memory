@@ -22,7 +22,7 @@ struct StreakView: View {
         .navigationTitle("Streak")
         .bareBackButton()
         .analyticsScreen(.streak)
-        .navigationBarTitleDisplayMode(.inline)
+        .pageBar()
     }
 
     // MARK: - Hero

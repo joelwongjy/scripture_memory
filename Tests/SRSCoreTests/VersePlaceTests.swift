@@ -9,7 +9,19 @@ final class VersePlaceTests: XCTestCase {
 
     private struct Reference: Codable { let book: String; let reference: String; let identity: String }
     private struct Group: Codable, Equatable { let name: String; let testament: String; let indices: [Int] }
-    private struct Vectors: Codable { let description: String; let references: [Reference]; let groups: [Group] }
+    private struct Overlap: Codable { let book: String; let a: String; let b: String; let overlaps: Bool }
+    private struct Vectors: Codable {
+        let description: String; let references: [Reference]; let groups: [Group]; let overlaps: [Overlap]
+    }
+
+    private static let pairs = [
+        ("1 Corinthians", "1:22-23", "1:23-24", true), ("Isaiah", "55:11", "55:10-11", true),
+        ("John", "3:16", "3:16", true), ("John", "3:16", "3:17", false), ("John", "3:16", "4:16", false),
+        ("Psalm", "119:9,11", "119:10", false), ("Psalm", "119:9, 11", "119:11", true),
+        ("Nehemiah", "1:8a,9", "1:8", true), ("Hebrews", "11:36-38a", "11:38", true),
+        ("Matthew", "5:48-6:2", "6:1", true), ("Matthew", "5:48-6:2", "6:3", false),
+        ("Jude", "3", "3-4", true), ("Family Motto", "", "", true),
+    ]
 
     private static let inputs = [
         ("Romans", "12:1"), ("John", "16:24"), ("John", "3:16"), ("Psalm", "119:105"), ("Psalms", "119:9,11"),
@@ -24,11 +36,12 @@ final class VersePlaceTests: XCTestCase {
 
     func testVectors() throws {
         if ProcessInfo.processInfo.environment["REGENERATE_VECTORS"] == "1" {
-            let vectors = Vectors(description: "BookGroup.groups over references, and VersePlace.identity for each.",
+            let vectors = Vectors(description: "BookGroup.groups over references, VersePlace.identity for each, and VersePassage.overlaps for pairs in one book.",
                                   references: Self.inputs.map {
                                       Reference(book: $0.0, reference: $0.1,
                                                 identity: VersePlace.identity(book: $0.0, reference: $0.1))
-                                  }, groups: groups)
+                                  }, groups: groups,
+                                  overlaps: Self.pairs.map { Overlap(book: $0.0, a: $0.1, b: $0.2, overlaps: $0.3) })
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             try encoder.encode(vectors).write(to: Self.file)
@@ -38,6 +51,34 @@ final class VersePlaceTests: XCTestCase {
         for r in vectors.references {
             XCTAssertEqual(r.identity, VersePlace.identity(book: r.book, reference: r.reference))
         }
+    }
+
+    func testOverlaps() throws {
+        let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: Self.file))
+        XCTAssertFalse(vectors.overlaps.isEmpty)
+        for pair in vectors.overlaps {
+            let a = VersePassage(book: pair.book, reference: pair.a)
+            let b = VersePassage(book: pair.book, reference: pair.b)
+            XCTAssertEqual(a.overlaps(b), pair.overlaps, "\(pair)")
+            XCTAssertEqual(b.overlaps(a), pair.overlaps, "\(pair)")
+        }
+        XCTAssertFalse(VersePassage(book: "John", reference: "3:16").overlaps(VersePassage(book: "1 John", reference: "3:16")))
+    }
+
+    func testContestNeverPicksOverlappingVerses() {
+        let passages = [("1 Thessalonians", "5:17"), ("1 Thessalonians", "5:18"), ("1 Thessalonians", "5:17-18"),
+                        ("Isaiah", "55:11"), ("Isaiah", "55:10-11"), ("John", "3:16"), ("John", "3:16")]
+            .map { VersePassage(book: $0.0, reference: $0.1) }
+        XCTAssertEqual(VersePassage.separateCount(passages), 3)
+        for _ in 0..<200 {
+            XCTAssertEqual(VerseDraw.pickSeparate(3, from: passages).count, 3)
+            let picked = VerseDraw.pickSeparate(10, from: passages)
+            for i in picked {
+                for j in picked where i != j { XCTAssertFalse(passages[i].overlaps(passages[j])) }
+            }
+        }
+        XCTAssertEqual(VersePassage.separateCount([]), 0)
+        XCTAssertEqual(VerseDraw.pickSeparate(0, from: passages), [])
     }
 
     func testBooksFollowTheBibleAndVersesFollowTheBook() {

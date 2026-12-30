@@ -19,7 +19,7 @@ struct AcknowledgmentsView: View {
         }
         .navigationTitle("Acknowledgments")
         .bareBackButton()
-        .navigationBarTitleDisplayMode(.inline)
+        .pageBar()
     }
 }
 

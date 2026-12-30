@@ -25,7 +25,7 @@ struct PackOrganizerView: View {
             }
             .navigationTitle("Edit Packs")
             .analyticsScreen(.organizePacks)
-            .navigationBarTitleDisplayMode(.inline)
+            .pageBar()
             // Always-on edit mode: drag handles are present immediately, so
             // reordering works without an Edit button. The per-row eye button
             // uses `.borderless`, so it still toggles in edit mode.

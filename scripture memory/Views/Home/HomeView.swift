@@ -68,9 +68,8 @@ struct HomeView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         .defaultScrollAnchor(.top)
         .background(AppColour.page)
-        .navigationTitle("Home")
+        .tabTitle("Home")
         .analyticsScreen(.home)
-        .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             BarItem(.trailing) {
                 NavigationLink { StreakView() } label: { StreakBadge() }
@@ -112,6 +111,7 @@ struct HomeView: View {
                     dailyReview
                         .frame(maxWidth: .infinity)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             } else {
                 learningCards
                 dailyReview
@@ -128,7 +128,7 @@ struct HomeView: View {
     }
 
     private var dailyReview: some View {
-        DailyReviewCard(activePacks: activePacks, packsLabel: packsLinkLabel) { cover = .review($0) }
+        DailyReviewCard(activePacks: activePacks, packsLabel: packsLinkLabel, isTall: isSideBySide) { cover = .review($0) }
     }
 
     private var flashcardsNotice: some View {
@@ -245,6 +245,7 @@ struct HomeView: View {
         if let spot = featured {
             ContinueLearningCard(
                 spot: spot,
+                fillsWidth: isSideBySide,
                 onOpen: { openLearning(forceCurrent: false) },
                 onChangePin: { showPinPicker = true }
             )

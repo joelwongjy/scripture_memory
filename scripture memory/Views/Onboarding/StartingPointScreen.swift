@@ -52,7 +52,7 @@ struct StartingPointScreen: View {
                             note: "Verses before it are marked as learnt.") { pending = $0 }
         }
         .navigationTitle(isOnboarding ? "Your Starting Point" : "Current Verse")
-        .navigationBarTitleDisplayMode(.inline)
+        .pageBar()
         .safeAreaInset(edge: .bottom, spacing: 0) { confirmBar }
         .toolbar {
             if !isOnboarding {

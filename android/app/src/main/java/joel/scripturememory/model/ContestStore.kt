@@ -22,7 +22,7 @@ class ContestStore(private val defaults: AppDefaults) {
 
     fun create(upTo: Verse, packs: List<Pack>, count: Int) {
         val verses = verses(upTo.srsKey, packs)
-        val picked = VerseDraw.pick(count, verses.map { it.identity }).map { verses[it].srsKey }
+        val picked = VerseDraw.pickSeparate(count, verses.map { it.passage }).map { verses[it].srsKey }
         if (picked.isEmpty()) return
         val isWholePack = packs.any { it.verses.lastOrNull()?.srsKey == upTo.srsKey }
         val label = if (isWholePack) upTo.packName else VerseNumbering.code(upTo) ?: upTo.packName

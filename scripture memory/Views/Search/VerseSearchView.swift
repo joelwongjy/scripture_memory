@@ -36,8 +36,7 @@ struct VerseSearchView: View {
             }
         }
         .scrollDismissesKeyboard(.immediately)
-        .navigationTitle("Search")
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .tabTitle("Search")
         .analyticsScreen(.search)
         .task(id: searchText) {
             guard !searchText.isEmpty else { return }

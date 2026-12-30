@@ -22,11 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -102,22 +104,22 @@ fun HomeScreen() {
     val featured = learning.displayed(ordered)?.let { spot(packs, it.verse, it.isPinned) }
     val current = learning.current(ordered)?.let { spot(packs, it.verse, false) }
 
-    val dailyReview: @Composable (Modifier) -> Unit = { modifier ->
+    val dailyReview: @Composable (Boolean) -> Unit = { isTall ->
         DailyReviewCard(
             activePacks = activePacks,
             packsLabel = if (activePacks.size == packs.size) "All ${packs.size} packs" else "${activePacks.size} of ${packs.size} packs",
             onPacks = { navigator.push("packsReview") { PacksReviewScreen() } },
-            modifier = modifier,
+            isTall = isTall,
         ) { presentReview(covers, it) }
     }
-    val learningSection: @Composable (Modifier) -> Unit = { modifier ->
+    val learningSection: @Composable (Boolean) -> Unit = { fillsWidth ->
         LearningSection(
             featured = featured,
             cursor = current,
             hasVerses = ordered.isNotEmpty(),
             onOpen = { spot -> openLearning(covers, spot) },
             onChangePin = { showsPinPicker = true },
-            modifier = modifier,
+            fillsWidth = fillsWidth,
         )
     }
 
@@ -134,16 +136,10 @@ fun HomeScreen() {
                 FlashcardsNotice()
             }
             if (isSideBySide) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppLayout.spacing),
-                ) {
-                    learningSection(Modifier.weight(1f))
-                    dailyReview(Modifier.weight(1f))
-                }
+                MatchedHeights({ learningSection(true) }, { dailyReview(true) })
             } else {
-                learningSection(Modifier)
-                dailyReview(Modifier)
+                learningSection(false)
+                dailyReview(false)
             }
             if (packs.isNotEmpty()) {
                 val last = DrawMemory.load().packs.mapNotNull { name -> packs.firstOrNull { it.name == name } }
@@ -176,23 +172,38 @@ fun HomeScreen() {
 }
 
 @Composable
+private fun MatchedHeights(leading: @Composable () -> Unit, trailing: @Composable () -> Unit) {
+    Layout(contents = listOf(leading, trailing), modifier = Modifier.fillMaxWidth()) { (first, second), constraints ->
+        val gap = AppLayout.spacing.roundToPx()
+        val width = (constraints.maxWidth - gap) / 2
+        val start = first.first().measure(Constraints.fixedWidth(width))
+        val end = second.first().measure(Constraints(minWidth = width, maxWidth = width, minHeight = start.height))
+        layout(constraints.maxWidth, maxOf(start.height, end.height)) {
+            start.placeRelative(0, 0)
+            end.placeRelative(width + gap, 0)
+        }
+    }
+}
+
+@Composable
 private fun LearningSection(
     featured: LearningSpot?,
     cursor: LearningSpot?,
     hasVerses: Boolean,
     onOpen: (LearningSpot) -> Unit,
     onChangePin: () -> Unit,
-    modifier: Modifier = Modifier,
+    fillsWidth: Boolean,
 ) {
     val learning = LearningStore.shared
     Column(
-        modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppLayout.spacing),
     ) {
         if (featured != null) {
             ContinueLearningCard(
                 spot = featured,
+                fillsWidth = fillsWidth,
                 onOpen = { onOpen(featured) },
                 onChangePin = onChangePin,
             )

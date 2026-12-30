@@ -6,11 +6,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -73,7 +78,7 @@ fun DailyReviewCard(
     activePacks: List<Pack>,
     packsLabel: String,
     onPacks: () -> Unit,
-    modifier: Modifier = Modifier,
+    isTall: Boolean = false,
     onStart: (TestSession) -> Unit,
 ) {
     val store = SRSStore.shared
@@ -100,42 +105,68 @@ fun DailyReviewCard(
     val packsLink = @Composable {
         RoundSymbolButton(R.drawable.ic_sliders, "Packs in review, $packsLabel", onClick = onPacks)
     }
-    AnimatedContent(
-        targetState = state,
-        modifier = modifier.fillMaxWidth().floatingCard().padding(16.dp),
-        transitionSpec = {
-            fadeIn(AppMotion.smooth(240, 130)) togetherWith fadeOut(AppMotion.smooth(130)) using
-                SizeTransform(clip = true) { _, _ -> AppMotion.content() }
-        },
-        contentAlignment = Alignment.TopCenter,
-        label = "dailyReviewState",
-    ) { shown ->
-        when (shown) {
-            ReviewPanelState.NoActivePacks -> StateRow(
-                "No active packs",
-                "Turn on a pack to start your daily review.",
-                packsLink,
-            ) { Icon(R.drawable.ic_cards_slash, size = 28.dp, tint = AppTheme.colors.secondaryLabel) }
-            ReviewPanelState.Due -> Due(counts, packsLink) {
-                val session = TestSession.dailyReview(activePacks, newCap, dailyReviewCap)
-                if (session != null) {
-                    TestSessionViewModel.clearPersistedProgress(SessionKind.srs)
-                    onStart(session)
+    Box(Modifier.fillMaxWidth().floatingCard().padding(16.dp), contentAlignment = Alignment.Center) {
+        AnimatedContent(
+            targetState = state,
+            modifier = Modifier.fillMaxWidth(),
+            transitionSpec = {
+                fadeIn(AppMotion.smooth(240, 130)) togetherWith fadeOut(AppMotion.smooth(130)) using
+                    SizeTransform(clip = true) { _, _ -> AppMotion.content() }
+            },
+            contentAlignment = Alignment.TopCenter,
+            label = "dailyReviewState",
+        ) { shown ->
+            when (shown) {
+                ReviewPanelState.NoActivePacks -> StateRow(
+                    "No active packs",
+                    "Turn on a pack to start your daily review.",
+                    packsLink,
+                ) { Icon(R.drawable.ic_cards_slash, size = 28.dp, tint = AppTheme.colors.secondaryLabel) }
+                ReviewPanelState.Due -> Due(counts, isTall, packsLink) {
+                    val session = TestSession.dailyReview(activePacks, newCap, dailyReviewCap)
+                    if (session != null) {
+                        TestSessionViewModel.clearPersistedProgress(SessionKind.srs)
+                        onStart(session)
+                    }
+                }
+                ReviewPanelState.CaughtUp -> StatePanel(
+                    isTall,
+                    if (store.reviewedToday(now) > 0) "Done for today" else "All caught up",
+                    caughtUpMessage(counts, activePacks, store, newCap, dailyReviewCap, now),
+                    packsLink,
+                ) {
+                    Icon(
+                        R.drawable.ic_seal_check_fill,
+                        Modifier.symbolBounce(onAppear = true),
+                        size = if (isTall) 56.dp else 32.dp,
+                        tint = AppTheme.colors.green,
+                    )
                 }
             }
-            ReviewPanelState.CaughtUp -> StateRow(
-                if (store.reviewedToday(now) > 0) "Done for today" else "All caught up",
-                caughtUpMessage(counts, activePacks, store, newCap, dailyReviewCap, now),
-                packsLink,
-            ) {
-                Icon(
-                    R.drawable.ic_seal_check_fill,
-                    Modifier.symbolBounce(onAppear = true),
-                    size = 32.dp,
-                    tint = AppTheme.colors.green,
-                )
-            }
         }
+    }
+}
+
+@Composable
+private fun StatePanel(
+    isTall: Boolean,
+    title: String,
+    message: String,
+    packsLink: @Composable () -> Unit,
+    icon: @Composable () -> Unit,
+) {
+    if (!isTall) return StateRow(title, message, packsLink, icon)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        icon()
+        Spacer(Modifier.height(10.dp))
+        Title(title)
+        Text(
+            message,
+            Modifier.padding(top = 2.dp, bottom = 10.dp).widthIn(max = 280.dp),
+            style = AppType.subheadline.copy(textAlign = TextAlign.Center),
+            color = AppTheme.colors.secondaryLabel,
+        )
+        packsLink()
     }
 }
 
@@ -167,16 +198,19 @@ private fun Title(text: String) {
 }
 
 @Composable
-private fun Due(counts: DueCounts, packsLink: @Composable () -> Unit, onStart: () -> Unit) {
+private fun Due(counts: DueCounts, isTall: Boolean, packsLink: @Composable () -> Unit, onStart: () -> Unit) {
     val action = if (StudyMode.saved() == StudyMode.flashcards) "Review with Flashcards" else "Start review"
     val label = "$action, ${counts.total} ${if (counts.total == 1) "card" else "cards"}"
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (isTall) {
+            PackFan(counts.packs, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 20.dp), width = 140.dp)
+        }
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PackFan(counts.packs)
+            if (!isTall) PackFan(counts.packs)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Title("Daily review")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -37,7 +37,7 @@ struct VerseDrawView: View {
         NavigationStack {
             GeometryReader { geo in
                 ZStack {
-                    if choosing { stack(in: geo.size).transition(.opacity) }
+                    if choosing { stack(in: geo).transition(.opacity) }
                     if !opened.isEmpty {
                         table(in: geo.size)
                             .opacity(choosing ? 0 : 1)
@@ -49,7 +49,7 @@ struct VerseDrawView: View {
             }
             .background(AppColour.page)
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .pageBar()
             .toolbar {
                 CloseBarItem(action: close)
                 if isAdding || !choosing {
@@ -66,7 +66,7 @@ struct VerseDrawView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !choosing {
                     BottomActionBar {
-                        PrimaryActionButton(title: "Pick a Verse", isEnabled: !deck.isEmpty, action: pick)
+                        PrimaryActionButton(title: "Random Verse", isEnabled: !deck.isEmpty, action: pick)
                     }
                     .transition(.move(edge: .bottom))
                 }
@@ -86,8 +86,8 @@ struct VerseDrawView: View {
 
     // MARK: - Stack
 
-    private func stack(in size: CGSize) -> some View {
-        let m = PouchMetrics(width: min(size.width - 2 * AppLayout.screenMargin, AppLayout.studyColumnWidth))
+    private func stack(in geo: GeometryProxy) -> some View {
+        let m = PouchMetrics(width: min(geo.size.width - 2 * AppLayout.screenMargin, AppLayout.studyColumnWidth))
         return ScrollView {
             if kept.isEmpty, !lastTime.isEmpty {
                 resumeRow
@@ -109,7 +109,9 @@ struct VerseDrawView: View {
             .padding(.vertical, AppLayout.screenMargin)
             .frame(maxWidth: .infinity)
         }
+        .contentMargins(.bottom, geo.safeAreaInsets.bottom, for: .automatic)
         .clipped()
+        .ignoresSafeArea(.container, edges: .bottom)
     }
 
     private func strip(_ pack: Pack, m: PouchMetrics) -> CGFloat {

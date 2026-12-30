@@ -134,14 +134,72 @@ struct BarItem<Content: View>: ToolbarContent {
     }
 
     private var placement: ToolbarItemPlacement { edge == .leading ? .topBarLeading : .topBarTrailing }
-    private var nudge: CGFloat { edge == .leading ? -5 : 5 }
 
     var body: some ToolbarContent {
         if #available(iOS 26, *) {
-            ToolbarItem(placement: placement) { content.offset(x: nudge) }
+            ToolbarItem(placement: placement) { content.modifier(PageMarginAligned(edge: edge)) }
                 .sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: placement) { content }
+        }
+    }
+}
+
+private struct PageMarginAligned: ViewModifier {
+    let edge: HorizontalEdge
+    @State private var nudge: CGFloat
+
+    init(edge: HorizontalEdge) {
+        self.edge = edge
+        _nudge = State(initialValue: BarMarginProbe.latest[edge] ?? 0)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: nudge)
+            .background { BarMarginProbe(edge: edge, nudge: $nudge) }
+    }
+}
+
+private struct BarMarginProbe: UIViewRepresentable {
+    static var latest: [HorizontalEdge: CGFloat] = [:]
+    let edge: HorizontalEdge
+    @Binding var nudge: CGFloat
+
+    func makeUIView(context: Context) -> Probe {
+        let view = Probe()
+        view.isUserInteractionEnabled = false
+        view.edge = edge
+        view.onChange = { nudge = $0 }
+        return view
+    }
+
+    func updateUIView(_ view: Probe, context: Context) { view.setNeedsLayout() }
+
+    final class Probe: UIView {
+        var edge = HorizontalEdge.leading
+        var onChange: (CGFloat) -> Void = { _ in }
+        private var last: CGFloat?
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            if BarMarginProbe.latest[edge] == nil { measure() }
+            NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(measure), object: nil)
+            perform(#selector(measure), with: nil, afterDelay: 0.5)
+        }
+
+        @objc private func measure() {
+            var bar: UIView? = self
+            while let view = bar, !(view is UINavigationBar) { bar = view.superview }
+            guard let bar, bounds.width > 0 else { return }
+            let frame = convert(bounds, to: bar)
+            let nudge = edge == .leading
+                ? bar.safeAreaInsets.left + AppLayout.screenMargin - frame.minX
+                : bar.bounds.width - bar.safeAreaInsets.right - AppLayout.screenMargin - frame.maxX
+            guard abs(nudge) < 24, abs(nudge - (last ?? .infinity)) > 0.25 else { return }
+            last = nudge
+            BarMarginProbe.latest[edge] = nudge
+            DispatchQueue.main.async { self.onChange(nudge) }
         }
     }
 }
@@ -163,6 +221,7 @@ struct BottomActionBar<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             content
+                .readableColumn()
                 .padding(.horizontal, AppLayout.screenMargin)
                 .padding(.top, 12)
                 .padding(.bottom, 8)
@@ -170,7 +229,7 @@ struct BottomActionBar<Content: View>: View {
         .background {
             AppColour.page
                 .shadow(color: .black.opacity(0.08), radius: 8, y: -2)
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
     }
 }
@@ -194,6 +253,35 @@ extension View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             BottomActionBar { PrimaryActionButton(title: title, isEnabled: isEnabled, action: action) }
         }
+    }
+
+    @ViewBuilder func pageBar() -> some View {
+        #if compiler(>=6.4)
+        if #available(iOS 27, *) {
+            toolbarTitleDisplayMode(.inline).toolbarMinimizationBehavior(.never, for: .navigationBar)
+        } else {
+            toolbarTitleDisplayMode(.inline)
+        }
+        #else
+        toolbarTitleDisplayMode(.inline)
+        #endif
+    }
+
+    func tabTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .pageBar()
+            .toolbar {
+                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+                BarItem(.leading) {
+                    Text(title)
+                        .font(.title.weight(.bold))
+                        .foregroundStyle(AppColour.ink)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
     }
 
     func bareBackButton() -> some View { modifier(BareBackButton()) }
