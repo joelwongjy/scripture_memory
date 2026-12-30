@@ -1,1 +1,1 @@
-Verse Draw: packs fan out as you scroll, and you can pick more than two. Swiping in a quiz is faster, and the quiz verse list is simpler.
+Battery fixes: old Anki dates no longer keep the app busy, dictation stops when you leave the app, and the contest page lets the screen sleep after an hour.
