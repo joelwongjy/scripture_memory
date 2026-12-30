@@ -193,16 +193,25 @@ private struct BarMarginProbe: UIViewRepresentable {
         let view = Probe()
         view.isUserInteractionEnabled = false
         view.edge = edge
+        view.applied = nudge
         view.onChange = { nudge = $0 }
         return view
     }
 
-    func updateUIView(_ view: Probe, context: Context) { view.setNeedsLayout() }
+    func updateUIView(_ view: Probe, context: Context) {
+        view.applied = nudge
+        view.setNeedsLayout()
+    }
 
     final class Probe: UIView {
         var edge = HorizontalEdge.leading
         var onChange: (CGFloat) -> Void = { _ in }
-        private var last: CGFloat?
+        var applied: CGFloat = 0
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { setNeedsLayout() }
+        }
 
         override func layoutSubviews() {
             super.layoutSubviews()
@@ -219,9 +228,9 @@ private struct BarMarginProbe: UIViewRepresentable {
             let nudge = edge == .leading
                 ? bar.safeAreaInsets.left + AppLayout.screenMargin - frame.minX
                 : bar.bounds.width - bar.safeAreaInsets.right - AppLayout.screenMargin - frame.maxX
-            guard abs(nudge) < 24, abs(nudge - (last ?? .infinity)) > 0.25 else { return }
-            last = nudge
+            guard abs(nudge) < 24 else { return }
             BarMarginProbe.latest[edge] = nudge
+            guard abs(nudge - applied) > 0.25 else { return }
             DispatchQueue.main.async { self.onChange(nudge) }
         }
     }
