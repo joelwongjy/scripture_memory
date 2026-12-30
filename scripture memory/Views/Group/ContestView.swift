@@ -113,9 +113,10 @@ struct ContestView: View {
         }
     }
 
-    private static let stripWidth: CGFloat = 60
+    private static let tileWidth: CGFloat = 60
     private static let tileHeight: CGFloat = 42
-    private static let textInset: CGFloat = stripWidth + 14
+    private static let textInset: CGFloat = tileWidth + 14
+    private static let bandInset: CGFloat = 14
 
     private func packRow(_ pack: Pack, at index: Int) -> some View {
         let isLast = index == lastPackIndex
@@ -124,22 +125,21 @@ struct ContestView: View {
             withAnimation(AppMotion.repeated) { last = pack.verses.last }
             HapticEngine.light()
         } label: {
-            HStack(spacing: Self.textInset - Self.stripWidth) {
+            HStack(spacing: Self.textInset - Self.tileWidth) {
                 PackBadge(pack: pack)
                     .overlay {
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .inset(by: -2)
                             .strokeBorder(isLast ? AppColour.ink : .clear, lineWidth: 1)
                     }
-                    .frame(width: Self.stripWidth, height: Self.tileHeight)
+                    .frame(width: Self.tileWidth, height: Self.tileHeight)
                 PackRowLabel(pack: pack) { EmptyView() }
             }
             .padding(.vertical, 12)
-            .background(alignment: .leading) {
-                if isIncluded { strip(index, isLast: isLast).frame(width: Self.stripWidth) }
-            }
+            .padding(.trailing, Self.bandInset)
+            .background { if isIncluded { band(isTop: index == 0) } }
             .overlay(alignment: .top) {
-                if index > 0 { rowRule }
+                if index > 0, index != lastPackIndex + 1 { rowRule(inBand: isIncluded) }
             }
             .contentShape(Rectangle())
         }
@@ -150,22 +150,18 @@ struct ContestView: View {
         .accessibilityAddTraits(isLast ? .isSelected : [])
     }
 
-    private var rowRule: some View {
-        Rectangle().fill(AppColour.rule).frame(height: 1).padding(.leading, Self.textInset)
+    private func rowRule(inBand: Bool) -> some View {
+        Rectangle().fill(inBand ? AppColour.line : AppColour.rule).frame(height: 1)
+            .padding(.leading, Self.textInset)
+            .padding(.trailing, inBand ? Self.bandInset : 0)
     }
 
-    private func strip(_ index: Int, isLast: Bool) -> some View {
-        GeometryReader { geo in
-            let end = (geo.size.height - Self.tileHeight) / 2
-            let top = index == 0 ? end : 0
-            let head: CGFloat = index == 0 ? 12 : 0
-            let tail: CGFloat = isLast ? 12 : 0
-            UnevenRoundedRectangle(topLeadingRadius: head, bottomLeadingRadius: tail,
-                                   bottomTrailingRadius: tail, topTrailingRadius: head, style: .continuous)
-                .fill(AppColour.line)
-                .frame(height: max(0, geo.size.height - top - (isLast ? end : 0)))
-                .offset(y: top)
-        }
+    private func band(isTop: Bool = false, isBottom: Bool = false) -> some View {
+        let head: CGFloat = isTop ? 16 : 0
+        let tail: CGFloat = isBottom ? 16 : 0
+        return UnevenRoundedRectangle(topLeadingRadius: head, bottomLeadingRadius: tail,
+                                      bottomTrailingRadius: tail, topTrailingRadius: head, style: .continuous)
+            .fill(AppColour.quiet)
     }
 
     private func lastVerseRow(_ verse: Verse, in pack: Pack) -> some View {
@@ -180,8 +176,10 @@ struct ContestView: View {
             }
             .foregroundStyle(AppColour.ink)
             .padding(.leading, Self.textInset)
-            .frame(minHeight: 48)
-            .overlay(alignment: .top) { rowRule }
+            .padding(.trailing, Self.bandInset)
+            .frame(minHeight: 52)
+            .background { band(isBottom: true) }
+            .overlay(alignment: .top) { rowRule(inBand: true) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
