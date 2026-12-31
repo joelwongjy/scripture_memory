@@ -347,7 +347,7 @@ private fun TestPaper(test: ContestTest, packs: List<Pack>, onClose: () -> Unit,
         onClose = onClose,
         onNewTest = onNewTest,
     ) {
-        item(key = "header") { SectionHeader("Up to ${test.upTo}") }
+        item(key = "header") { SectionHeader("Up to ${ContestStore.shared.upTo(test)}") }
         items(verses.size) { i ->
             val printedIn = verses[i]?.let { sources[it.identity] }.orEmpty()
             Column(Modifier) {

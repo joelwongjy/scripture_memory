@@ -29,6 +29,13 @@ final class ContestStore: ObservableObject {
         return Array(all[...last])
     }
 
+    var upTo: String { test.map { Self.place(ofKey: $0.lastKey) ?? $0.upTo } ?? "" }
+
+    private static func place(ofKey key: String) -> String? {
+        let packs = BibleVersion.saved().bundledPacks + UserPackStore.packs
+        return packs.lazy.flatMap(\.verses).first { $0.srsKey == key }.flatMap { VerseNumbering.place(of: $0, in: packs) }
+    }
+
     static var packs: [Pack] {
         BibleVersion.saved().bundledPacks + UserPackStore.packs.compactMap { pack in
             let verses = pack.verses.filter { !$0.book.isEmpty && !$0.reference.isEmpty }
@@ -51,8 +58,7 @@ final class ContestStore: ObservableObject {
         let verses = Self.verses(upTo: last.srsKey, in: packs)
         let picked = VerseDraw.pickSeparate(count, from: verses.map(\.passage)).map { verses[$0].srsKey }
         guard !picked.isEmpty else { return }
-        let isWholePack = packs.contains { $0.verses.last?.srsKey == last.srsKey }
-        test = ContestTest(upTo: isWholePack ? last.packName.replacingOccurrences(of: " · ", with: ": ") : "\(last.book) \(last.reference)",
+        test = ContestTest(upTo: Self.place(ofKey: last.srsKey) ?? "\(last.book) \(last.reference)",
                            lastKey: last.srsKey, keys: picked)
     }
 }

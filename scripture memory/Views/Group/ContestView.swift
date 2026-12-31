@@ -207,7 +207,7 @@ struct ContestView: View {
         let sources = sources
         return AppList {
             Group {
-                AppSection(title: "Up to \(store.test?.upTo ?? "")", footer: "Write each verse on paper. This list stays here for marking later.") {
+                AppSection(title: "Up to \(store.upTo)", footer: "Write each verse on paper. This list stays here for marking later.") {
                     ForEach(Array(verses.enumerated()), id: \.offset) { i, verse in
                         let printedIn = verse.flatMap { sources[$0.identity] } ?? []
                         HStack(spacing: 6) {

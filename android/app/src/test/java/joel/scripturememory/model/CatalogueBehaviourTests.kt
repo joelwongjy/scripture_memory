@@ -50,6 +50,18 @@ class CatalogueBehaviourTests {
     }
 
     @Test
+    fun placeNamesThePackAndTheNumberInIt() {
+        val own = Pack(name = "OYO", color = packsNIV84.first().color, accentText = "", verses = List(5) { verse(it, packName = "OYO") })
+        val packs = packsNIV84 + own
+        fun place(name: String, index: Int) = VerseNumbering.place(packs.first { it.name == name }.verses[index], packs)
+        assertEquals("DEP 2-14", place(packs.first { it.name.startsWith("DEP 2:") }.name, 13))
+        assertEquals("TMS 60 A-1", place("TMS 60", 0))
+        assertEquals("5 Assurances 3", place("5 Assurances", 2))
+        assertEquals("OYO 5", place("OYO", 4))
+        assertNull(VerseNumbering.place(verse(9, packName = "Gone"), packs))
+    }
+
+    @Test
     fun depTopicsCountDistinctRunsOfTitles() {
         val verses = named("DEP 1: Assurance of Salvation").verses
         assertEquals(1, VerseNumbering.topic(verses[0]))

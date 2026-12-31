@@ -96,4 +96,11 @@ enum VerseNumbering {
         return verse.subpack.isEmpty ? "\(pack)-\(position)"
                                      : "\(pack) \(verse.subpack)-\(position)"
     }
+
+    static func place(of verse: Verse, in packs: [Pack]) -> String? {
+        guard let pack = packs.first(where: { $0.name == verse.packName }),
+              let index = pack.verses.firstIndex(where: { $0.srsKey == verse.srsKey }) else { return nil }
+        if pack.name != "5 Assurances", let code = code(for: verse) { return code }
+        return "\(pack.name) \(index + 1)"
+    }
 }
