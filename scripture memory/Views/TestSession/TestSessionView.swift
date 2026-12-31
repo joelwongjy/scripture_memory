@@ -10,7 +10,7 @@ struct TestSessionView: View {
     @StateObject private var speech: SpeechRecognizer = SpeechRecognizer()
     @ObservedObject private var learning = LearningStore.shared
 
-    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
+    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .standard
     @AppStorage(WordHints.storageKey) private var wordHints = WordHints.saved()
     @AppStorage(WordHints.noticeKey) private var fadeNoticeSeen = false
     @State private var fadeNoticeVerse: Int?
@@ -388,7 +388,8 @@ struct TestSessionView: View {
                 result: interactive ? vm.submitResults[verse.id] : nil,
                 focusedField: $submitFocus,
                 isCurrentLearning: learning.isCurrent(verse),
-                showCardLabel: showsCardLabel
+                showCardLabel: showsCardLabel,
+                onReturn: { if vm.hasSubmitInput { submitAnswer() } }
             )
             .allowsHitTesting(interactive)
         } else {
@@ -566,14 +567,16 @@ struct TestSessionView: View {
                 canSubmit: vm.hasSubmitInput,
                 onToggleSpeech: toggleSpeech,
                 onHint: { vm.fillNextHintWord(startingWithVerse: submitFocus == .verse) },
-                onSubmit: {
-                    if speech.isListening { speech.stopListening() }
-                    let result = vm.handleSubmit()
-                    submitFocus = nil
-                    result?.isAllCorrect == true ? HapticEngine.success() : HapticEngine.error()
-                }
+                onSubmit: submitAnswer
             )
         }
+    }
+
+    private func submitAnswer() {
+        if speech.isListening { speech.stopListening() }
+        let result = vm.handleSubmit()
+        submitFocus = nil
+        result?.isAllCorrect == true ? HapticEngine.success() : HapticEngine.error()
     }
 
     // MARK: - Swipe Gesture

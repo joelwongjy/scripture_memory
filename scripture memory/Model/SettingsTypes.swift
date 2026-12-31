@@ -69,12 +69,13 @@ enum StudyMode: String, CaseIterable {
 
     var usesWordBlanks: Bool { self == .firstLetter || self == .fullWord }
 
-    static let storageKey = "studyMode"
+    static let storageKey = Desktop.isMac ? "studyMode.mac.v1" : "studyMode"
+    static let standard: StudyMode = Desktop.isMac ? .submit : .firstLetter
     static let flashcardsNoticeKey = "flashcardsNoticeSeen.v1"
 
     /// The saved choice, for code outside a view (views use `@AppStorage`).
     static func saved(_ defaults: UserDefaults = .standard) -> StudyMode {
-        StudyMode(rawValue: defaults.string(forKey: storageKey) ?? "") ?? .firstLetter
+        StudyMode(rawValue: defaults.string(forKey: storageKey) ?? "") ?? standard
     }
 
     var displayName: String {
@@ -90,8 +91,10 @@ enum StudyMode: String, CaseIterable {
         switch self {
         case .firstLetter: return "Type the first letter of each word to reveal it."
         case .fullWord:    return "Type each word in full."
-        case .submit:      return "Type the whole verse, then tap Submit to check it."
-        case .flashcards:  return "Think of the verse, then tap the card to check it. Tap again to hide it."
+        case .submit:      return Desktop.isMac ? "Type the whole verse, then press Return to check it."
+                                              : "Type the whole verse, then tap Submit to check it."
+        case .flashcards:  return Desktop.isMac ? "Think of the verse, then press Space to check it. Press it again to hide it."
+                                              : "Think of the verse, then tap the card to check it. Tap again to hide it."
         }
     }
 

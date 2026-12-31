@@ -13,7 +13,7 @@ struct DailyReviewCard: View {
 
     @ObservedObject private var store = SRSStore.shared
 
-    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
+    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .standard
     @AppStorage(NewCardCap.amountKey) private var newCapAmount: Int        = NewCardCap.fallback.amount
     @AppStorage(NewCardCap.unitKey)   private var newCapUnit:   NewCapUnit = NewCardCap.fallback.unit
     @AppStorage(NewCardCap.dailyReviewCapKey) private var dailyReviewCap: Int = NewCardCap.dailyReviewCapDefault

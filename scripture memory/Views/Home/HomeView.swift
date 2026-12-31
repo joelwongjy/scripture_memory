@@ -5,7 +5,7 @@ struct HomeView: View {
 
     @AppStorage(BibleVersion.storageKey)       private var bibleVersion: BibleVersion = .niv84
 
-    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
+    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .standard
     @AppStorage(StudyMode.flashcardsNoticeKey) private var flashcardsNoticeSeen = false
     @AppStorage(AppIconManager.noticeKey)      private var appIconNoticeSeen    = false
 
