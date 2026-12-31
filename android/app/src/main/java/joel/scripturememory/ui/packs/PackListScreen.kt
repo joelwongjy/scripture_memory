@@ -225,9 +225,9 @@ fun PackListScreen() {
         }
     }
 
-    fun reviewBook(book: String, verses: List<Verse>) {
-        val session = TestSession.bookReview(book, verses)
-        covers.present("review-${session.id}") { dismiss ->
+    fun studyBook(book: String, verses: List<Verse>, isLearntReview: Boolean) {
+        val session = TestSession.book(book, verses, isLearntReview)
+        covers.present("book-session-${session.id}") { dismiss ->
             TestSessionScreen(session, onSessionEnded = dismiss, onClose = dismiss)
         }
     }
@@ -361,7 +361,7 @@ fun PackListScreen() {
                         }
                     },
                     isLearnt = learning::isLearnt,
-                    onReview = ::reviewBook,
+                    onStudy = ::studyBook,
                     onOpen = ::openFromBook,
                     columns = bookColumns,
                 )

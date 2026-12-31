@@ -49,6 +49,7 @@ struct TestSessionView: View {
     let round:          Int
     let entry:          PracticeEntry?
     let book:           String?
+    let isLearntReview: Bool
 
     // MARK: - Init
 
@@ -64,6 +65,7 @@ struct TestSessionView: View {
         self.round          = session.round
         self.entry          = session.entry
         self.book           = session.book
+        self.isLearntReview = session.isLearntReview
     }
 
     private var isReview: Bool { sessionKind == .srs }
@@ -478,7 +480,7 @@ struct TestSessionView: View {
     private func bottomControls(isShort: Bool, compactResult: Bool) -> some View {
         VStack(spacing: 12) {
             if showSessionSummary {
-                SessionCompletePanel(vm: vm, studyMode: studyMode, isBookReview: book != nil, compact: compactResult,
+                SessionCompletePanel(vm: vm, studyMode: studyMode, isReview: isLearntReview, compact: compactResult,
                                      onRetry: retrySession, onDone: finishSession)
             } else {
                 cardControlBand

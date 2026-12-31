@@ -20,7 +20,7 @@ struct PackListView: View {
     @State private var knownPackIDs: [String] = UserPackStore.shared.userPacks.map(\.id)
 
     @State private var opened:        OpenedPack?       = nil
-    @State private var bookReview:    TestSession?      = nil
+    @State private var bookSession:   TestSession?      = nil
     @State private var searchText:    String            = ""
     @State private var showOrganizer: Bool              = false
     @State private var tileFrames                       = TileFrames()
@@ -141,8 +141,8 @@ struct PackListView: View {
     }
 
     private var pagesWithReview: some View {
-        pages.fullScreenCover(item: $bookReview) { session in
-            TestSessionView(session: session, onSessionEnded: { bookReview = nil }).closeHaptic()
+        pages.fullScreenCover(item: $bookSession) { session in
+            TestSessionView(session: session, onSessionEnded: { bookSession = nil }).closeHaptic()
         }
     }
 
@@ -160,8 +160,8 @@ struct PackListView: View {
                         packGrid
                     }
                     pageScroll(.books, in: geo) { scroller in
-                        BookList(packs: visiblePacks, scroller: scroller, glide: $bookGlide, onOpen: openFromBook) { book, verses in
-                            bookReview = .bookReview(book, verses: verses)
+                        BookList(packs: visiblePacks, scroller: scroller, glide: $bookGlide, onOpen: openFromBook) { book, verses, isLearntReview in
+                            bookSession = .book(book, verses: verses, isLearntReview: isLearntReview)
                         }
                     }
                 }

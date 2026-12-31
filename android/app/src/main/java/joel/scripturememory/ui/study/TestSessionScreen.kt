@@ -686,7 +686,7 @@ private fun BottomControls(state: TestSessionState, isShort: Boolean, compactSum
         ) { summary ->
             if (summary) {
                 SessionCompletePanel(
-                    vm, studyMode, compact = compactSummary, isBookReview = state.session.book != null,
+                    vm, studyMode, compact = compactSummary, isReview = state.session.isLearntReview,
                     onRetry = state::retrySession, onDone = state::finishSession,
                 )
             } else {

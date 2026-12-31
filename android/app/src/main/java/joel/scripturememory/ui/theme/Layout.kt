@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.dp
 import joel.scripturememory.model.StudyWindow
 
 object AppLayout {
-    val screenMargin = 16.dp
+    val screenMargin = 20.dp
     val spacing = 16.dp
     val cornerRadius = 24.dp
     val boxRadius = 12.dp

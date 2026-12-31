@@ -27,6 +27,7 @@ import joel.scripturememory.model.Testament
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
 import joel.scripturememory.ui.components.DisclosureChevron
+import joel.scripturememory.ui.components.EqualButtons
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.PrimaryButton
@@ -93,8 +94,8 @@ private sealed interface BookRow {
         override val key = bookKey(name)
     }
 
-    class Review(val name: String, val verses: List<Verse>, val hasLearnt: Boolean, val isWhole: Boolean) : BookRow {
-        override val key = "review_$name"
+    class Study(val name: String, val verses: List<Verse>, val learnt: List<Verse>) : BookRow {
+        override val key = "study_$name"
     }
 
     class Tiles(val book: Pack, val first: Int, val entries: List<BookEntry>, val isLast: Boolean) : BookRow {
@@ -108,7 +109,7 @@ internal fun LazyListScope.bookSections(
     columns: Int,
     onToggle: (String) -> Unit,
     isLearnt: (Verse) -> Boolean,
-    onReview: (String, List<Verse>) -> Unit,
+    onStudy: (book: String, verses: List<Verse>, isLearntReview: Boolean) -> Unit,
     onOpen: (book: Pack, index: Int, source: Pack) -> Unit,
 ) {
     shelves.forEach { shelf ->
@@ -131,7 +132,7 @@ internal fun LazyListScope.bookSections(
             buildList {
                 add(BookRow.Header(name, entries.size, isFirst = i == 0))
                 if (tiles.isNotEmpty()) {
-                    add(BookRow.Review(name, learnt.ifEmpty { verses }, learnt.isNotEmpty(), learnt.size == verses.size))
+                    add(BookRow.Study(name, verses, learnt))
                 }
                 tiles.forEachIndexed { t, row ->
                     add(BookRow.Tiles(book, t * columns, row, isLast = t == tiles.lastIndex))
@@ -150,7 +151,7 @@ internal fun LazyListScope.bookSections(
                         if (!row.isFirst) RowDivider()
                         BookHeader(row.name, row.count, row.name == expanded) { onToggle(row.name) }
                     }
-                    is BookRow.Review -> ReviewButton(row) { onReview(row.name, row.verses) }
+                    is BookRow.Study -> StudyButtons(row, onStudy)
                     is BookRow.Tiles -> Row(
                         Modifier
                             .fillMaxWidth()
@@ -172,13 +173,17 @@ internal fun LazyListScope.bookSections(
 }
 
 @Composable
-private fun ReviewButton(row: BookRow.Review, onClick: () -> Unit) {
+private fun StudyButtons(row: BookRow.Study, onStudy: (String, List<Verse>, Boolean) -> Unit) {
     val count = row.verses.size
-    val modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-    when {
-        !row.hasLearnt -> QuietButton("Practise ${Wording.verses(count)}", modifier, fills = true, onClick = onClick)
-        row.isWhole -> PrimaryButton("Review ${Wording.verses(count)}", modifier, onClick = onClick)
-        else -> PrimaryButton("Review $count learnt ${if (count == 1) "verse" else "verses"}", modifier, onClick = onClick)
+    EqualButtons(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+        if (row.learnt.isNotEmpty()) {
+            PrimaryButton("Review ${row.learnt.size} learnt") { onStudy(row.name, row.learnt, true) }
+        }
+        if (row.learnt.size < count) {
+            QuietButton(if (count == 1) "Practise 1 verse" else "Practise all $count", Modifier.fillMaxWidth(), fills = true) {
+                onStudy(row.name, row.verses, false)
+            }
+        }
     }
 }
 

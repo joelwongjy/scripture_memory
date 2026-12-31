@@ -33,6 +33,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import joel.scripturememory.ui.packs.ShadowRadiusScale
@@ -45,6 +47,28 @@ import joel.scripturememory.ui.theme.sizeInDp
 private val Capsule = RoundedCornerShape(percent = 50)
 
 val BarButtonSize = 40.dp
+
+@Composable
+fun EqualButtons(modifier: Modifier = Modifier, spacing: Dp = 8.dp, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        if (measurables.isEmpty()) return@Layout layout(constraints.minWidth, 0) {}
+        val gap = spacing.roundToPx()
+        val share = (constraints.maxWidth - gap * (measurables.size - 1)) / measurables.size
+        val isRow = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= share }
+        val width = if (isRow) share else constraints.maxWidth
+        val rowHeight = if (isRow) measurables.maxOf { it.minIntrinsicHeight(width) } else 0
+        val placeables = measurables.map { it.measure(Constraints(width, width, minHeight = rowHeight)) }
+        val height = if (isRow) placeables.maxOf { it.height } else placeables.sumOf { it.height } + gap * (placeables.size - 1)
+        layout(constraints.maxWidth, height) {
+            var x = 0
+            var y = 0
+            placeables.forEach {
+                it.placeRelative(x, y)
+                if (isRow) x += width + gap else y += it.height + gap
+            }
+        }
+    }
+}
 
 @Composable
 fun PrimaryButton(
