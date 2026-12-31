@@ -18,33 +18,42 @@ struct SubmitCardView: View {
     var showCardLabel:     Bool = true
     var onReturn: () -> Void = {}
 
+    @Environment(\.dynamicTypeSize) private var dynamicType
+
     var body: some View {
+        GeometryReader { geo in
+            content(SubmitCardLayout(verse: verse, size: geo.size, growth: dynamicType.studyGrowth, result: result).scale)
+        }
+        .flashcardStyle()
+    }
+
+    private func content(_ scale: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            CardReference(verse: verse, size: 18)
+            CardReference(verse: verse, size: 18 * scale, scale: scale)
 
             Spacer().frame(height: 10)
 
             // Fill space between header and footer so the verse TextEditor (and diff text) get a real height.
             // A flexible `Spacer` here would expand and leave `inputView` at intrinsic height only (~one line).
             Group {
-                if let result { diffView(result) } else { inputView }
+                if let result { diffView(result, scale) } else { inputView(scale) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            StudyCardFooter(label: showCardLabel ? cardLabel : nil, isCurrent: isCurrentLearning)
+            StudyCardFooter(label: showCardLabel ? cardLabel : nil, isCurrent: isCurrentLearning, scale: scale)
                 .padding(.top, 6)
         }
-        .flashcardStyle()
     }
 
     // MARK: - Input View
 
-    private var inputView: some View {
+    private func inputView(_ scale: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if !verse.titleWords.isEmpty {
                 TextField("Title", text: $titleText)
-                    .font(CardFont.font(.title, size: 16))
+                    .font(CardFont.fixed(.title, size: 16 * scale))
                     .focused($focusedField, equals: .title)
+                    .accessibilityLabel("Title")
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .onSubmit { focusedField = .verse }
@@ -54,9 +63,10 @@ struct SubmitCardView: View {
             TextEditor(text: $verseText)
                 .scrollContentBackground(.hidden)
                 .background(.clear)
-                .font(CardFont.font(.body, size: 15))
+                .font(CardFont.fixed(.body, size: 15 * scale))
                 .lineSpacing(5)
                 .focused($focusedField, equals: .verse)
+                .accessibilityLabel("Verse")
                 .onKeyPress(.return) {
                     onReturn()
                     return .handled
@@ -68,7 +78,7 @@ struct SubmitCardView: View {
                 .overlay(alignment: .topLeading) {
                     if verseText.isEmpty {
                         Text("Verse")
-                            .font(CardFont.font(.body, size: 15))
+                            .font(CardFont.fixed(.body, size: 15 * scale))
                             .foregroundStyle(AppColour.grey)
                             .padding(.top, 8)
                             .allowsHitTesting(false)
@@ -80,12 +90,12 @@ struct SubmitCardView: View {
 
     // MARK: - Diff View
 
-    private func diffView(_ result: SubmitResult) -> some View {
+    private func diffView(_ result: SubmitResult, _ scale: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if !result.titleDiffs.isEmpty {
-                diffLine(result.titleDiffs, font: CardFont.font(.title, size: 16))
+                diffLine(result.titleDiffs, font: CardFont.fixed(.title, size: 16 * scale))
             }
-            diffLine(result.verseDiffs, font: CardFont.font(.body, size: 15))
+            diffLine(result.verseDiffs, font: CardFont.fixed(.body, size: 15 * scale))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

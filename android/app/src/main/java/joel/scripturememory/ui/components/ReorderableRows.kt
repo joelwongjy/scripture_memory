@@ -35,6 +35,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import joel.scripturememory.R
@@ -129,6 +134,9 @@ class ReorderHandle internal constructor(
     internal val onStart: (Float) -> Unit,
     internal val onDrag: (Float) -> Unit,
     internal val onEnd: () -> Unit,
+    internal val position: String,
+    internal val onMoveUp: (() -> Unit)?,
+    internal val onMoveDown: (() -> Unit)?,
 )
 
 @Composable
@@ -137,6 +145,7 @@ fun ReorderableRows(
     reorder: RowReorder,
     onMove: (from: Int, to: Int) -> Unit,
     modifier: Modifier = Modifier,
+    fixedRows: Int = 0,
     row: @Composable (index: Int, handle: ReorderHandle) -> Unit,
 ) {
     val colors = AppTheme.colors
@@ -181,6 +190,9 @@ fun ReorderableRows(
                                 settling.animateTo(0f, AppMotion.control())
                             }
                         },
+                        position = "${index - fixedRows + 1} of ${keys.size - fixedRows}",
+                        onMoveUp = if (index > fixedRows) ({ onMove(index, index - 1) }) else null,
+                        onMoveDown = if (index < keys.lastIndex) ({ onMove(index, index + 2) }) else null,
                     )
                     row(index, handle)
                     if (index < keys.lastIndex) Divider()
@@ -191,7 +203,7 @@ fun ReorderableRows(
 }
 
 @Composable
-fun ReorderGrip(handle: ReorderHandle, modifier: Modifier = Modifier) {
+fun ReorderGrip(handle: ReorderHandle, name: String, modifier: Modifier = Modifier) {
     var handleTop by remember { mutableFloatStateOf(0f) }
     val start by rememberUpdatedState(handle.onStart)
     val move by rememberUpdatedState(handle.onDrag)
@@ -200,6 +212,14 @@ fun ReorderGrip(handle: ReorderHandle, modifier: Modifier = Modifier) {
         modifier
             .width(40.dp)
             .height(44.dp)
+            .semantics {
+                contentDescription = "Reorder $name"
+                stateDescription = handle.position
+                customActions = listOfNotNull(
+                    handle.onMoveUp?.let { up -> CustomAccessibilityAction("Move up") { up(); true } },
+                    handle.onMoveDown?.let { down -> CustomAccessibilityAction("Move down") { down(); true } },
+                )
+            }
             .onGloballyPositioned { handleTop = it.positionInWindow().y }
             .pointerInput(Unit) {
                 awaitEachGesture {

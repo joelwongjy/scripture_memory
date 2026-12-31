@@ -32,6 +32,20 @@ enum VerseFit {
         return ceil(rect.height)
     }
 
+    @MainActor
+    static func widestWord(_ text: String, size: CGFloat, style: CardFont.Style = .body) -> CGFloat {
+        let attributes: [NSAttributedString.Key: Any] = [.font: CardFont.uiFont(style, size: 100)]
+        let key = "\(style)|widest|\(text)"
+        let widest: CGFloat
+        if let cached = heights.object(forKey: key as NSString) {
+            widest = CGFloat(cached.doubleValue)
+        } else {
+            widest = text.split(separator: " ").map { (String($0) as NSString).size(withAttributes: attributes).width }.max() ?? 0
+            heights.setObject(NSNumber(value: Double(widest)), forKey: key as NSString, cost: key.utf8.count)
+        }
+        return widest * size / 100
+    }
+
     /// Largest font size in [minSize, maxSize] whose text fits within `width × height`.
     /// Snaps to a 0.5pt grid. Returns `minSize` if even that overflows (so the
     /// floor governs readability; it won't go smaller).

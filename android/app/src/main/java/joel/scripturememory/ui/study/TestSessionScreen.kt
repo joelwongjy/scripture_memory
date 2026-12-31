@@ -64,10 +64,12 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -85,6 +87,7 @@ import joel.scripturememory.model.SRSGrade
 import joel.scripturememory.model.SRSStore
 import joel.scripturememory.model.StudyMode
 import joel.scripturememory.model.StudyWindow
+import joel.scripturememory.model.SubmitField
 import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.WordHints
@@ -190,6 +193,7 @@ fun TestSessionScreen(
     LaunchedEffect(state) {
         snapshotFlow { vm.currentIndex }.drop(1).collect {
             vm.currentVerse?.let { verse -> cardShown?.invoke(verse) }
+            state.isPeeking = false
             state.indexChanged()
         }
     }
@@ -207,6 +211,11 @@ fun TestSessionScreen(
     LaunchedEffect(state) {
         snapshotFlow { vm.isCardComplete }.collect { complete ->
             if (complete) state.hideKeyboard()
+        }
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { vm.isCardAnswered }.collect { answered ->
+            if (answered) state.isPeeking = false
         }
     }
 
@@ -345,15 +354,18 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
             }
             BoxWithConstraints(cardArea.fillMaxWidth()) {
                 val room = maxOf(72.dp, maxHeight - 12.dp)
-                val pans = !flashcards && isShort && room < cardHeight
-                val cardH = if (pans) cardHeight else min(cardHeight, room)
+                val growth = LocalDensity.current.studyGrowth
+                val isCut = isShort && room < cardHeight
+                val pans = !flashcards && (isCut || !vm.isCardAnswered) &&
+                    StudyWindow.pans(cardHeight.value, growth, room.value, isShort)
+                val density = LocalDensity.current
+                val fitH = StudyWindow.grownHeight(cardHeight.value, growth, room.value).dp
+                val cardH = if (pans) StudyWindow.pannedHeight(cardHeight.value, growth).dp else fitH
                 val panned by animateFloatAsState(
-                    if (pans) state.typingProgress else 0f,
+                    if (pans) cardPan(state, cardWidth, cardH, room) else 0f,
                     AppMotion.control(),
                     label = "cardPan",
                 )
-                val density = LocalDensity.current
-                val travel = with(density) { (room - cardHeight).toPx() }
 
                 Box(
                     Modifier
@@ -365,11 +377,18 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
                     Box(
                         Modifier
                             .wrapContentHeight(Alignment.Top, unbounded = true)
-                            .size(cardWidth, cardH)
-                            .graphicsLayer { translationY = travel * panned },
+                            .size(cardWidth, cardH),
                     ) {
-                        CardStack(state, showActivity = !state.showSessionSummary && !showsPosition && !pans)
-                        PeekLayer(state, cardWidth, cardH)
+                        Box(
+                            Modifier
+                                .graphicsLayer { translationY = -panned * this.density }
+                                .then(if (state.isPeeking) Modifier.clearAndSetSemantics {} else Modifier),
+                        ) {
+                            CardStack(state, showActivity = !state.showSessionSummary && !showsPosition && !pans)
+                        }
+                        Box(Modifier.graphicsLayer { translationY = if (isCut) -panned * this.density else 0f }) {
+                            PeekLayer(state, cardWidth, if (pans && isCut) cardH else fitH)
+                        }
                     }
                     if (showsPosition) PositionLabel(state, Modifier.align(Alignment.TopEnd))
                 }
@@ -394,6 +413,31 @@ private fun SessionBody(state: TestSessionState, showsPosition: Boolean) {
             BottomControls(state, isShort, compactSummary)
         }
     }
+}
+
+@Composable
+private fun cardPan(state: TestSessionState, cardWidth: Dp, cardHeight: Dp, room: Dp): Float {
+    val vm = state.vm
+    val verse = vm.currentVerse ?: return 0f
+    if (vm.isCardComplete) return (cardHeight - room).value
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val width = (cardWidth - AppLayout.cardPadding * 2).value
+    val height = (cardHeight - AppLayout.cardPadding * 2).value
+    val line = if (state.studyMode == StudyMode.submit) {
+        if (verse.id in vm.submitResults) return 0f
+        val layout = remember(verse, width, height, density) {
+            SubmitCardLayout(verse, width, height, density.studyGrowth, null, CardMeasure(measurer, density))
+        }
+        layout.line(state.submitFocus ?: SubmitField.title, vm.verseInput)
+    } else {
+        val hasFooter = state.showsCardLabel || LearningStore.shared.isCurrent(verse)
+        val layout = remember(verse, width, height, hasFooter, density) {
+            StudyCardLayout(verse, width, height, density.studyGrowth, hasFooter, CardMeasure(measurer, density))
+        }
+        layout.line(vm.activeSection, vm.revealedCount(verse.id, vm.activeSection))
+    }
+    return StudyWindow.pan(line.start, line.endInclusive, cardHeight.value, room.value)
 }
 
 @Composable
@@ -546,6 +590,13 @@ private fun CardStack(state: TestSessionState, showActivity: Boolean) {
 
 @Composable
 private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, interactive: Boolean) {
+    Box(if (interactive) Modifier else Modifier.clearAndSetSemantics {}) {
+        CardFace(state, verse, verseIndex, interactive)
+    }
+}
+
+@Composable
+private fun CardFace(state: TestSessionState, verse: Verse, verseIndex: Int, interactive: Boolean) {
     val vm = state.vm
     val learning = LearningStore.shared
     val studyMode = state.studyMode
@@ -567,7 +618,7 @@ private fun MakeCard(state: TestSessionState, verse: Verse, verseIndex: Int, int
                     vm.toggleAnswer()
                     true
                 }
-            } else Modifier.clearAndSetSemantics {},
+            } else Modifier,
         )
     } else if (interactive && studyMode != StudyMode.submit && vm.isCardComplete) {
         AnswerCard(verse, revealed = true)
@@ -690,7 +741,14 @@ private fun CardControlBand(state: TestSessionState) {
             exit = fadeOut(AppMotion.content()) + shrinkHorizontally(AppMotion.content()),
         ) {
             Box(Modifier.padding(end = StudyControlMetrics.rowSpacing)) {
-                PeekHoldButton(state.isPeeking) { state.isPeeking = it }
+                val view = LocalView.current
+                PeekHoldButton(
+                    state.isPeeking,
+                    onPeekChange = { state.isPeeking = it },
+                    onAccessiblePeek = {
+                        vm.currentVerse?.let { view.announceForAccessibility("${it.spokenHeading}. ${it.verse}") }
+                    },
+                )
             }
         }
         AnimatedContent(

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -147,11 +146,14 @@ fun RecallInputField(
         }
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(StudyControlMetrics.rowSpacing)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StudyControlMetrics.rowSpacing),
+    ) {
         Row(
             Modifier
                 .weight(1f)
-                .height(StudyControlMetrics.buttonSize)
+                .heightIn(min = StudyControlMetrics.buttonSize)
                 .graphicsLayer { translationX = shake.value * density.density }
                 .fieldBox(focused)
                 .padding(end = 16.dp),
@@ -273,7 +275,17 @@ fun StudyActionButton(
     ) {
         StudyActionLabel(foreground = foreground, background = background, verticalPadding = verticalPadding) { tint ->
             if (icon != null) Icon(icon, size = 18.dp, tint = iconTint ?: tint)
-            Text(title, style = studyActionStyle, color = tint, maxLines = 1)
+            Text(
+                title,
+                style = studyActionStyle,
+                color = tint,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 9.sp,
+                    maxFontSize = studyActionStyle.fontSize,
+                    stepSize = 0.5.sp,
+                ),
+            )
         }
     }
 }

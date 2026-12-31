@@ -50,6 +50,11 @@ enum CardFont {
         return .custom(name, size: size)
     }
 
+    static func fixed(_ style: Style, size: CGFloat) -> Font {
+        guard let name = style.name else { return .system(size: size) }
+        return .custom(name, fixedSize: size)
+    }
+
     static func uiFont(_ style: Style, size: CGFloat) -> UIFont {
         style.name.flatMap { UIFont(name: $0, size: size) } ?? .systemFont(ofSize: size)
     }
@@ -73,7 +78,9 @@ enum CardAppearance: String, CaseIterable {
 extension View {
     func paperAppearance() -> some View { modifier(PaperAppearance()) }
 
-    func activityBadge(for verse: Verse?) -> some View { modifier(ActivityBadge(verse: verse)) }
+    func activityBadge(for verse: Verse?, isSpokenAlone: Bool = false) -> some View {
+        modifier(ActivityBadge(verse: verse, isSpokenAlone: isSpokenAlone))
+    }
 
     /// The soft drop shadow under each card in the pack's list; `amount` fades
     /// it in as the deck spreads out into that list.
@@ -107,6 +114,7 @@ struct CardHeightShadow: View, Animatable {
 // A badge has no effect on the paper bounds or the spacing between cards.
 private struct ActivityBadge: ViewModifier {
     let verse: Verse?
+    let isSpokenAlone: Bool
     @Environment(\.colorSchemeContrast) private var contrast
     @ObservedObject private var reviews = SRSStore.shared
 
@@ -116,8 +124,9 @@ private struct ActivityBadge: ViewModifier {
                                         practised: key.flatMap { reviews.lastPractised[$0] })
         TimelineView(schedule) { context in
             let activity = schedule.activity(at: context.date)
-            content
-                .accessibilityValue(activity?.label ?? "")
+            Group {
+                if isSpokenAlone { content } else { content.accessibilityValue(activity?.label ?? "") }
+            }
                 .overlay(alignment: .topTrailing) {
                     if let activity {
                         Text(activity.timestamp)
@@ -137,7 +146,8 @@ private struct ActivityBadge: ViewModifier {
                             .padding(.horizontal, 10)
                             .offset(y: -12)
                             .allowsHitTesting(false)
-                            .accessibilityHidden(true)
+                            .accessibilityLabel(activity.label)
+                            .accessibilityHidden(!isSpokenAlone)
                     }
                 }
         }
@@ -176,24 +186,27 @@ struct PouchVerseCard<Accessory: View>: View {
     let verse: Verse
     let isLearnt: Bool
     let width: CGFloat
+    var height: CGFloat?
+    var typeScale: CGFloat = 1
     @ViewBuilder var accessory: () -> Accessory
 
     @Environment(\.dynamicTypeSize) private var dynamicType
 
     private func ceiling(share: CGFloat) -> CGFloat {
         PackListLayout.verseTextCeiling(cardWidth: width, share: share,
-                                        readableSize: dynamicType.pointSize(of: .caption1))
+                                        readableSize: dynamicType.pointSize(of: .caption1)) * typeScale
     }
 
     var body: some View {
         let u = width / 100                       // one percent of the card's width
+        let t = u * typeScale
         let footer = CardFooter.label(for: verse).components(separatedBy: " · ")
 
         VStack(alignment: .leading, spacing: 0) {
             if isPrintedDEP {
-                printedHeading(u)
+                printedHeading(u, t)
             } else {
-                heading(u)
+                heading(u, t)
                     .dynamicTypeSize(...DynamicTypeSize.large)
             }
             HStack(spacing: 1.6 * u) {
@@ -210,7 +223,7 @@ struct PouchVerseCard<Accessory: View>: View {
                 Group {
                     if isLearnt {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 3.2 * u, weight: .bold))
+                            .font(.system(size: 3.2 * t, weight: .bold))
                             .foregroundStyle(PouchInk.green)
                             .accessibilityLabel("Learnt")
                             .padding(.trailing, 1.6 * u)
@@ -220,7 +233,7 @@ struct PouchVerseCard<Accessory: View>: View {
                 .fixedSize()
                 .layoutPriority(1)
             }
-            .font(.system(size: 2.8 * u))
+            .font(.system(size: 2.8 * t))
             .foregroundStyle(PouchInk.caption)
             .frame(minHeight: max(16, (isPrintedDEP ? 4.8 : 6.0) * u))
             .padding(.top, (isPrintedDEP ? 1.6 : 0.6) * u)
@@ -228,7 +241,7 @@ struct PouchVerseCard<Accessory: View>: View {
         .padding(.horizontal, (isPrintedDEP ? 6.0 : 7.5) * u)
         .padding(.top, (isPrintedDEP ? 5.0 : 3.8) * u)
         .padding(.bottom, (isPrintedDEP ? 4.8 : 4.4) * u)
-        .frame(width: width, height: width / PouchMetrics.cardAspect)
+        .frame(width: width, height: height ?? width / PouchMetrics.cardAspect)
         .background(PaperFace())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(verse.spokenHeading). \(verse.verse)")
@@ -240,34 +253,34 @@ struct PouchVerseCard<Accessory: View>: View {
     private var isPrintedDEP: Bool { verse.isPrintedDEP }
 
     @ViewBuilder
-    private func heading(_ u: CGFloat) -> some View {
+    private func heading(_ u: CGFloat, _ t: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(verse.title.isEmpty ? reference : verse.title)
-                .font(CardFont.font(.title, size: 4.6 * u))
+                .font(CardFont.font(.title, size: 4.6 * t))
                 .foregroundStyle(PouchInk.title)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 2 * u)
             Text(verse.pinnedVersion.map(VerseTranslation.badgeLabel) ?? "NIV")
-                .font(.custom("TimesNewRomanPSMT", size: 3.4 * u))
+                .font(.custom("TimesNewRomanPSMT", size: 3.4 * t))
                 .foregroundStyle(PouchInk.caption)
         }
         if !verse.title.isEmpty {
             Text(reference)
-                .font(CardFont.font(.body, size: 4.6 * u))
+                .font(CardFont.font(.body, size: 4.6 * t))
                 .foregroundStyle(PouchInk.body)
                 .padding(.top, 1.4 * u)
         }
-        FittedVerseText(text: verse.verse, lineSpacing: 0.8 * u, minSize: 2 * u,
+        FittedVerseText(text: verse.verse, lineSpacing: 0.8 * t, minSize: 2 * t,
                         maxSize: ceiling(share: PackListLayout.verseTextShare))
             .foregroundStyle(PouchInk.body)
             .padding(.top, 1.4 * u)
     }
 
     @ViewBuilder
-    private func printedHeading(_ u: CGFloat) -> some View {
+    private func printedHeading(_ u: CGFloat, _ t: CGFloat) -> some View {
         let reference = reference.replacingOccurrences(of: ", ", with: ",")
-        let referenceSize = 4.0 * u
+        let referenceSize = 4.0 * t
         HStack(alignment: .firstTextBaseline) {
             Group {
                 if let prefix = VerseNumbering.titlePrefix(for: verse) {
@@ -283,16 +296,16 @@ struct PouchVerseCard<Accessory: View>: View {
                         .minimumScaleFactor(0.8)
                 }
             }
-            .font(.system(size: 4.2 * u, weight: .medium))
+            .font(.system(size: 4.2 * t, weight: .medium))
             .foregroundStyle(PouchInk.printInk)
             Spacer(minLength: 2 * u)
             if let number = VerseNumbering.printedNumber(for: verse) {
                 Text("(\(number))")
-                    .font(CardFont.font(.printBody, size: 3.1 * u))
+                    .font(CardFont.font(.printBody, size: 3.1 * t))
                     .foregroundStyle(PouchInk.caption)
             }
         }
-        FittedVerseText(text: verse.verse, lineSpacing: 0.38 * u, minSize: 2 * u,
+        FittedVerseText(text: verse.verse, lineSpacing: 0.38 * t, minSize: 2 * t,
                         maxSize: referenceSize, style: .printBody, reference: reference,
                         version: verse.pinnedVersion.map(VerseTranslation.badgeLabel))
             .foregroundStyle(PouchInk.printInk)
@@ -305,26 +318,43 @@ struct PackRecallCard: View {
     let verse: Verse
     let width: CGFloat
     let revealed: Bool
+    var height: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @Environment(\.dynamicTypeSize) private var dynamicType
+
+    private var frontScale: CGFloat {
+        let growth = dynamicType.studyGrowth
+        guard growth > 1 else { return growth }
+        let widest = VerseFit.widestWord("\(verse.book) \(verse.reference)", size: width * 0.064, style: frontStyle)
+        return min(growth, max(1, width * 0.85 / max(1, widest)))
+    }
+
+    private var frontStyle: CardFont.Style { verse.isPrintedDEP ? .printBody : .body }
+
     var body: some View {
+        let normal = width / PouchMetrics.cardAspect
+        let height = height ?? normal
         // Keep the paper and gesture target still. Only the answer fades.
-        VStack(spacing: width * 0.024) {
+        return VStack(spacing: width * 0.024) {
             Text("\(verse.book) \(verse.reference)")
-                .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
+                .font(CardFont.fixed(frontStyle, size: width * 0.064 * (frontStyle == .printBody ? max(1, frontScale) : frontScale)))
                 .foregroundStyle(PouchInk.body)
             Text("\(Desktop.tap) to reveal")
-                .font(.custom(AppFont.family, fixedSize: width * 0.036).weight(.medium))
+                .font(.custom(AppFont.family, fixedSize: width * 0.036 * TypeScale.small(max(1, frontScale))).weight(.medium))
                 .foregroundStyle(AppColour.grey)
         }
         .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.6)
         .padding(.horizontal, width * 0.07)
-        .frame(width: width, height: width / PouchMetrics.cardAspect)
+        .frame(width: width, height: height)
         .background(PaperFace())
         .accessibilityHidden(revealed)
         .overlay {
             if revealed {
-                PouchVerseCard(verse: verse, isLearnt: false, width: width) { EmptyView() }
+                PouchVerseCard(verse: verse, isLearnt: false, width: width, height: height,
+                               typeScale: PrintedCardLayout.scale(verse: verse, width: width, height: height, growth: dynamicType.studyGrowth,
+                                                                  readableSize: dynamicType.pointSize(of: .caption1))) { EmptyView() }
                     .transition(.opacity)
             }
         }

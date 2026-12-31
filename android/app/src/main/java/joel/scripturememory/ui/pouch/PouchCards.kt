@@ -70,6 +70,10 @@ import joel.scripturememory.ui.components.FittedVerseText
 import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.packs.ShadowRadiusScale
+import joel.scripturememory.ui.study.CardMeasure
+import joel.scripturememory.ui.study.TypeScale
+import joel.scripturememory.ui.study.printedScale
+import joel.scripturememory.ui.study.studyGrowth
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
@@ -198,19 +202,22 @@ internal fun PouchVerseCard(
     isLearnt: Boolean,
     width: Dp,
     modifier: Modifier = Modifier,
+    height: Dp = width / AppLayout.cardAspect,
+    typeScale: Float = 1f,
     accessory: @Composable RowScope.() -> Unit = {},
 ) {
     val dark = AppTheme.isDark
     val density = LocalDensity.current
     val u = width.value / 100f
-    fun sp(value: Float): TextUnit = with(density) { (value * u).dp.toSp() }
+    val t = u * typeScale
+    fun sp(value: Float): TextUnit = with(density) { (value * t).dp.toSp() }
     val readable = AppType.caption.sizeInDp()
-    fun ceiling(share: Float) = PackListLayout.verseTextCeiling(width.value, share, readable)
+    fun ceiling(share: Float) = PackListLayout.verseTextCeiling(width.value, share, readable) * typeScale
     val footer = CardFooter.label(verse).split(" · ")
     val caption = PouchInk.caption(dark)
     val isPrintedDEP = verse.isPrintedDEP
 
-    Box(modifier.size(width, width / AppLayout.cardAspect)) {
+    Box(modifier.size(width, height)) {
         PaperFace(Modifier.matchParentSize())
         Column(
             Modifier
@@ -226,7 +233,7 @@ internal fun PouchVerseCard(
             val reference = "${verse.book} ${verse.reference}"
             if (isPrintedDEP) {
                 val printReference = reference.replace(", ", ",")
-                val referenceSize = 4.0f * u
+                val referenceSize = 4.0f * t
                 val titleStyle = CardFont.style(CardFontStyle.PrintTitle, sp(4.2f))
                 val titleMeasurer = rememberTextMeasurer()
                 Row(Modifier.fillMaxWidth()) {
@@ -266,8 +273,8 @@ internal fun PouchVerseCard(
                 }
                 FittedVerseText(
                     verse.verse,
-                    lineSpacing = 0.38f * u,
-                    minSize = 2 * u,
+                    lineSpacing = 0.38f * t,
+                    minSize = 2 * t,
                     maxSize = referenceSize,
                     modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (1.8f * u).dp),
                     kind = CardFontStyle.PrintBody,
@@ -319,8 +326,8 @@ internal fun PouchVerseCard(
                 }
                 FittedVerseText(
                     verse.verse,
-                    lineSpacing = 0.8f * u,
-                    minSize = 2 * u,
+                    lineSpacing = 0.8f * t,
+                    minSize = 2 * t,
                     maxSize = ceiling(PackListLayout.verseTextShare),
                     modifier = Modifier.weight(1f).fillMaxWidth().padding(top = (1.4f * u).dp),
                     color = body,
@@ -340,7 +347,7 @@ internal fun PouchVerseCard(
                 )
                 CardFooterCaption(footer, isPrintedDEP, style, caption, (1.6f * u).dp, Modifier.weight(1f))
                 if (isLearnt) {
-                    Icon(R.drawable.ic_check, Modifier.padding(end = (1.6f * u).dp), size = (3.2f * u).dp, tint = PouchInk.green(dark), contentDescription = "Learnt")
+                    Icon(R.drawable.ic_check, Modifier.padding(end = (1.6f * u).dp), size = (3.2f * t).dp, tint = PouchInk.green(dark), contentDescription = "Learnt")
                 }
                 accessory()
             }
@@ -349,7 +356,8 @@ internal fun PouchVerseCard(
 }
 
 @Composable
-internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean, height: () -> Float = { 0f }) {
+internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean, cardHeight: Dp? = null, height: () -> Float = { 0f }) {
+    val density = LocalDensity.current
     val measuredWidth = with(LocalDensity.current) { width.roundToPx().toDp() }
     key(verse.id) {
         PaperAppearance {
@@ -359,18 +367,36 @@ internal fun PackRecallCard(verse: Verse, width: Dp, revealed: Boolean, height: 
                 animationSpec = tween(if (AppMotion.reduceMotion) 0 else 100),
                 label = "Reveal verse",
             ) { showAnswer ->
-                if (showAnswer) PouchVerseCard(verse, isLearnt = false, width = measuredWidth)
-                else PackReferenceCard(verse, measuredWidth)
+                if (showAnswer) {
+                    val face = cardHeight ?: (measuredWidth / AppLayout.cardAspect)
+                    val measurer = rememberTextMeasurer()
+                    val readable = AppType.caption.sizeInDp()
+                    val scale = remember(verse, measuredWidth, face, density) {
+                        CardMeasure(measurer, density).printedScale(verse, measuredWidth.value, face.value, density.studyGrowth, readable)
+                    }
+                    PouchVerseCard(
+                        verse, isLearnt = false, width = measuredWidth, height = face,
+                        typeScale = scale,
+                    )
+                } else {
+                    PackReferenceCard(verse, measuredWidth, cardHeight ?: (measuredWidth / AppLayout.cardAspect))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PackReferenceCard(verse: Verse, width: Dp) {
+private fun PackReferenceCard(verse: Verse, width: Dp, height: Dp) {
     val kind = if (verse.isPrintedDEP) CardFontStyle.PrintBody else CardFontStyle.Body
-    val size = with(LocalDensity.current) { (width * 0.064f).toSp() }
-    Box(Modifier.size(width, width / AppLayout.cardAspect), contentAlignment = Alignment.Center) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val scale = remember(verse, width, density) {
+        val widest = CardMeasure(measurer, density).widestWord("${verse.book} ${verse.reference}", kind) * width.value * 0.064f
+        minOf(density.studyGrowth, width.value * 0.85f / widest).coerceAtLeast(1f)
+    }
+    val size = with(density) { (width * 0.064f * scale).toSp() }
+    Box(Modifier.size(width, height), contentAlignment = Alignment.Center) {
         PaperFace(Modifier.matchParentSize())
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -386,7 +412,8 @@ private fun PackReferenceCard(verse: Verse, width: Dp) {
             Text(
                 "Tap to reveal",
                 style = AppType.footnote.copy(
-                    fontSize = with(LocalDensity.current) { (width * 0.036f).toSp() },
+                    fontSize = with(density) { (width * 0.036f * TypeScale.small(scale)).toSp() },
+                    lineHeight = TextUnit.Unspecified,
                     fontWeight = FontWeight.Medium,
                 ),
                 color = AppTheme.colors.secondaryLabel,

@@ -157,6 +157,6 @@ private fun OrganizerRow(
                 tint = if (isHidden) colors.secondaryLabel else colors.accent,
             )
         }
-        ReorderGrip(handle)
+        ReorderGrip(handle, pack.name)
     }
 }
