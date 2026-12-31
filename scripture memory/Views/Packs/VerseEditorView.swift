@@ -282,13 +282,13 @@ struct VerseEditorView: View {
             .listRowSeparator(.hidden)
             Group {
             if pasteFailed {
-                ListNote("Copy the verse text and its reference, then tap Paste again.")
+                ListNote("Copy the verse text and its reference, then \(Desktop.tap.lowercased()) Paste again.")
             } else if autofilled?.text == text {
                 ListNote("From the app’s \(VerseTranslation.displayName(translation)) text")
             } else if pastedText == text, !trimmedText.isEmpty {
                 ListNote(reference == nil ? "Add the reference above to finish the verse." : "Check the reference and translation before saving.")
             } else if trimmedText.isEmpty {
-                ListNote("Copy a verse with its reference and translation. Tap Paste to fill in all three.")
+                ListNote("Copy a verse with its reference and translation. \(Desktop.tap) Paste to fill in all three.")
             }
             }
             .listRowSeparator(.hidden)

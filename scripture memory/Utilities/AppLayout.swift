@@ -32,6 +32,9 @@ enum AppLayout {
 
     // MARK: Wide windows
 
+    static let macWindowMargin: CGFloat = 24
+    static let pageWidth: CGFloat = 1040
+
     /// Widest a scrolling column of cards gets before it centres, so lines of
     /// text stay readable on a wide window.
     static let readableWidth: CGFloat = 640

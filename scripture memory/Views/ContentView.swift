@@ -104,7 +104,7 @@ struct ContentView: View {
         }
         .onOpenURL { handleDeepLink($0) }
         .sheet(item: $ankiFile) { file in
-            AnkiImportView(initialURL: file.url).closeHaptic()
+            AnkiImportView(initialURL: file.url).roomySheetOnMac().closeHaptic()
         }
     }
 
@@ -157,13 +157,17 @@ struct ContentView: View {
     private var tabView: some View {
         if #available(iOS 18, *) {
             TabView(selection: $tabs.selected) {
-                Tab("Home", systemImage: "house.fill", value: AppTab.home) { NavigationStack { HomeView() } }
-                Tab(value: AppTab.packs) { NavigationStack { PackListView() } } label: { packsLabel }
-                Tab("Quiz", systemImage: "checkmark.circle.fill", value: AppTab.quiz) { NavigationStack { TestSetupView() } }
-                Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { NavigationStack { SettingsView() } }
+                Tab("Home", systemImage: "house.fill", value: AppTab.home) { NavigationStack { HomeView() }.pageColumn(AppLayout.pageWidth) }
+                Tab(value: AppTab.packs) { NavigationStack { PackListView() }.pageColumn(AppLayout.pageWidth) } label: { packsLabel }
+                Tab("Quiz", systemImage: "checkmark.circle.fill", value: AppTab.quiz) { NavigationStack { TestSetupView() }.pageColumn(AppLayout.readableWidth) }
+                Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { NavigationStack { SettingsView() }.pageColumn(AppLayout.readableWidth) }
                 Tab(value: AppTab.search, role: .search) {
-                    NavigationStack { VerseSearchView(searchText: searchText) }
-                        .searchable(text: $searchText, prompt: "Search verses")
+                    if Desktop.isMac {
+                        NavigationStack { VerseSearchView(searchText: $searchText) }.pageColumn(AppLayout.readableWidth)
+                    } else {
+                        NavigationStack { VerseSearchView(searchText: $searchText) }
+                            .searchable(text: $searchText, prompt: "Search verses")
+                    }
                 }
             }
             .modifier(SearchOnTabSelection())

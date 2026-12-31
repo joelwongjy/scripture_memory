@@ -171,7 +171,7 @@ struct TestSessionView: View {
                         }
                     }
                 }
-                .frame(height: showSessionSummary && !compactResult ? cardHeight + 12 : nil)
+                .frame(height: compactResult ? nil : showSessionSummary ? cardHeight + 12 : macCardRoom(cardHeight))
 
                 // Review is forward-only (you advance by rating; Undo goes back),
                 // so only Quiz gets the scrubber.
@@ -184,7 +184,7 @@ struct TestSessionView: View {
                 bottomControls(isShort: isShort, compactResult: compactResult)
             }
             .frame(width: columnWidth)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Desktop.isMac ? .top : .center)
         }
         .keyCommand(.leftArrow, isEnabled: movesWithArrows && vm.currentIndex > 0) {
             moveProgrammatically { vm.goBackward() }
@@ -246,6 +246,11 @@ struct TestSessionView: View {
             try? await Task.sleep(for: .milliseconds(200))
             focusInput()
         }
+    }
+
+    private func macCardRoom(_ cardHeight: CGFloat) -> CGFloat? {
+        guard Desktop.isMac else { return nil }
+        return cardHeight + (fadeNotice == nil ? 32 : 60 + fadeNoticeRoom)
     }
 
     private var shortWindowPosition: some View {

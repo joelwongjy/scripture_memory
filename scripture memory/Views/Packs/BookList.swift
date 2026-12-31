@@ -22,6 +22,7 @@ struct BookList: View {
 
     @ScaledMetric(relativeTo: .footnote) private var tileWidth: CGFloat = 148
     @State private var expanded: String?
+    @State private var width: CGFloat = 0
     @State private var rows = RowPositions()
 
     private final class RowPositions {
@@ -41,34 +42,51 @@ struct BookList: View {
     }
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 8) {
-            ForEach(shelves, id: \.testament) { shelf in
-                ListHeading(shelf.testament.rawValue)
-                    .padding(.top, 16)
-                VStack(spacing: 0) {
-                    ForEach(shelf.books, id: \.name) { book in
-                        if book.name != shelf.books.first?.name { divider }
-                        bookRow(book.name, count: book.entries.count)
-                        if expanded == book.name {
-                            reviewButton(book.name, book.entries.map(\.verse))
-                                .padding(.bottom, 16)
-                            LazyVGrid(columns: columns, spacing: 8) {
-                                ForEach(Array(book.entries.enumerated()), id: \.element.id) { i, entry in
-                                    verseTile(entry) {
-                                        onOpen(Pack(name: book.name, color: entry.pack.color, accentText: "",
-                                                    verses: book.entries.map(\.verse)), i, entry.pack)
-                                    }
-                                }
-                            }
-                            .padding(.bottom, 20)
-                        }
+        Group {
+            if isSideBySide {
+                HStack(alignment: .top, spacing: 48) {
+                    ForEach(shelves, id: \.testament) { shelf in
+                        VStack(alignment: .leading, spacing: 8) { section(shelf) }
+                            .frame(maxWidth: .infinity)
                     }
+                }
+            } else {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    ForEach(shelves, id: \.testament) { section($0) }
                 }
             }
         }
         .padding(.horizontal, AppLayout.screenMargin)
         .padding(.bottom, 24)
-        .readableColumn()
+        .readableColumn(Desktop.isMac ? .infinity : AppLayout.readableWidth)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private var isSideBySide: Bool { Desktop.isMac && width >= 880 }
+
+    @ViewBuilder
+    private func section(_ shelf: Shelf) -> some View {
+        ListHeading(shelf.testament.rawValue)
+            .padding(.top, 16)
+        VStack(spacing: 0) {
+            ForEach(shelf.books, id: \.name) { book in
+                if book.name != shelf.books.first?.name { divider }
+                bookRow(book.name, count: book.entries.count)
+                if expanded == book.name {
+                    reviewButton(book.name, book.entries.map(\.verse))
+                        .padding(.bottom, 16)
+                    LazyVGrid(columns: columns, spacing: 8) {
+                        ForEach(Array(book.entries.enumerated()), id: \.element.id) { i, entry in
+                            verseTile(entry) {
+                                onOpen(Pack(name: book.name, color: entry.pack.color, accentText: "",
+                                            verses: book.entries.map(\.verse)), i, entry.pack)
+                            }
+                        }
+                    }
+                    .padding(.bottom, 20)
+                }
+            }
+        }
     }
 
     private var shelves: [Shelf] {

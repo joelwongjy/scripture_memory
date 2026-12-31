@@ -3,7 +3,7 @@ import TipKit
 
 private struct NewPersonalPackTip: Tip {
     var title: Text { Text("You can now add OYO packs") }
-    var message: Text? { Text("Tap + and choose New pack.") }
+    var message: Text? { Text("\(Desktop.tap) + and choose New pack.") }
     var options: [TipOption] { MaxDisplayCount(1) }
 }
 
@@ -115,16 +115,16 @@ struct PackListView: View {
             Text(pack.deletionMessage)
         }
         .sheet(item: $editing, onDismiss: revealNewPack) { item in
-            PackEditorView(packID: item.packID, addsVerseOnOpen: item.addsVerse).closeHaptic()
+            PackEditorView(packID: item.packID, addsVerseOnOpen: item.addsVerse).roomySheetOnMac().closeHaptic()
         }
         .sheet(isPresented: $addingVerse, onDismiss: revealNewPack) {
-            VerseEditorView().closeHaptic()
+            VerseEditorView().roomySheetOnMac().closeHaptic()
         }
         .sheet(isPresented: $importing, onDismiss: revealNewPack) {
-            AnkiImportView().closeHaptic()
+            AnkiImportView().roomySheetOnMac().closeHaptic()
         }
         .sheet(isPresented: $showOrganizer) {
-            PackOrganizerView(allPacks: bibleVersion.packs).closeHaptic()
+            PackOrganizerView(allPacks: bibleVersion.packs).roomySheetOnMac().closeHaptic()
         }
         .modifier(VerseSearchField(text: $searchText))
         // See `HomeView` — index built off the interaction path.
@@ -156,6 +156,7 @@ struct PackListView: View {
                             .tipBackground(Color.clear)
                             .tipCornerRadius(AppLayout.boxRadius)
                             .padding(.horizontal, AppLayout.screenMargin)
+                            .padding(.top, Desktop.isMac ? 8 : 0)
                         packGrid
                     }
                     pageScroll(.books, in: geo) { scroller in
