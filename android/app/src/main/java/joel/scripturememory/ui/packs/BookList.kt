@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import joel.scripturememory.R
 import joel.scripturememory.model.AppDefaults
 import joel.scripturememory.model.BookGroup
 import joel.scripturememory.model.Pack
@@ -26,6 +27,7 @@ import joel.scripturememory.model.Testament
 import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
 import joel.scripturememory.ui.components.DisclosureChevron
+import joel.scripturememory.ui.components.Icon
 import joel.scripturememory.ui.components.ListHeading
 import joel.scripturememory.ui.components.PrimaryButton
 import joel.scripturememory.ui.components.QuietButton
@@ -157,7 +159,7 @@ internal fun LazyListScope.bookSections(
                         horizontalArrangement = Arrangement.spacedBy(BookTileGap),
                     ) {
                         row.entries.forEachIndexed { t, entry ->
-                            VerseTile(entry, Modifier.weight(1f).fillMaxHeight()) {
+                            VerseTile(entry, isLearnt(entry.verse), Modifier.weight(1f).fillMaxHeight()) {
                                 onOpen(row.book, row.first + t, entry.pack)
                             }
                         }
@@ -181,7 +183,7 @@ private fun ReviewButton(row: BookRow.Review, onClick: () -> Unit) {
 }
 
 @Composable
-private fun VerseTile(entry: BookEntry, modifier: Modifier, onClick: () -> Unit) {
+private fun VerseTile(entry: BookEntry, isLearnt: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = AppTheme.colors
     val verse = entry.verse
     Column(
@@ -197,12 +199,19 @@ private fun VerseTile(entry: BookEntry, modifier: Modifier, onClick: () -> Unit)
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                verse.reference,
-                Modifier.weight(1f).semantics { contentDescription = "${verse.book} ${verse.reference}" },
-                style = AppType.headline,
-                color = colors.label,
-            )
+            Row(
+                Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    verse.reference,
+                    Modifier.weight(1f, fill = false).semantics { contentDescription = "${verse.book} ${verse.reference}" },
+                    style = AppType.headline,
+                    color = colors.label,
+                )
+                if (isLearnt) Icon(R.drawable.ic_check, size = 14.dp, tint = colors.green, contentDescription = "Learnt")
+            }
             PackBadge(entry.pack, width = 32.dp)
         }
         Text(verseRowSubtitle(verse), style = AppType.footnote, color = colors.secondaryLabel)

@@ -88,8 +88,9 @@ internal fun PackFan(packs: List<Pack>, modifier: Modifier = Modifier, width: Dp
     val shown = packs.take(3)
     val middle = (shown.size - 1) / 2f
     val shape = RoundedCornerShape(7.dp)
+    val spread = if (shown.size < 2) 1f else if (shown.size == 2) 1.245f else 1.45f
     Box(
-        modifier.size(width * 1.45f, width * 0.9f).clearAndSetSemantics {},
+        modifier.size(width * spread, width * 0.9f).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         shown.indices.reversed().forEach { i ->

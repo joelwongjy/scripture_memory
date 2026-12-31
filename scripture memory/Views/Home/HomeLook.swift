@@ -56,7 +56,7 @@ struct PackFan: View {
                     .offset(x: offset * width * 0.2, y: abs(offset) * 5 + offset * 3)
             }
         }
-        .frame(width: width * 1.45, height: width * 0.9)
+        .frame(width: width * (shown.count < 2 ? 1 : shown.count == 2 ? 1.245 : 1.45), height: width * 0.9)
         .accessibilityHidden(true)
     }
 }

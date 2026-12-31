@@ -168,12 +168,18 @@ struct BookList: View {
     }
 
     private func verseTile(_ entry: Entry, open: @escaping () -> Void) -> some View {
-        Button(action: open) {
+        let isLearnt = learning.isLearnt(entry.verse)
+        return Button(action: open) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(entry.verse.reference)
                         .font(.headline)
                         .foregroundStyle(AppColour.ink)
+                    if isLearnt {
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(AppColour.good)
+                    }
                     Spacer(minLength: 0)
                     PackBadge(pack: entry.pack, width: 32)
                 }
@@ -190,6 +196,7 @@ struct BookList: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(entry.verse.book) \(entry.verse.reference), \(entry.verse.title)")
+        .accessibilityValue(isLearnt ? "Learnt" : "")
         .accessibilityHint("Opens \(entry.verse.book)")
     }
 }
