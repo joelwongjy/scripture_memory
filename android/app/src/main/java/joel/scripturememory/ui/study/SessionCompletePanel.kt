@@ -24,13 +24,14 @@ fun SessionCompletePanel(
     vm: TestSessionViewModel,
     studyMode: StudyMode,
     compact: Boolean,
+    isBookReview: Boolean = false,
     onRetry: () -> Unit,
     onDone: () -> Unit,
 ) {
     val colors = AppTheme.colors
     val practice = vm.kind == SessionKind.pack
     val count = vm.verses.size
-    val again = if (practice) "Practise again" else "Quiz again"
+    val again = if (isBookReview) "Review again" else if (practice) "Practise again" else "Quiz again"
 
     @Composable
     fun Done(modifier: Modifier) {
@@ -50,7 +51,7 @@ fun SessionCompletePanel(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(R.drawable.ic_check_circle_fill, size = 22.dp, tint = colors.green)
                 Text(
-                    if (practice) "Practice complete" else "Quiz complete",
+                    if (isBookReview) "Review complete" else if (practice) "Practice complete" else "Quiz complete",
                     style = if (compact) AppType.headline else AppType.title3,
                     color = colors.label,
                 )

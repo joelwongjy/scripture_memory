@@ -208,7 +208,7 @@ struct VerseDrawView: View {
         .contentMargins(.horizontal, max(0, (width - 2 * m.pouchWidth - layout.gap) / 2), for: .scrollContent)
         .defaultScrollAnchor(.trailing)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .scrollClipDisabled()
         .id(dockRound)
         .frame(height: headroom + m.halfHeight + Layout.rangeHeight)
@@ -697,7 +697,7 @@ private struct VerseSpanSheet: View {
                 .padding(.horizontal, AppLayout.screenMargin)
                 .padding(.vertical, 12)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
         }
     }
 }

@@ -126,6 +126,8 @@ final class AppIconManager: ObservableObject {
 
     static let shared = AppIconManager()
 
+    var canChange: Bool { UIApplication.shared.supportsAlternateIcons }
+
     static let matchCurrentPackKey = "appIcon.matchCurrentPack"
     static let noticeKey           = "appIcon.homeNoticeSeen.v1"
 

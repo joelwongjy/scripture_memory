@@ -58,6 +58,7 @@ struct SRSGradingButtons: View {
             }
         }
         .buttonStyle(.plain)
+        .keyboardShortcut(key(for: grade), modifiers: [])
         .accessibilityLabel(grade.displayName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(isSuggested ? "\(label), suggested" : label)
@@ -75,6 +76,15 @@ struct SRSGradingButtons: View {
             .background(Capsule().fill(color))
             .overlay(Capsule().stroke(AppColour.page, lineWidth: 1.5))
             .offset(y: -12)
+    }
+
+    private func key(for grade: SRSGrade) -> KeyEquivalent {
+        switch grade {
+        case .again: "1"
+        case .hard:  "2"
+        case .good:  "3"
+        case .easy:  "4"
+        }
     }
 
     private func color(for grade: SRSGrade) -> Color {

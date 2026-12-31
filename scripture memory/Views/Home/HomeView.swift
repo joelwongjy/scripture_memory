@@ -18,6 +18,8 @@ struct HomeView: View {
     @State private var showPinPicker = false
     @State private var windowSize: CGSize = .zero
 
+    @State private var showsStreak = false
+
     /// One full-screen presentation at a time (two `.fullScreenCover`s on one
     /// view conflict): the daily review or a pack.
     private enum ActiveCover: Identifiable {
@@ -72,10 +74,10 @@ struct HomeView: View {
         .analyticsScreen(.home)
         .toolbar {
             BarItem(.trailing) {
-                NavigationLink { StreakView() } label: { StreakBadge() }
-                    .buttonStyle(PillButtonStyle())
+                BarPill { showsStreak = true } label: { StreakBadge() }
             }
         }
+        .navigationDestination(isPresented: $showsStreak) { StreakView() }
         .fullScreenCover(item: $cover) { c in
             Group {
                 switch c {
@@ -169,7 +171,7 @@ struct HomeView: View {
     }
 
     private var showAppIconNotice: Bool {
-        !appIconNoticeSeen && !appIcon.matchCurrentPack && appIcon.activeIcon == .default
+        appIcon.canChange && !appIconNoticeSeen && !appIcon.matchCurrentPack && appIcon.activeIcon == .default
     }
 
     private static let sampleIcons: [(option: AppIconOption, angle: Double, yOffset: CGFloat, scale: CGFloat, z: Double)] = [

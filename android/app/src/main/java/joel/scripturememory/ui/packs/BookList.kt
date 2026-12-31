@@ -27,6 +27,8 @@ import joel.scripturememory.model.Verse
 import joel.scripturememory.model.Wording
 import joel.scripturememory.ui.components.DisclosureChevron
 import joel.scripturememory.ui.components.ListHeading
+import joel.scripturememory.ui.components.PrimaryButton
+import joel.scripturememory.ui.components.QuietButton
 import joel.scripturememory.ui.components.RowDivider
 import joel.scripturememory.ui.components.Text
 import joel.scripturememory.ui.components.outlined
@@ -52,12 +54,12 @@ internal enum class PackArrangement(val title: String) {
     }
 }
 
-internal class BookEntry(val verse: Verse, val pack: Pack, val index: Int)
+internal class BookEntry(val verse: Verse, val pack: Pack)
 
 internal class BookShelf(val testament: Testament, val books: List<Pair<String, List<BookEntry>>>)
 
 internal fun bookShelves(packs: List<Pack>): List<BookShelf> {
-    val entries = packs.flatMap { pack -> pack.verses.mapIndexed { i, verse -> BookEntry(verse, pack, i) } }
+    val entries = packs.flatMap { pack -> pack.verses.map { BookEntry(it, pack) } }
     val groups = BookGroup.groups(entries.map { it.verse.book to it.verse.reference })
     return Testament.entries.mapNotNull { testament ->
         val books = groups.filter { it.testament == testament }.map { group -> group.name to group.indices.map(entries::get) }
@@ -89,7 +91,11 @@ private sealed interface BookRow {
         override val key = bookKey(name)
     }
 
-    class Tiles(val entries: List<BookEntry>, val isLast: Boolean) : BookRow {
+    class Review(val name: String, val verses: List<Verse>, val hasLearnt: Boolean, val isWhole: Boolean) : BookRow {
+        override val key = "review_$name"
+    }
+
+    class Tiles(val book: Pack, val first: Int, val entries: List<BookEntry>, val isLast: Boolean) : BookRow {
         override val key = "tiles_${entries.first().verse.srsKey}"
     }
 }
@@ -99,7 +105,9 @@ internal fun LazyListScope.bookSections(
     expanded: String?,
     columns: Int,
     onToggle: (String) -> Unit,
-    onOpen: (Pack, Int) -> Unit,
+    isLearnt: (Verse) -> Boolean,
+    onReview: (String, List<Verse>) -> Unit,
+    onOpen: (book: Pack, index: Int, source: Pack) -> Unit,
 ) {
     shelves.forEach { shelf ->
         item(key = "testament_${shelf.testament}") {
@@ -115,8 +123,18 @@ internal fun LazyListScope.bookSections(
         }
         val rows = shelf.books.flatMapIndexed { i, (name, entries) ->
             val tiles = if (name == expanded) entries.chunked(columns) else emptyList()
-            listOf(BookRow.Header(name, entries.size, isFirst = i == 0)) +
-                tiles.mapIndexed { t, row -> BookRow.Tiles(row, isLast = t == tiles.lastIndex) }
+            val verses = entries.map { it.verse }
+            val learnt = if (tiles.isEmpty()) emptyList() else verses.filter(isLearnt)
+            val book = Pack(name = name, color = entries.first().pack.color, accentText = "", verses = verses)
+            buildList {
+                add(BookRow.Header(name, entries.size, isFirst = i == 0))
+                if (tiles.isNotEmpty()) {
+                    add(BookRow.Review(name, learnt.ifEmpty { verses }, learnt.isNotEmpty(), learnt.size == verses.size))
+                }
+                tiles.forEachIndexed { t, row ->
+                    add(BookRow.Tiles(book, t * columns, row, isLast = t == tiles.lastIndex))
+                }
+            }
         }
         items(rows.size, key = { rows[it].key }) { i ->
             Column(
@@ -130,6 +148,7 @@ internal fun LazyListScope.bookSections(
                         if (!row.isFirst) RowDivider()
                         BookHeader(row.name, row.count, row.name == expanded) { onToggle(row.name) }
                     }
+                    is BookRow.Review -> ReviewButton(row) { onReview(row.name, row.verses) }
                     is BookRow.Tiles -> Row(
                         Modifier
                             .fillMaxWidth()
@@ -137,8 +156,10 @@ internal fun LazyListScope.bookSections(
                             .height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(BookTileGap),
                     ) {
-                        row.entries.forEach { entry ->
-                            VerseTile(entry, Modifier.weight(1f).fillMaxHeight()) { onOpen(entry.pack, entry.index) }
+                        row.entries.forEachIndexed { t, entry ->
+                            VerseTile(entry, Modifier.weight(1f).fillMaxHeight()) {
+                                onOpen(row.book, row.first + t, entry.pack)
+                            }
                         }
                         repeat(columns - row.entries.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -149,13 +170,24 @@ internal fun LazyListScope.bookSections(
 }
 
 @Composable
+private fun ReviewButton(row: BookRow.Review, onClick: () -> Unit) {
+    val count = row.verses.size
+    val modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+    when {
+        !row.hasLearnt -> QuietButton("Practise ${Wording.verses(count)}", modifier, fills = true, onClick = onClick)
+        row.isWhole -> PrimaryButton("Review ${Wording.verses(count)}", modifier, onClick = onClick)
+        else -> PrimaryButton("Review $count learnt ${if (count == 1) "verse" else "verses"}", modifier, onClick = onClick)
+    }
+}
+
+@Composable
 private fun VerseTile(entry: BookEntry, modifier: Modifier, onClick: () -> Unit) {
     val colors = AppTheme.colors
     val verse = entry.verse
     Column(
         modifier
             .semantics(mergeDescendants = true) {}
-            .pressable(label = "Open ${entry.pack.name}", onClick = onClick)
+            .pressable(label = "Open ${entry.verse.book}", onClick = onClick)
             .outlined()
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

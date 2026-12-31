@@ -222,6 +222,7 @@ struct SubmitAnswerRow: View {
                     .studyActionLabel(foreground: canSubmit ? AppColour.onInk : AppColour.grey,
                                       background: canSubmit ? AppColour.ink : AppColour.quiet)
             }
+            .keyboardShortcut(.return, modifiers: .command)
             .disabled(!canSubmit)
         }
     }

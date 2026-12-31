@@ -157,6 +157,7 @@ fun PouchScreen(
     startIndex: Int,
     shelf: (() -> Rect)? = null,
     animatesPouch: Boolean = true,
+    savesPlace: Boolean = true,
     onClosed: () -> Unit,
 ) {
     val bibleVersion = BibleVersion.saved()
@@ -264,7 +265,7 @@ fun PouchScreen(
     LaunchedEffect(Unit) { c.appeared() }
     DisposableEffect(Unit) {
         onDispose {
-            c.verses.getOrNull(c.index)?.let { PackPositions.save(it, packName) }
+            if (savesPlace) c.verses.getOrNull(c.index)?.let { PackPositions.save(it, packName) }
         }
     }
 

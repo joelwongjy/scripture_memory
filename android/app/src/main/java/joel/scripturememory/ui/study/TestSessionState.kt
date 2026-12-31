@@ -99,7 +99,7 @@ internal class TestSessionState(
     val sessionTitle: String
         get() = when (session.kind) {
             SessionKind.srs -> if (session.round > 1) "Review again" else "Review"
-            SessionKind.pack -> "Practice"
+            SessionKind.pack -> session.book ?: "Practice"
             SessionKind.custom -> "Quiz"
         }
 
@@ -451,7 +451,7 @@ internal class TestSessionState(
                     dueCards = dueCards,
                     knownCards = knownCards,
                     reviewedToday = if (isReview) SRSStore.shared.reviewedToday() else 0,
-                    pack = if (session.kind == SessionKind.pack) vm.verses.firstOrNull()?.packName else null,
+                    pack = if (session.kind == SessionKind.pack && session.book == null) vm.verses.firstOrNull()?.packName else null,
                     entry = session.entry,
                 ),
             ),

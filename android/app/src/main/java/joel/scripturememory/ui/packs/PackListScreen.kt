@@ -59,7 +59,9 @@ import joel.scripturememory.model.Pack
 import joel.scripturememory.model.PackPositions
 import joel.scripturememory.model.PackPreferencesStore
 import joel.scripturememory.model.PackSource
+import joel.scripturememory.model.TestSession
 import joel.scripturememory.model.UserPackStore
+import joel.scripturememory.model.Verse
 import joel.scripturememory.model.VerseSearch
 import joel.scripturememory.system.Analytics
 import joel.scripturememory.system.HapticEngine
@@ -78,6 +80,7 @@ import joel.scripturememory.ui.components.outlined
 import joel.scripturememory.ui.components.pressable
 import joel.scripturememory.ui.home.RoundSymbolButton
 import joel.scripturememory.ui.pouch.PouchScreen
+import joel.scripturememory.ui.study.TestSessionScreen
 import joel.scripturememory.ui.theme.AppLayout
 import joel.scripturememory.ui.theme.AppMotion
 import joel.scripturememory.ui.theme.AppTheme
@@ -215,10 +218,17 @@ fun PackListScreen() {
         }
     }
 
-    fun openFromBook(pack: Pack, index: Int) {
-        Analytics.log(AnalyticsEvent.PackOpened(pack.name, PackSource.books))
-        covers.present("pack-${pack.id}-$index") { dismiss ->
-            PouchScreen(pack, index, animatesPouch = false, onClosed = dismiss)
+    fun openFromBook(book: Pack, index: Int, source: Pack) {
+        Analytics.log(AnalyticsEvent.PackOpened(source.name, PackSource.books))
+        covers.present("book-${book.id}-$index") { dismiss ->
+            PouchScreen(book, index, animatesPouch = false, savesPlace = false, onClosed = dismiss)
+        }
+    }
+
+    fun reviewBook(book: String, verses: List<Verse>) {
+        val session = TestSession.bookReview(book, verses)
+        covers.present("review-${session.id}") { dismiss ->
+            TestSessionScreen(session, onSessionEnded = dismiss, onClose = dismiss)
         }
     }
 
@@ -350,6 +360,8 @@ fun PackListScreen() {
                             }
                         }
                     },
+                    isLearnt = learning::isLearnt,
+                    onReview = ::reviewBook,
                     onOpen = ::openFromBook,
                     columns = bookColumns,
                 )

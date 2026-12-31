@@ -200,13 +200,14 @@ struct TestSetupView: View {
     }
 
     private var shortcutPills: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(shortcuts, id: \.title) { shortcut in
                     shortcutPill(shortcut.title, verses: shortcut.verses)
                 }
             }
         }
+        .scrollIndicators(.never)
         .scrollClipDisabled()
         .listRowSeparator(.hidden)
         .appListRow(vertical: 4)
@@ -216,11 +217,12 @@ struct TestSetupView: View {
     @ViewBuilder
     private var deselectAllButton: some View {
         if !selectedVerseIds.isEmpty {
-            Button("Deselect all") {
+            BarPill {
                 selectedVerseIds = []
                 HapticEngine.light()
+            } label: {
+                Text("Deselect all")
             }
-            .buttonStyle(PillButtonStyle())
         }
     }
 

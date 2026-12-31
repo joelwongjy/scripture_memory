@@ -179,7 +179,7 @@ struct VerseEditorView: View {
                 .onSubmit { focus = nil }
                 .fieldRow()
             if !bookSuggestions.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(bookSuggestions, id: \.usfm) { book in
                             Button(book.name) { referenceText = BibleReference.replacingBook(in: referenceText, with: book) }
@@ -188,6 +188,7 @@ struct VerseEditorView: View {
                     }
                     .padding(1)
                 }
+                .scrollIndicators(.never)
                 .listRowSeparator(.hidden)
             }
             Menu {

@@ -57,7 +57,28 @@ struct RoundButtonStyle: ButtonStyle {
 struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .pillLook()
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(AppMotion.repeated, value: configuration.isPressed)
+    }
+}
+
+struct BarPill<Label: View>: View {
+    let action: () -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        if Desktop.isMac {
+            label.pillLook().onTapGesture(perform: action).accessibilityAddTraits(.isButton)
+        } else {
+            Button(action: action) { label }.buttonStyle(PillButtonStyle())
+        }
+    }
+}
+
+extension View {
+    func pillLook() -> some View {
+        font(.subheadline.weight(.semibold))
             .foregroundStyle(AppColour.ink)
             .lineLimit(1)
             .fixedSize()
@@ -65,8 +86,6 @@ struct PillButtonStyle: ButtonStyle {
             .frame(minHeight: AppLayout.barButtonSize)
             .background(AppColour.quiet, in: Capsule())
             .contentShape(Capsule().inset(by: -4))
-            .scaleEffect(configuration.isPressed ? 0.95 : 1)
-            .animation(AppMotion.repeated, value: configuration.isPressed)
     }
 }
 
@@ -160,10 +179,10 @@ struct BarItem<Content: View>: ToolbarContent {
 
     var body: some ToolbarContent {
         if #available(iOS 26, *) {
-            ToolbarItem(placement: placement) { content.modifier(PageMarginAligned(edge: edge)) }
+            ToolbarItem(placement: placement) { content.keptWhole(edge).modifier(PageMarginAligned(edge: edge)) }
                 .sharedBackgroundVisibility(.hidden)
         } else {
-            ToolbarItem(placement: placement) { content }
+            ToolbarItem(placement: placement) { content.keptWhole(edge) }
         }
     }
 }
@@ -299,7 +318,7 @@ extension View {
         if #available(iOS 26, *) { modifier(SolidTopEdge()) } else { self }
     }
 
-    func pageBar() -> some View { solidTopEdge().inlineBar() }
+    func pageBar() -> some View { solidTopEdge().inlineBar().barInWindow() }
 
     @ViewBuilder private func inlineBar() -> some View {
         #if compiler(>=6.4)

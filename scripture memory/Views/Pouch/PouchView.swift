@@ -18,6 +18,7 @@ struct PouchView: View {
     /// Unfolds, fans out and folds shut. Off, the pack opens on its list and
     /// closes with the screen, as it does with Reduce Motion.
     let animatesPouch: Bool
+    let savesPlace: Bool
 
     @State private var index: Int
     @State private var openness: CGFloat
@@ -85,6 +86,7 @@ struct PouchView: View {
     }
 
     init(pack: Pack, startIndex: Int, shelf: (() -> CGRect)? = nil, animatesPouch: Bool = true,
+         savesPlace: Bool = true,
          onPutBack: (() -> Void)? = nil) {
         let reduce = AppMotion.reduceMotion || !animatesPouch
         let start = min(max(startIndex, 0), max(pack.verses.count - 1, 0))
@@ -92,6 +94,7 @@ struct PouchView: View {
         self.shelf = shelf
         self.onPutBack = onPutBack
         self.animatesPouch = animatesPouch
+        self.savesPlace = savesPlace
         _index = State(initialValue: start)
         _listIndex = State(initialValue: reduce ? start : nil)
         _openness = State(initialValue: reduce ? 1 : 0)
@@ -138,7 +141,7 @@ struct PouchView: View {
             if phase == .active { openTime.resume() } else { openTime.pause() }
         }
         .onDisappear {
-            if verses.indices.contains(index) { PackPositions.save(verses[index], inPack: pack.name) }
+            if savesPlace, verses.indices.contains(index) { PackPositions.save(verses[index], inPack: pack.name) }
         }
     }
 

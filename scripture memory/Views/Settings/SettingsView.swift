@@ -237,15 +237,17 @@ struct SettingsView: View {
                 rowLabel("Cards", "rectangle.on.rectangle")
             }
             .pickerStyle(.menu)
-            NavigationLink {
-                AppIconPickerView()
-            } label: {
-                HStack(spacing: 8) {
-                    rowLabel("App icon", "square.grid.2x2")
-                    Spacer()
-                    Text(appIcon.settingsSummary)
-                        .foregroundStyle(AppColour.grey)
-                        .lineLimit(1)
+            if appIcon.canChange {
+                NavigationLink {
+                    AppIconPickerView()
+                } label: {
+                    HStack(spacing: 8) {
+                        rowLabel("App icon", "square.grid.2x2")
+                        Spacer()
+                        Text(appIcon.settingsSummary)
+                            .foregroundStyle(AppColour.grey)
+                            .lineLimit(1)
+                    }
                 }
             }
         }

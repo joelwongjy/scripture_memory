@@ -169,7 +169,7 @@ enum class VerseActionSource {
 }
 
 enum class PracticeEntry {
-    titleButton, sideButton, cardMenu;
+    titleButton, sideButton, cardMenu, book;
 
     val rawValue: String get() = name
 }
