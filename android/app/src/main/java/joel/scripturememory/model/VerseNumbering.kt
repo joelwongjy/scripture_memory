@@ -89,4 +89,11 @@ object VerseNumbering {
         val pack = packCode(verse.packName)
         return if (verse.subpack.isEmpty()) "$pack-$position" else "$pack ${verse.subpack}-$position"
     }
+
+    fun place(verse: Verse, packs: List<Pack>): String? {
+        val pack = packs.firstOrNull { it.name == verse.packName } ?: return null
+        val index = pack.verses.indexOfFirst { it.srsKey == verse.srsKey }
+        if (index < 0) return null
+        return code(verse).takeIf { pack.name != "5 Assurances" } ?: "${pack.name} ${index + 1}"
+    }
 }

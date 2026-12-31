@@ -22,12 +22,19 @@ class ContestStore(private val defaults: AppDefaults) {
         val verses = verses(upTo.srsKey, packs)
         val picked = VerseDraw.pickSeparate(count, verses.map { it.passage }).map { verses[it].srsKey }
         if (picked.isEmpty()) return
-        val isWholePack = packs.any { it.verses.lastOrNull()?.srsKey == upTo.srsKey }
         test = ContestTest(
-            if (isWholePack) upTo.packName.replace(" · ", ": ") else "${upTo.book} ${upTo.reference}",
+            place(upTo.srsKey) ?: "${upTo.book} ${upTo.reference}",
             upTo.srsKey,
             picked,
         )
+    }
+
+    fun upTo(test: ContestTest): String = place(test.lastKey) ?: test.upTo
+
+    private fun place(key: String): String? {
+        val packs = BibleVersion.saved().bundledPacks + UserPackStore.packs
+        return packs.firstNotNullOfOrNull { pack -> pack.verses.firstOrNull { it.srsKey == key } }
+            ?.let { VerseNumbering.place(it, packs) }
     }
 
     companion object {

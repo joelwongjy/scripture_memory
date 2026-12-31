@@ -24,7 +24,7 @@ struct GroupCard: View {
 
     private var contestDetail: String {
         guard let test = contest.test else { return "Write 15 from memory" }
-        return "\(Wording.verses(test.keys.count)), up to \(test.upTo.replacingOccurrences(of: " ", with: "\u{00A0}"))"
+        return "\(Wording.verses(test.keys.count)), up to \(contest.upTo.replacingOccurrences(of: " ", with: "\u{00A0}"))"
     }
 
     private func tile(_ title: String, detail: String, action: @escaping () -> Void,

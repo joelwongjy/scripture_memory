@@ -29,7 +29,7 @@ import joel.scripturememory.ui.theme.isAccessibilityTextSize
 @Composable
 internal fun GroupCard(onContest: () -> Unit, onDraw: () -> Unit) {
     val detail = ContestStore.shared.test
-        ?.let { "${Wording.verses(it.keys.size)}, up to ${it.upTo.replace(' ', '\u00A0')}" }
+        ?.let { "${Wording.verses(it.keys.size)}, up to ${ContestStore.shared.upTo(it).replace(' ', '\u00A0')}" }
         ?: "Write 15 from memory"
     val draw = @Composable { modifier: Modifier ->
         Tile("Verse Draw", "A random verse from any pack", onDraw, modifier) { VerseCardFan() }
