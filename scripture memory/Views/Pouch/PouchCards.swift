@@ -313,7 +313,7 @@ struct PackRecallCard: View {
             Text("\(verse.book) \(verse.reference)")
                 .font(CardFont.font(verse.isPrintedDEP ? .printBody : .body, size: width * 0.064))
                 .foregroundStyle(PouchInk.body)
-            Text("Tap to reveal")
+            Text("\(Desktop.tap) to reveal")
                 .font(.custom(AppFont.family, fixedSize: width * 0.036).weight(.medium))
                 .foregroundStyle(AppColour.grey)
         }

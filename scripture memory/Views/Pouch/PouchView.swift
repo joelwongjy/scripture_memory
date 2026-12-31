@@ -128,7 +128,7 @@ struct PouchView: View {
         }
         .onAppear { appeared() }
         .sheet(isPresented: $editingPack) {
-            if let id = pack.userPackID { PackEditorView(packID: id).closeHaptic() }
+            if let id = pack.userPackID { PackEditorView(packID: id).roomySheetOnMac().closeHaptic() }
         }
         .onChange(of: verses.count) { _, count in
             expanded = nil

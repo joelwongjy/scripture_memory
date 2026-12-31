@@ -52,7 +52,7 @@ struct PackEditorView: View {
                 }
             }
             .sheet(item: $verseSheet) { sheet in
-                if let packID { VerseEditorView(packID: packID, editing: sheet.verse).closeHaptic() }
+                if let packID { VerseEditorView(packID: packID, editing: sheet.verse).roomySheetOnMac().closeHaptic() }
             }
             .alert("Delete \(pack?.name ?? "this pack")?", isPresented: $confirmDelete) {
                 Button("Cancel", role: .cancel) {}

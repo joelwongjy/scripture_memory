@@ -6,7 +6,8 @@ struct VerseSearchView: View {
     @AppStorage(BibleVersion.storageKey) private var bibleVersion: BibleVersion = .niv84
     @ObservedObject private var packPrefs = PackPreferencesStore.shared
 
-    let searchText: String
+    @Binding var searchText: String
+    @FocusState private var isSearching: Bool
     @State private var opened: OpenedVerse?
 
     private struct OpenedVerse: Identifiable {
@@ -35,6 +36,9 @@ struct VerseSearchView: View {
                 VerseSearchNoResults(query: searchText)
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if Desktop.isMac { searchBar }
+        }
         .scrollDismissesKeyboard(.immediately)
         .tabTitle("Search")
         .analyticsScreen(.search)
@@ -50,5 +54,38 @@ struct VerseSearchView: View {
             PouchView(pack: item.pack, startIndex: item.index, animatesPouch: false)
                 .presentationBackground(AppColour.page)
         }
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .fontWeight(.semibold)
+                .foregroundStyle(AppColour.ink)
+                .accessibilityHidden(true)
+            TextField("Search verses", text: $searchText,
+                      prompt: Text("Words, reference or title").foregroundStyle(AppColour.grey))
+                .textFieldStyle(.plain)
+                .foregroundStyle(AppColour.ink)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .focused($isSearching)
+            if !searchText.isEmpty {
+                Button { searchText = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(AppColour.grey)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .font(.body)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+        .fieldBox(isFocused: isSearching)
+        .contentShape(.rect)
+        .onTapGesture { isSearching = true }
+        .padding(.horizontal, AppLayout.screenMargin)
+        .padding(.vertical, 8)
+        .background(AppColour.page)
+        .onAppear { isSearching = true }
     }
 }

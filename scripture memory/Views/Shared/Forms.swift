@@ -163,12 +163,13 @@ struct LabelledChoice: View {
 
 struct InkSwitchStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Toggle(configuration).toggleStyle(.switch).tint(AppColour.switchOn).padding(.trailing, 2)
+        Toggle(configuration).toggleStyle(.switch).tint(AppColour.switchOn).padding(.trailing, Desktop.isMac ? -7 : 2)
     }
 }
 
 struct AppList<Content: View>: View {
     @State private var system = SystemMarginReader.latest
+    @State private var gutter: CGFloat = 0
     @ViewBuilder var content: Content
 
     private var trailingGap: CGFloat { AppLayout.screenMargin - system.trailing }
@@ -190,7 +191,8 @@ struct AppList<Content: View>: View {
         .padding(.leading, AppLayout.screenMargin - system.leading)
         .contentMargins(.trailing, max(0, trailingGap), for: .scrollContent)
         .padding(.trailing, min(0, trailingGap))
-        .background { SystemMarginReader(margins: $system) }
+        .contentMargins(.trailing, -gutter, for: .scrollIndicators)
+        .background { SystemMarginReader(margins: $system, gutter: $gutter) }
         .toggleStyle(InkSwitchStyle())
         .environment(\.systemListMargins, rowMargins)
         .appPage()
@@ -237,11 +239,13 @@ extension View {
 private struct SystemMarginReader: UIViewRepresentable {
     static var latest = NSDirectionalEdgeInsets(top: 0, leading: AppLayout.screenMargin, bottom: 0, trailing: AppLayout.screenMargin)
     @Binding var margins: NSDirectionalEdgeInsets
+    @Binding var gutter: CGFloat
 
     func makeUIView(context: Context) -> Reader {
         let view = Reader()
         view.isUserInteractionEnabled = false
         view.onChange = { margins = $0 }
+        view.onGutter = { if gutter != $0 { gutter = $0 } }
         return view
     }
 
@@ -249,14 +253,25 @@ private struct SystemMarginReader: UIViewRepresentable {
 
     final class Reader: UIView {
         var onChange: (NSDirectionalEdgeInsets) -> Void = { _ in }
+        var onGutter: (CGFloat) -> Void = { _ in }
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            setNeedsLayout()
+        }
 
         override func layoutSubviews() {
             super.layoutSubviews()
             var responder = next
             while let current = responder, !(current is UIViewController) { responder = current.next }
             guard let controller = responder as? UIViewController else { return }
-            let margins = controller.systemMinimumLayoutMargins
+            var margins = controller.systemMinimumLayoutMargins
             guard margins.leading > 0 else { return }
+            if Desktop.isMac {
+                let gutter = controller.view.safeAreaInsets.right
+                if gutter > 0 { margins.leading = AppLayout.screenMargin; margins.trailing = AppLayout.screenMargin }
+                DispatchQueue.main.async { self.onGutter(gutter) }
+            }
             SystemMarginReader.latest = margins
             DispatchQueue.main.async { self.onChange(margins) }
         }
