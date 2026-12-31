@@ -1,1 +1,1 @@
-Contest tests now start at the verse you're learning. Verse Draw packs follow your finger as you scroll. In Books, opening one book closes the last.
+Review a whole book: open Books, pick a book, and review the verses you've learnt from it.
