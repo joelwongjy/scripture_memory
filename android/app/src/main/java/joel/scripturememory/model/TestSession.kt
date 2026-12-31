@@ -10,6 +10,7 @@ data class TestSession(
     val round: Int = 1,
     val startIndex: Int = 0,
     val entry: PracticeEntry? = null,
+    val book: String? = null,
     val id: UUID = UUID.randomUUID(),
 ) {
     companion object {
@@ -17,6 +18,9 @@ data class TestSession(
             if (start !in verses.indices) return null
             return TestSession(verses, SessionKind.pack, startIndex = start, entry = entry)
         }
+
+        fun bookReview(book: String, verses: List<Verse>): TestSession =
+            TestSession(verses, SessionKind.pack, entry = PracticeEntry.book, book = book)
 
         fun dailyReview(
             activePacks: List<Pack>,

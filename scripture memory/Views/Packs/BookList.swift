@@ -15,7 +15,10 @@ struct BookList: View {
     let packs: [Pack]
     let scroller: ScrollViewProxy
     @Binding var glide: CGFloat
-    let onOpen: (Pack, Int) -> Void
+    let onOpen: (_ book: Pack, _ index: Int, _ source: Pack) -> Void
+    let onReview: (_ book: String, _ verses: [Verse]) -> Void
+
+    @ObservedObject private var learning = LearningStore.shared
 
     @ScaledMetric(relativeTo: .footnote) private var tileWidth: CGFloat = 148
     @State private var expanded: String?
@@ -29,7 +32,6 @@ struct BookList: View {
     private struct Entry: Identifiable {
         let verse: Verse
         let pack: Pack
-        let index: Int
         var id: String { verse.srsKey }
     }
 
@@ -48,8 +50,15 @@ struct BookList: View {
                         if book.name != shelf.books.first?.name { divider }
                         bookRow(book.name, count: book.entries.count)
                         if expanded == book.name {
+                            reviewButton(book.name, book.entries.map(\.verse))
+                                .padding(.bottom, 16)
                             LazyVGrid(columns: columns, spacing: 8) {
-                                ForEach(book.entries) { verseTile($0) }
+                                ForEach(Array(book.entries.enumerated()), id: \.element.id) { i, entry in
+                                    verseTile(entry) {
+                                        onOpen(Pack(name: book.name, color: entry.pack.color, accentText: "",
+                                                    verses: book.entries.map(\.verse)), i, entry.pack)
+                                    }
+                                }
                             }
                             .padding(.bottom, 20)
                         }
@@ -64,7 +73,7 @@ struct BookList: View {
 
     private var shelves: [Shelf] {
         let entries = packs.flatMap { pack in
-            pack.verses.enumerated().map { Entry(verse: $0.element, pack: pack, index: $0.offset) }
+            pack.verses.map { Entry(verse: $0, pack: pack) }
         }
         let groups = BookGroup.groups(entries.map { (book: $0.verse.book, reference: $0.verse.reference) })
         return BookGroup.Testament.allCases.compactMap { testament in
@@ -125,10 +134,23 @@ struct BookList: View {
         }
     }
 
-    private func verseTile(_ entry: Entry) -> some View {
-        Button {
-            onOpen(entry.pack, entry.index)
-        } label: {
+    @ViewBuilder
+    private func reviewButton(_ name: String, _ verses: [Verse]) -> some View {
+        let learnt = verses.filter(learning.isLearnt)
+        if learnt.isEmpty {
+            Button("Practise \(Wording.verses(verses.count))") { onReview(name, verses) }
+                .buttonStyle(QuietButtonStyle())
+        } else {
+            PrimaryActionButton(title: learnt.count == verses.count
+                                ? "Review \(Wording.verses(learnt.count))"
+                                : "Review \(learnt.count) learnt \(learnt.count == 1 ? "verse" : "verses")") {
+                onReview(name, learnt)
+            }
+        }
+    }
+
+    private func verseTile(_ entry: Entry, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(entry.verse.reference)
@@ -150,6 +172,6 @@ struct BookList: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(entry.verse.book) \(entry.verse.reference), \(entry.verse.title)")
-        .accessibilityHint("Opens \(entry.pack.name)")
+        .accessibilityHint("Opens \(entry.verse.book)")
     }
 }

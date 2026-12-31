@@ -16,6 +16,7 @@ struct SubmitCardView: View {
     @FocusState.Binding var focusedField: SubmitField?
     var isCurrentLearning: Bool = false
     var showCardLabel:     Bool = true
+    var onReturn: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -56,6 +57,10 @@ struct SubmitCardView: View {
                 .font(CardFont.font(.body, size: 15))
                 .lineSpacing(5)
                 .focused($focusedField, equals: .verse)
+                .onKeyPress(.return) {
+                    onReturn()
+                    return .handled
+                }
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .padding(.horizontal, -5)

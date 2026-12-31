@@ -139,7 +139,7 @@ enum OwnPackSource: String { case newPack, ankiImport }
 enum OwnVerseSource: String { case typed, pasted, bundledText }
 enum PackCloseMethod: String { case edgeSwipe, closeButton }
 enum VerseActionSource: String { case card, menu }
-enum PracticeEntry: String { case titleButton, sideButton, cardMenu }
+enum PracticeEntry: String { case titleButton, sideButton, cardMenu, book }
 
 enum StudySessionKind: String {
     case review, extraRound, quiz, practice

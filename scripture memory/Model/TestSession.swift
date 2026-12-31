@@ -17,12 +17,17 @@ struct TestSession: Identifiable {
     /// The card it opens on.
     var startIndex = 0
     var entry: PracticeEntry?
+    var book: String?
 }
 
 extension TestSession {
     static func practice(_ verses: [Verse], from start: Int, entry: PracticeEntry) -> TestSession? {
         guard verses.indices.contains(start) else { return nil }
         return TestSession(verses: verses, kind: .pack, startIndex: start, entry: entry)
+    }
+
+    static func bookReview(_ book: String, verses: [Verse]) -> TestSession {
+        TestSession(verses: verses, kind: .pack, entry: .book, book: book)
     }
 
     /// Today's review across `activePacks`, or `nil` when nothing is due.

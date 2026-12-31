@@ -20,6 +20,7 @@ struct PackListView: View {
     @State private var knownPackIDs: [String] = UserPackStore.shared.userPacks.map(\.id)
 
     @State private var opened:        OpenedPack?       = nil
+    @State private var bookReview:    TestSession?      = nil
     @State private var searchText:    String            = ""
     @State private var showOrganizer: Bool              = false
     @State private var tileFrames                       = TileFrames()
@@ -46,6 +47,7 @@ struct PackListView: View {
         /// Its tile's frame, to fly out of and back into.
         var origin: CGRect?
         var fromSearch = false
+        var isBook = false
         var id: String { "\(pack.id)-\(index)" }
     }
 
@@ -64,7 +66,7 @@ struct PackListView: View {
     var body: some View {
         MountAfterFirstFrame {
             if searchText.isEmpty {
-                pages
+                pagesWithReview
             } else {
                 ScrollView {
                     let results = VerseSearch.results(for: searchText, in: visiblePacks)
@@ -131,9 +133,16 @@ struct PackListView: View {
             PouchView(pack: item.pack, startIndex: item.index,
                       shelf: item.origin.map { origin in { tileFrames.byPack[item.pack.id] ?? origin } },
                       animatesPouch: !item.fromSearch,
+                      savesPlace: !item.isBook,
                       onPutBack: { withoutPresentationAnimation { opened = nil } })
                 .presentationBackground(item.origin == nil ? AnyShapeStyle(AppColour.page)
                                                             : AnyShapeStyle(Color.clear))
+        }
+    }
+
+    private var pagesWithReview: some View {
+        pages.fullScreenCover(item: $bookReview) { session in
+            TestSessionView(session: session, onSessionEnded: { bookReview = nil }).closeHaptic()
         }
     }
 
@@ -150,7 +159,9 @@ struct PackListView: View {
                         packGrid
                     }
                     pageScroll(.books, in: geo) { scroller in
-                        BookList(packs: visiblePacks, scroller: scroller, glide: $bookGlide, onOpen: openFromBook)
+                        BookList(packs: visiblePacks, scroller: scroller, glide: $bookGlide, onOpen: openFromBook) { book, verses in
+                            bookReview = .bookReview(book, verses: verses)
+                        }
                     }
                 }
                 .scrollTargetLayout()
@@ -158,7 +169,7 @@ struct PackListView: View {
             .scrollTargetBehavior(.paging)
             .defaultScrollAnchor(PackArrangement.saved() == .books ? .trailing : .leading)
             .scrollPosition(id: $page)
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .ignoresSafeArea(.container)
             .overlay(alignment: .top) {
                 AppColour.page
@@ -262,9 +273,9 @@ struct PackListView: View {
                   selection: Binding(get: { page ?? .packs }, set: { page = $0 }))
     }
 
-    private func openFromBook(_ pack: Pack, _ index: Int) {
-        Analytics.log(.packOpened(pack: pack.name, from: .books))
-        opened = OpenedPack(pack: pack, index: index, fromSearch: true)
+    private func openFromBook(_ book: Pack, _ index: Int, _ source: Pack) {
+        Analytics.log(.packOpened(pack: source.name, from: .books))
+        opened = OpenedPack(pack: book, index: index, fromSearch: true, isBook: true)
     }
 
     private func revealNewPack() {

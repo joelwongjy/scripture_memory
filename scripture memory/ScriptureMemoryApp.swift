@@ -31,6 +31,7 @@ struct ScriptureMemoryApp: App {
         WindowGroup {
             ContentView()
                 .font(.body)
+                .borderlessOnMac()
                 .task {
                     try? Tips.configure()
                     // Re-arm the week of daily reminders from saved settings, in
@@ -43,6 +44,7 @@ struct ScriptureMemoryApp: App {
                     await VerseCatalog.refreshIfNeeded()
                 }
         }
+        .commands { TabCommands() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 AppIconManager.shared.syncWithCurrentPack()

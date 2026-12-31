@@ -16,6 +16,7 @@ struct ContentView: View {
     /// conflict, so onboarding and widget deep-links share this.
     @State private var cover: ActiveCover?
     @State private var searchText = ""
+    @ObservedObject private var tabs = AppTabs.shared
     @State private var widgetSync: Task<Void, Never>?
     @State private var ankiFile: OpenedFile?
     @State private var startingVerse: ActiveCover?
@@ -34,7 +35,7 @@ struct ContentView: View {
     }
 
     var body: some View {
-        tabs
+        tabView
         .fullScreenCover(item: $cover, onDismiss: openStartingVerse) { c in
             Group {
                 switch c {
@@ -51,6 +52,7 @@ struct ContentView: View {
             .closeHaptic()
         }
         .onAppear {
+            limitWindowSize()
             syncWidget()
             if !hasOnboarded {
                 if hasRestoredProgress {
@@ -106,6 +108,13 @@ struct ContentView: View {
         }
     }
 
+    private func limitWindowSize() {
+        guard Desktop.isMac else { return }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.sizeRestrictions?.minimumSize = CGSize(width: 480, height: 680)
+        }
+    }
+
     private func finishOnboarding() {
         hasOnboarded = true
         guard let verse = learning.currentVerse,
@@ -145,29 +154,33 @@ struct ContentView: View {
     /// The app's tabs. From iOS 18 search is a tab of its own, which iOS 26
     /// draws as the search button beside the tab bar.
     @ViewBuilder
-    private var tabs: some View {
+    private var tabView: some View {
         if #available(iOS 18, *) {
-            TabView {
-                Tab("Home", systemImage: "house.fill") { NavigationStack { HomeView() } }
-                Tab { NavigationStack { PackListView() } } label: { packsLabel }
-                Tab("Quiz", systemImage: "checkmark.circle.fill") { NavigationStack { TestSetupView() } }
-                Tab("Settings", systemImage: "gearshape") { NavigationStack { SettingsView() } }
-                Tab(role: .search) {
+            TabView(selection: $tabs.selected) {
+                Tab("Home", systemImage: "house.fill", value: AppTab.home) { NavigationStack { HomeView() } }
+                Tab(value: AppTab.packs) { NavigationStack { PackListView() } } label: { packsLabel }
+                Tab("Quiz", systemImage: "checkmark.circle.fill", value: AppTab.quiz) { NavigationStack { TestSetupView() } }
+                Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { NavigationStack { SettingsView() } }
+                Tab(value: AppTab.search, role: .search) {
                     NavigationStack { VerseSearchView(searchText: searchText) }
                         .searchable(text: $searchText, prompt: "Search verses")
                 }
             }
             .modifier(SearchOnTabSelection())
         } else {
-            TabView {
+            TabView(selection: $tabs.selected) {
                 NavigationStack { HomeView() }
                     .tabItem { Label("Home", systemImage: "house.fill") }
+                    .tag(AppTab.home)
                 NavigationStack { PackListView() }
                     .tabItem { packsLabel }
+                    .tag(AppTab.packs)
                 NavigationStack { TestSetupView() }
                     .tabItem { Label("Quiz", systemImage: "checkmark.circle.fill") }
+                    .tag(AppTab.quiz)
                 NavigationStack { SettingsView() }
                     .tabItem { Label("Settings", systemImage: "gearshape") }
+                    .tag(AppTab.settings)
             }
         }
     }

@@ -635,7 +635,8 @@ private fun BottomControls(state: TestSessionState, isShort: Boolean, compactSum
         ) { summary ->
             if (summary) {
                 SessionCompletePanel(
-                    vm, studyMode, compact = compactSummary, onRetry = state::retrySession, onDone = state::finishSession,
+                    vm, studyMode, compact = compactSummary, isBookReview = state.session.book != null,
+                    onRetry = state::retrySession, onDone = state::finishSession,
                 )
             } else {
                 CardControlBand(state)

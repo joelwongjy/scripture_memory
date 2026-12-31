@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 struct SettingsView: View {
-    @AppStorage(StudyMode.storageKey)          private var studyMode:    StudyMode    = .firstLetter
+    @AppStorage(StudyMode.storageKey)          private var studyMode:    StudyMode    = .standard
     @AppStorage(BibleVersion.storageKey)       private var bibleVersion: BibleVersion = .niv84
     @AppStorage(WordHints.storageKey) private var wordHints = WordHints.saved()
     @AppStorage(NewCardCap.amountKey) private var newCapAmount:  Int        = NewCardCap.fallback.amount
@@ -237,15 +237,17 @@ struct SettingsView: View {
                 rowLabel("Cards", "rectangle.on.rectangle")
             }
             .pickerStyle(.menu)
-            NavigationLink {
-                AppIconPickerView()
-            } label: {
-                HStack(spacing: 8) {
-                    rowLabel("App icon", "square.grid.2x2")
-                    Spacer()
-                    Text(appIcon.settingsSummary)
-                        .foregroundStyle(AppColour.grey)
-                        .lineLimit(1)
+            if appIcon.canChange {
+                NavigationLink {
+                    AppIconPickerView()
+                } label: {
+                    HStack(spacing: 8) {
+                        rowLabel("App icon", "square.grid.2x2")
+                        Spacer()
+                        Text(appIcon.settingsSummary)
+                            .foregroundStyle(AppColour.grey)
+                            .lineLimit(1)
+                    }
                 }
             }
         }

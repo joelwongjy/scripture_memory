@@ -10,7 +10,7 @@ struct TestSessionView: View {
     @StateObject private var speech: SpeechRecognizer = SpeechRecognizer()
     @ObservedObject private var learning = LearningStore.shared
 
-    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .firstLetter
+    @AppStorage(StudyMode.storageKey) private var studyMode: StudyMode = .standard
     @AppStorage(WordHints.storageKey) private var wordHints = WordHints.saved()
     @AppStorage(WordHints.noticeKey) private var fadeNoticeSeen = false
     @State private var fadeNoticeVerse: Int?
@@ -47,6 +47,7 @@ struct TestSessionView: View {
     let sessionKind:    SessionKind
     let round:          Int
     let entry:          PracticeEntry?
+    let book:           String?
 
     // MARK: - Init
 
@@ -61,6 +62,7 @@ struct TestSessionView: View {
         self.sessionKind    = session.kind
         self.round          = session.round
         self.entry          = session.entry
+        self.book           = session.book
     }
 
     private var isReview: Bool { sessionKind == .srs }
@@ -70,7 +72,7 @@ struct TestSessionView: View {
     private var sessionTitle: String {
         switch sessionKind {
         case .srs:    return round > 1 ? "Review again" : "Review"
-        case .pack:   return "Practice"
+        case .pack:   return book ?? "Practice"
         case .custom: return "Quiz"
         }
     }
@@ -93,6 +95,8 @@ struct TestSessionView: View {
     }
 
     private var isEditing: Bool { isInputFocused || submitFocus != nil }
+
+    private var movesWithArrows: Bool { !isReview && studyMode != .submit && !showSessionSummary }
 
     private var isLastCard: Bool { vm.currentIndex >= vm.verses.count - 1 }
 
@@ -182,6 +186,13 @@ struct TestSessionView: View {
             .frame(width: columnWidth)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .keyCommand(.leftArrow, isEnabled: movesWithArrows && vm.currentIndex > 0) {
+            moveProgrammatically { vm.goBackward() }
+        }
+        .keyCommand(.rightArrow, isEnabled: movesWithArrows && !isLastCard) {
+            moveProgrammatically { vm.goForward() }
+        }
+        .keyCommand(.space, isEnabled: studyMode == .flashcards && !showSessionSummary) { vm.toggleAnswer() }
         .background(AppColour.page)
         .onGeometryChange(for: Bool.self) {
             StudyWindow.dropsTitle(height: $0.size.height, topInset: $0.safeAreaInsets.top)
@@ -262,6 +273,7 @@ struct TestSessionView: View {
             // On the leading edge so it stays reachable while the keyboard is up.
             BarItem(.leading) {
                 BarIconButton("Undo last rating", "arrow.uturn.backward", action: undoLastGrade)
+                    .keyboardShortcut("z")
                     .disabled(vm.gradedOrder.isEmpty)
             }
         }
@@ -281,7 +293,7 @@ struct TestSessionView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        if isEditing {
+        if isEditing, !Desktop.isMac {
             BarItem(.trailing) {
                 BarIconButton("Hide keyboard", "keyboard.chevron.compact.down") {
                     isInputFocused = false
@@ -376,7 +388,8 @@ struct TestSessionView: View {
                 result: interactive ? vm.submitResults[verse.id] : nil,
                 focusedField: $submitFocus,
                 isCurrentLearning: learning.isCurrent(verse),
-                showCardLabel: showsCardLabel
+                showCardLabel: showsCardLabel,
+                onReturn: { if vm.hasSubmitInput { submitAnswer() } }
             )
             .allowsHitTesting(interactive)
         } else {
@@ -433,7 +446,8 @@ struct TestSessionView: View {
     private func bottomControls(isShort: Bool, compactResult: Bool) -> some View {
         VStack(spacing: 12) {
             if showSessionSummary {
-                SessionCompletePanel(vm: vm, studyMode: studyMode, compact: compactResult, onRetry: retrySession, onDone: finishSession)
+                SessionCompletePanel(vm: vm, studyMode: studyMode, isBookReview: book != nil, compact: compactResult,
+                                     onRetry: retrySession, onDone: finishSession)
             } else {
                 cardControlBand
             }
@@ -521,6 +535,7 @@ struct TestSessionView: View {
             }
         }
         .buttonStyle(InkButtonStyle())
+        .keyboardShortcut(.defaultAction)
         .disabled(isLastCard)
     }
 
@@ -542,6 +557,7 @@ struct TestSessionView: View {
                         Text("Next")
                     }
                     .buttonStyle(InkButtonStyle())
+                    .keyboardShortcut(.defaultAction)
                     .disabled(isLastCard)
                             }
             }
@@ -551,14 +567,16 @@ struct TestSessionView: View {
                 canSubmit: vm.hasSubmitInput,
                 onToggleSpeech: toggleSpeech,
                 onHint: { vm.fillNextHintWord(startingWithVerse: submitFocus == .verse) },
-                onSubmit: {
-                    if speech.isListening { speech.stopListening() }
-                    let result = vm.handleSubmit()
-                    submitFocus = nil
-                    result?.isAllCorrect == true ? HapticEngine.success() : HapticEngine.error()
-                }
+                onSubmit: submitAnswer
             )
         }
+    }
+
+    private func submitAnswer() {
+        if speech.isListening { speech.stopListening() }
+        let result = vm.handleSubmit()
+        submitFocus = nil
+        result?.isAllCorrect == true ? HapticEngine.success() : HapticEngine.error()
     }
 
     // MARK: - Swipe Gesture
@@ -760,7 +778,7 @@ struct TestSessionView: View {
             }
         }
         if sessionKind == .pack {
-            start.pack = vm.verses.first?.packName
+            start.pack = book == nil ? vm.verses.first?.packName : nil
             start.entry = entry
         }
         Analytics.log(.sessionStarted(start))

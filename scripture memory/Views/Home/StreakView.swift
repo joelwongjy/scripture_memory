@@ -81,7 +81,7 @@ struct StreakView: View {
             }
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $page)
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .defaultScrollAnchor(.trailing)
         }
         .padding(AppLayout.cardPadding)

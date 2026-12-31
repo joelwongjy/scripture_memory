@@ -4,13 +4,14 @@ import SwiftUI
 struct SessionCompletePanel: View {
     @ObservedObject var vm: TestSessionViewModel
     let studyMode: StudyMode
+    var isBookReview = false
     let compact: Bool
     let onRetry: () -> Void
     let onDone: () -> Void
 
     private var result: some View {
         VStack(spacing: 6) {
-            Label(vm.kind == .pack ? "Practice complete" : "Quiz complete", systemImage: "checkmark.circle.fill")
+            Label(isBookReview ? "Review complete" : vm.kind == .pack ? "Practice complete" : "Quiz complete", systemImage: "checkmark.circle.fill")
                 .font(compact ? .headline : .title3.bold())
                 .foregroundStyle(AppColour.ink, AppColour.good)
 
@@ -29,7 +30,7 @@ struct SessionCompletePanel: View {
     }
 
     var body: some View {
-        let again = vm.kind == .pack ? "Practise again" : "Quiz again"
+        let again = isBookReview ? "Review again" : vm.kind == .pack ? "Practise again" : "Quiz again"
         VStack(spacing: 8) {
             result
                 .frame(maxHeight: compact ? nil : .infinity, alignment: .bottom)
@@ -53,5 +54,6 @@ struct SessionCompletePanel: View {
             Text("Done")
         }
         .buttonStyle(InkButtonStyle())
+        .keyboardShortcut(.defaultAction)
     }
 }
