@@ -1,1 +1,1 @@
-Review a whole book: open Books, pick a book, and review the verses you've learnt from it.
+In Books, Review always covers the verses you've learnt and Practise covers the whole book. Study cards now fit larger text sizes, and there's more space at the sides of every page.
