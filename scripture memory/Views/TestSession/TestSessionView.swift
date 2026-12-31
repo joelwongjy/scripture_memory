@@ -36,6 +36,7 @@ struct TestSessionView: View {
     @State private var loggedEnd             = false
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicType
     @Environment(\.scenePhase) private var scenePhase
 
     let onSessionEnded: (() -> Void)?
@@ -48,6 +49,7 @@ struct TestSessionView: View {
     let round:          Int
     let entry:          PracticeEntry?
     let book:           String?
+    let isLearntReview: Bool
 
     // MARK: - Init
 
@@ -63,6 +65,7 @@ struct TestSessionView: View {
         self.round          = session.round
         self.entry          = session.entry
         self.book           = session.book
+        self.isLearntReview = session.isLearntReview
     }
 
     private var isReview: Bool { sessionKind == .srs }
@@ -100,13 +103,20 @@ struct TestSessionView: View {
 
     private var isLastCard: Bool { vm.currentIndex >= vm.verses.count - 1 }
 
-    /// How far through the current card's words the user has typed, 0…1.
-    private var typingProgress: CGFloat {
+    private func pan(cardWidth: CGFloat, cardHeight: CGFloat, room: CGFloat) -> CGFloat {
         guard let verse = vm.currentVerse else { return 0 }
-        let total = verse.titleWords.count + verse.verseWords.count
-        guard total > 0 else { return 0 }
-        let typed = vm.revealedCount(for: verse.id, section: .title) + vm.revealedCount(for: verse.id, section: .verse)
-        return CGFloat(typed) / CGFloat(total)
+        guard !vm.isCardComplete else { return room - cardHeight }
+        let inner = CGSize(width: cardWidth - 2 * AppLayout.cardPadding, height: cardHeight - 2 * AppLayout.cardPadding)
+        let line: ClosedRange<CGFloat>
+        if studyMode == .submit {
+            guard vm.submitResults[verse.id] == nil else { return 0 }
+            line = SubmitCardLayout(verse: verse, size: inner, growth: dynamicType.studyGrowth)
+                .line(in: submitFocus ?? .title, typed: vm.verseInput)
+        } else {
+            line = StudyCardLayout(verse: verse, size: inner, growth: dynamicType.studyGrowth, hasLabel: showsCardLabel)
+                .line(in: vm.activeSection, revealed: vm.revealedCount(for: verse.id, section: vm.activeSection))
+        }
+        return -StudyWindow.pan(lineTop: line.lowerBound, lineBottom: line.upperBound, cardHeight: cardHeight, room: room)
     }
 
     // MARK: - Body
@@ -132,21 +142,29 @@ struct TestSessionView: View {
             VStack(spacing: 0) {
                 GeometryReader { area in
                     let room  = max(72, area.size.height - 12)
-                    let pans  = studyMode != .flashcards && isShort && room < cardHeight
-                    let cardH = pans ? cardHeight : min(cardHeight, room)
+                    let growth = dynamicType.studyGrowth
+                    let isCut = isShort && room < cardHeight
+                    let pans  = studyMode != .flashcards && (isCut || !vm.isCardAnswered)
+                        && StudyWindow.pans(normal: cardHeight, growth: growth, room: room, isShort: isShort)
+                    let fitH  = StudyWindow.grownHeight(normal: cardHeight, growth: growth, room: room)
+                    let cardH = pans ? StudyWindow.pannedHeight(normal: cardHeight, growth: growth) : fitH
+                    let peekH = pans && isCut ? cardH : fitH
+                    let offset = pans ? pan(cardWidth: cardWidth, cardHeight: cardH, room: room) : 0
                     ZStack {
-                        cardStack
+                        cardStack(pans: pans)
                             .frame(width: cardWidth, height: cardH)
+                            .offset(y: offset)
                         if isPeeking, let verse = vm.currentVerse {
                             AnswerCard(verse: verse, revealed: true)
-                                .frame(width: cardWidth, height: cardH)
+                                .frame(width: cardWidth, height: peekH)
+                                .offset(y: isCut ? offset : 0)
+                                .frame(height: cardH, alignment: .top)
                                 .allowsHitTesting(false)
                                 .transition(.opacity)
                                 .zIndex(100)
                         }
                     }
-                    .offset(y: pans ? (room - cardHeight) * typingProgress : 0)
-                    .animation(AppMotion.control, value: pans ? typingProgress : 0)
+                    .animation(AppMotion.control, value: offset)
                     .frame(width: cardWidth, height: pans ? room : nil, alignment: .top)
                     .modifier(ClipWhen(active: pans))
                     .overlay(alignment: .topTrailing) {
@@ -217,6 +235,7 @@ struct TestSessionView: View {
         .onChange(of: vm.currentIndex) { _, _ in
             if let verse = vm.currentVerse { onCardShown?(verse) }
             fadeNoticeVerse = nil
+            isPeeking = false
             vm.clearInputs()
             vm.resetDictation()
             if speech.isListening { speech.stopListening() }
@@ -232,6 +251,9 @@ struct TestSessionView: View {
             guard speech.isListening else { return }
             vm.applyDictation(text, to: speechTarget)
         }
+        .onChange(of: vm.isCardAnswered) { _, answered in
+            if answered { isPeeking = false }
+        }
         .onChange(of: isPeeking) { _, peeking in
             if peeking, let verse = vm.currentVerse { vm.notePeek(at: verse) }
         }
@@ -246,6 +268,11 @@ struct TestSessionView: View {
             try? await Task.sleep(for: .milliseconds(200))
             focusInput()
         }
+    }
+
+    private func speakAnswer() {
+        guard let verse = vm.currentVerse else { return }
+        AccessibilityNotification.Announcement("\(verse.spokenHeading). \(verse.verse)").post()
     }
 
     private func macCardRoom(_ cardHeight: CGFloat) -> CGFloat? {
@@ -310,7 +337,7 @@ struct TestSessionView: View {
 
     // MARK: - Card Stack
 
-    private var cardStack: some View {
+    private func cardStack(pans: Bool) -> some View {
         ZStack {
             if vm.currentIndex + 2 < vm.verses.count {
                 backgroundCard(at: vm.currentIndex + 2)
@@ -323,8 +350,9 @@ struct TestSessionView: View {
             }
             if let verse = vm.currentVerse {
                 let frontCard = makeCard(verse: verse, verseIndex: vm.currentIndex, interactive: true)
-                    .activityBadge(for: showSessionSummary || isShortWindow ? nil : verse)
+                    .activityBadge(for: showSessionSummary || isShortWindow || pans ? nil : verse, isSpokenAlone: true)
                     .modifier(CardDragPlacement(drag: drag, role: .front))
+                    .accessibilityHidden(isPeeking)
                     .zIndex(2)
                 // In Review a rating advances the queue and Undo goes back.
                 let swipingCard = frontCard.simultaneousGesture(swipeGesture, including: isReview ? .subviews : .all)
@@ -354,6 +382,7 @@ struct TestSessionView: View {
                         .modifier(CardDragPlacement(drag: drag, role: .previous))
                 }
                 .allowsHitTesting(false)
+                .accessibilityHidden(true)
                 .zIndex(3)
             }
         }
@@ -363,6 +392,7 @@ struct TestSessionView: View {
     private func backgroundCard(at index: Int) -> some View {
         if vm.verses.indices.contains(index) {
             makeCard(verse: vm.verses[index], verseIndex: index, interactive: false)
+                .accessibilityHidden(true)
         }
     }
 
@@ -381,7 +411,6 @@ struct TestSessionView: View {
 
         if studyMode == .flashcards {
             AnswerCard(verse: verse, revealed: vm.answerIsVisible(verse.id))
-                .accessibilityHidden(!interactive)
         } else if interactive, studyMode != .submit, vm.isCardComplete {
             AnswerCard(verse: verse, revealed: true)
         } else if showSubmitSurface {
@@ -451,7 +480,7 @@ struct TestSessionView: View {
     private func bottomControls(isShort: Bool, compactResult: Bool) -> some View {
         VStack(spacing: 12) {
             if showSessionSummary {
-                SessionCompletePanel(vm: vm, studyMode: studyMode, isBookReview: book != nil, compact: compactResult,
+                SessionCompletePanel(vm: vm, studyMode: studyMode, isReview: isLearntReview, compact: compactResult,
                                      onRetry: retrySession, onDone: finishSession)
             } else {
                 cardControlBand
@@ -492,7 +521,7 @@ struct TestSessionView: View {
     private var cardControlBand: some View {
         HStack(alignment: .center, spacing: StudyControlMetrics.rowSpacing) {
             if studyMode != .flashcards, !vm.isCardAnswered {
-                PeekHoldButton(isPeeking: $isPeeking)
+                PeekHoldButton(isPeeking: $isPeeking, onAccessiblePeek: speakAnswer)
                     .transition(.opacity)
             }
             Group {
@@ -826,6 +855,6 @@ struct TestSessionView: View {
 private struct ClipWhen: ViewModifier {
     let active: Bool
     func body(content: Content) -> some View {
-        if active { content.clipped() } else { content }
+        content.clipShape(Rectangle().inset(by: active ? 0 : -1000))
     }
 }

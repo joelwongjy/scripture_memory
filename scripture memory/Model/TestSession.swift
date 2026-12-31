@@ -18,6 +18,7 @@ struct TestSession: Identifiable {
     var startIndex = 0
     var entry: PracticeEntry?
     var book: String?
+    var isLearntReview = false
 }
 
 extension TestSession {
@@ -26,8 +27,8 @@ extension TestSession {
         return TestSession(verses: verses, kind: .pack, startIndex: start, entry: entry)
     }
 
-    static func bookReview(_ book: String, verses: [Verse]) -> TestSession {
-        TestSession(verses: verses, kind: .pack, entry: .book, book: book)
+    static func book(_ book: String, verses: [Verse], isLearntReview: Bool) -> TestSession {
+        TestSession(verses: verses, kind: .pack, entry: .book, book: book, isLearntReview: isLearntReview)
     }
 
     /// Today's review across `activePacks`, or `nil` when nothing is due.

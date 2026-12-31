@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
 private const val peekHintSeenKey = "peekHintSeen"
 
 @Composable
-fun PeekHoldButton(isPeeking: Boolean, onPeekChange: (Boolean) -> Unit) {
+fun PeekHoldButton(isPeeking: Boolean, onPeekChange: (Boolean) -> Unit, onAccessiblePeek: () -> Unit = {}) {
     val colors = AppTheme.colors
     var showHint by remember { mutableStateOf(false) }
 
@@ -81,9 +81,10 @@ fun PeekHoldButton(isPeeking: Boolean, onPeekChange: (Boolean) -> Unit) {
             Modifier
                 .size(StudyControlMetrics.buttonSize)
                 .semantics {
-                    contentDescription = "Peek at answer"
+                    contentDescription = if (isPeeking) "Hide answer" else "Peek at answer"
                     role = Role.Button
-                    onClick(label = "reveal the verse") {
+                    onClick(label = if (isPeeking) "hide the verse" else "reveal the verse") {
+                        if (!isPeeking) onAccessiblePeek()
                         press(!isPeeking)
                         true
                     }
@@ -112,13 +113,15 @@ fun PeekHoldButton(isPeeking: Boolean, onPeekChange: (Boolean) -> Unit) {
                 )
             }
         }
-        val hintLift = with(LocalDensity.current) { 34.dp.roundToPx() }
+        val density = LocalDensity.current
+        val hintGap = with(density) { 8.dp.roundToPx() }
+        val halfButton = with(density) { (StudyControlMetrics.buttonSize / 2).roundToPx() }
         AnimatedVisibility(
             visible = showHint,
             modifier = Modifier
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Int.MAX_VALUE, minHeight = 0))
-                    layout(0, 0) { placeable.place(-placeable.width / 2 + 0, -hintLift) }
+                    layout(0, 0) { placeable.place(-minOf(placeable.width / 2, halfButton), -placeable.height - hintGap) }
                 }
                 .wrapContentSize(unbounded = true),
             enter = fadeIn(AppMotion.movement()) +

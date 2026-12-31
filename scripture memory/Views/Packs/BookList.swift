@@ -16,7 +16,7 @@ struct BookList: View {
     let scroller: ScrollViewProxy
     @Binding var glide: CGFloat
     let onOpen: (_ book: Pack, _ index: Int, _ source: Pack) -> Void
-    let onReview: (_ book: String, _ verses: [Verse]) -> Void
+    let onStudy: (_ book: String, _ verses: [Verse], _ isLearntReview: Bool) -> Void
 
     @ObservedObject private var learning = LearningStore.shared
 
@@ -73,7 +73,7 @@ struct BookList: View {
                 if book.name != shelf.books.first?.name { divider }
                 bookRow(book.name, count: book.entries.count)
                 if expanded == book.name {
-                    reviewButton(book.name, book.entries.map(\.verse))
+                    studyButtons(book.name, book.entries.map(\.verse))
                         .padding(.bottom, 16)
                     LazyVGrid(columns: columns, spacing: 8) {
                         ForEach(Array(book.entries.enumerated()), id: \.element.id) { i, entry in
@@ -152,28 +152,32 @@ struct BookList: View {
         }
     }
 
-    @ViewBuilder
-    private func reviewButton(_ name: String, _ verses: [Verse]) -> some View {
+    private func studyButtons(_ name: String, _ verses: [Verse]) -> some View {
         let learnt = verses.filter(learning.isLearnt)
-        if learnt.isEmpty {
-            Button("Practise \(Wording.verses(verses.count))") { onReview(name, verses) }
-                .buttonStyle(QuietButtonStyle())
-        } else {
-            PrimaryActionButton(title: learnt.count == verses.count
-                                ? "Review \(Wording.verses(learnt.count))"
-                                : "Review \(learnt.count) learnt \(learnt.count == 1 ? "verse" : "verses")") {
-                onReview(name, learnt)
+        return EqualButtons {
+            if !learnt.isEmpty {
+                PrimaryActionButton(title: "Review \(learnt.count) learnt") { onStudy(name, learnt, true) }
+            }
+            if learnt.count < verses.count {
+                Button(verses.count == 1 ? "Practise 1 verse" : "Practise all \(verses.count)") { onStudy(name, verses, false) }
+                    .buttonStyle(QuietButtonStyle())
             }
         }
     }
 
     private func verseTile(_ entry: Entry, open: @escaping () -> Void) -> some View {
-        Button(action: open) {
+        let isLearnt = learning.isLearnt(entry.verse)
+        return Button(action: open) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(entry.verse.reference)
                         .font(.headline)
                         .foregroundStyle(AppColour.ink)
+                    if isLearnt {
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(AppColour.good)
+                    }
                     Spacer(minLength: 0)
                     PackBadge(pack: entry.pack, width: 32)
                 }
@@ -190,6 +194,7 @@ struct BookList: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(entry.verse.book) \(entry.verse.reference), \(entry.verse.title)")
+        .accessibilityValue(isLearnt ? "Learnt" : "")
         .accessibilityHint("Opens \(entry.verse.book)")
     }
 }

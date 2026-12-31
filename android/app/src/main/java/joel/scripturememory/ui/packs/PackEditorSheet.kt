@@ -213,6 +213,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                         ReorderableRows(
                             keys = listOf(addRowKey) + pack.verses.map { it.id },
                             reorder = reorder,
+                            fixedRows = 1,
                             onMove = { from, to ->
                                 store.moveVerses(pack.id, setOf(from - 1), maxOf(to - 1, 0))
                             },
@@ -226,7 +227,7 @@ fun PackEditorSheet(packID: String? = null, addsVerseOnOpen: Boolean = false, on
                                     editing = editingOrder,
                                     onOpen = { verseSheet = VerseSheet(verse) },
                                     onDelete = { deletingVerse = verse },
-                                    grip = { ReorderGrip(handle) },
+                                    grip = { ReorderGrip(handle, "${verse.book} ${verse.reference}") },
                                 )
                             }
                         }

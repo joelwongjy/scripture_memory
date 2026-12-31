@@ -114,8 +114,6 @@ internal class TestSessionState(
 
     val isLastCard: Boolean get() = vm.currentIndex >= vm.verses.size - 1
 
-    val typingProgress: Float get() = typingProgress(vm.currentIndex)
-
     val showSessionSummary: Boolean
         get() = if (isReview) vm.verses.all { it.id in vm.sessionGrades } else vm.isSessionComplete
 

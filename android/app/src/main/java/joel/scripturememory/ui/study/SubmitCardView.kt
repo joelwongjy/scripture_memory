@@ -2,6 +2,7 @@ package joel.scripturememory.ui.study
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,8 +25,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -34,19 +37,19 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import joel.scripturememory.model.DiffWord
 import joel.scripturememory.model.SubmitField
 import joel.scripturememory.model.SubmitResult
 import joel.scripturememory.model.Verse
 import joel.scripturememory.ui.components.Divider
 import joel.scripturememory.ui.components.Text
-import joel.scripturememory.ui.theme.AppColors
 import joel.scripturememory.ui.pouch.PaperAppearance
+import joel.scripturememory.ui.theme.AppColors
 import joel.scripturememory.ui.theme.AppTheme
 import joel.scripturememory.ui.theme.CardFont
 import joel.scripturememory.ui.theme.CardFontStyle
@@ -74,25 +77,35 @@ fun SubmitCardView(
 ) {
     PaperAppearance {
         Box(modifier.fillMaxSize().flashcardStyle()) {
-            Column(Modifier.fillMaxSize()) {
-                CardReference(verse, 18f)
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (result != null) {
-                        DiffView(result)
-                    } else {
-                        InputView(
-                            verse.titleWords.isNotEmpty(), titleText, onTitleChange, verseText,
-                            onVerseChange, focus, interactive, onFocusChange,
-                        )
-                    }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val density = LocalDensity.current
+                val measurer = rememberTextMeasurer(cacheSize = 0)
+                val scale = remember(verse, maxWidth, maxHeight, result, density) {
+                    SubmitCardLayout(
+                        verse, maxWidth.value, maxHeight.value, density.studyGrowth, result, CardMeasure(measurer, density),
+                    ).scale
                 }
-                CardFooterRow(
-                    cardLabel = cardLabel,
-                    showCardLabel = showCardLabel,
-                    isCurrentLearning = isCurrentLearning,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
+                Column(Modifier.fillMaxSize()) {
+                    CardReference(verse, 18f * scale, scale)
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (result != null) {
+                            DiffView(result, scale)
+                        } else {
+                            InputView(
+                                verse.titleWords.isNotEmpty(), titleText, onTitleChange, verseText,
+                                onVerseChange, focus, interactive, onFocusChange, scale,
+                            )
+                        }
+                    }
+                    CardFooterRow(
+                        cardLabel = cardLabel,
+                        showCardLabel = showCardLabel,
+                        isCurrentLearning = isCurrentLearning,
+                        modifier = Modifier.padding(top = 6.dp),
+                        scale = scale,
+                    )
+                }
             }
         }
     }
@@ -108,7 +121,10 @@ private fun BoxScope.InputView(
     focus: SubmitFocus,
     interactive: Boolean,
     onFocusChange: (SubmitField, Boolean) -> Unit,
+    scale: Float,
 ) {
+    val density = LocalDensity.current
+    fun sp(value: Float) = with(density) { (value * scale).dp.toSp() }
     val colors = AppTheme.colors
     Column(Modifier.matchParentSize()) {
         StudyInputMethod(StudyInputKind.Prose) {
@@ -117,7 +133,7 @@ private fun BoxScope.InputView(
                     text = titleText,
                     onTextChange = onTitleChange,
                     placeholder = "Title",
-                    style = CardFont.style(CardFontStyle.Title, 16.sp).copy(color = colors.label),
+                    style = CardFont.style(CardFontStyle.Title, sp(16f)).copy(color = colors.label),
                     placeholderColor = colors.tertiaryLabel,
                     singleLine = true,
                     interactive = interactive,
@@ -136,7 +152,7 @@ private fun BoxScope.InputView(
                 text = verseText,
                 onTextChange = onVerseChange,
                 placeholder = "Verse",
-                style = CardFont.style(CardFontStyle.Body, 15.sp).copy(color = colors.label, lineHeight = 22.sp),
+                style = CardFont.style(CardFontStyle.Body, sp(15f)).copy(color = colors.label, lineHeight = sp(22f)),
                 placeholderColor = colors.secondaryLabel.copy(alpha = 0.45f),
                 singleLine = false,
                 interactive = interactive,
@@ -174,7 +190,7 @@ private fun SubmitTextField(
             stored = it
             onTextChange(it.text)
         },
-        modifier = modifier,
+        modifier = modifier.semantics { contentDescription = placeholder },
         enabled = interactive,
         singleLine = singleLine,
         textStyle = style,
@@ -195,14 +211,16 @@ private fun SubmitTextField(
 }
 
 @Composable
-private fun DiffView(result: SubmitResult) {
+private fun DiffView(result: SubmitResult, scale: Float) {
+    val density = LocalDensity.current
+    fun sp(value: Float) = with(density) { (value * scale).dp.toSp() }
     val colors = AppTheme.colors
     Column(Modifier.fillMaxSize()) {
         if (result.titleDiffs.isNotEmpty()) {
             Text(
                 diffLine(result.titleDiffs, colors),
                 Modifier.clearAndSetSemantics { contentDescription = spoken(result.titleDiffs) },
-                style = CardFont.style(CardFontStyle.Title, 16.sp).copy(lineHeight = 1.3.em),
+                style = CardFont.style(CardFontStyle.Title, sp(16f)).copy(lineHeight = 1.3.em),
                 color = colors.label,
             )
             Spacer(Modifier.height(8.dp))
@@ -210,9 +228,9 @@ private fun DiffView(result: SubmitResult) {
         Text(
             diffLine(result.verseDiffs, colors),
             Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics { contentDescription = spoken(result.verseDiffs) },
-            style = CardFont.style(CardFontStyle.Body, 15.sp).copy(lineHeight = 1.3.em),
+            style = CardFont.style(CardFontStyle.Body, sp(15f)).copy(lineHeight = 1.3.em),
             color = colors.label,
-            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 15.sp, stepSize = 0.25.sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = sp(9f / scale), maxFontSize = sp(15f), stepSize = sp(0.25f / scale)),
         )
     }
 }

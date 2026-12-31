@@ -39,23 +39,15 @@ struct FlashcardView: View, Equatable {
         return base + extra * u
     }
 
-    private func verseLineSpacing(cardWidth: CGFloat) -> CGFloat {
-        let count = verse.verseWords.count
-        let base: CGFloat
-        if count > 55 { base = 2.0 }
-        else if count > 45 { base = 3.0 }
-        else if count > 35 { base = 4.0 }
-        else { base = 6.0 }
-        let bonus = cardWidth >= 382 ? 1.0 : (cardWidth >= 352 ? 0.5 : 0)
-        return base + bonus
-    }
+    @Environment(\.dynamicTypeSize) private var dynamicType
 
     var body: some View {
         GeometryReader { geo in
+            let layout = StudyCardLayout(verse: verse, size: geo.size, growth: dynamicType.studyGrowth, hasLabel: showCardLabel)
             VStack(alignment: .leading, spacing: 0) {
-                reviewContent(cardSize: geo.size)
+                reviewContent(layout)
                 Spacer(minLength: 16)
-                StudyCardFooter(label: showCardLabel ? cardLabel : nil, isCurrent: isCurrentLearning)
+                StudyCardFooter(label: showCardLabel ? cardLabel : nil, isCurrent: isCurrentLearning, scale: layout.scale)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -64,31 +56,9 @@ struct FlashcardView: View, Equatable {
 
     // MARK: - Review Mode
 
-    private func reviewContent(cardSize: CGSize) -> some View {
-        let cardWidth = cardSize.width
-        let refSize = Self.scaledTypeSize(base: 18, extra: 3.25, cardWidth: cardWidth)
-        let titleSectionSize = Self.scaledTypeSize(base: 16, extra: 2.75, cardWidth: cardWidth)
-        let verseGap = verseLineSpacing(cardWidth: cardWidth)
-
-        // Size the verse to the height the layout actually leaves after the
-        // reference, title row, gaps and card label — so it fills
-        // the card and never truncates, instead of guessing from word count.
-        let refWidth = verse.pinnedVersion == nil ? cardWidth : max(1, cardWidth - 76)
-        let refH = VerseFit.height("\(verse.book) \(verse.reference)", width: refWidth, size: refSize, style: .reference, lineSpacing: 0)
-        let titleH = verse.titleWords.isEmpty ? 0 :
-            VerseFit.height(verse.title, width: cardWidth, size: titleSectionSize, style: .title, lineSpacing: 4) + 8
-        // Count everything below the verse so the fit target matches the space
-        // that's actually free: the card's own bottom spacer + label.
-        // Undercounting here picks a font one step too big — which is exactly
-        // what made long verses overflow and truncate.
-        let reserved = refH + 12 + titleH + (showCardLabel ? 40 : 24)
-        let avail = max(48, cardSize.height - reserved)
-        let verseSize = VerseFit.fontSize(verse.verse, width: cardWidth, height: avail,
-                                          lineSpacing: verseGap, minSize: 10,
-                                          maxSize: Self.scaledTypeSize(base: 16, extra: 3, cardWidth: cardWidth))
-
-        return VStack(alignment: .leading, spacing: 0) {
-            CardReference(verse: verse, size: refSize)
+    private func reviewContent(_ layout: StudyCardLayout) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CardReference(verse: verse, size: layout.referenceSize, scale: layout.scale)
 
             Spacer().frame(height: 12)
 
@@ -96,16 +66,16 @@ struct FlashcardView: View, Equatable {
                 sectionView(.title,
                              words: verse.titleWords,
                              revealed: titleRevealedCount,
-                             cardWidth: cardWidth,
-                             font: CardFont.font(.title, size: titleSectionSize))
+                             layout: layout,
+                             font: CardFont.fixed(.title, size: layout.titleSize))
 
                 Spacer().frame(height: 8)
             }
             sectionView(.verse,
                          words: verse.verseWords,
                          revealed: verseRevealedCount,
-                         cardWidth: cardWidth,
-                         font: CardFont.font(.body, size: verseSize),
+                         layout: layout,
+                         font: CardFont.fixed(.body, size: layout.verseSize),
                          fillsRemainingSpace: true)
         }
     }
@@ -117,24 +87,23 @@ struct FlashcardView: View, Equatable {
     ///   empty area beneath it — which visually reads as part of the verse — selects
     ///   the verse instead of doing nothing.
     @ViewBuilder
-    private func sectionView(_ section: CardSection, words: [String], revealed: Int, cardWidth: CGFloat, font: Font,
+    private func sectionView(_ section: CardSection, words: [String], revealed: Int, layout: StudyCardLayout, font: Font,
                              fillsRemainingSpace: Bool = false) -> some View {
         let isActive   = (activeSection == section)
         let isComplete = revealed >= words.count && !words.isEmpty
-        let verseGap = verseLineSpacing(cardWidth: cardWidth)
 
         HStack(alignment: .top, spacing: 4) {
             Group {
                 if isComplete {
                     completedText(words, font: font)
                 } else if isActive {
-                    activeText(words: words, revealed: revealed, font: font)
+                    activeText(words: words, revealed: revealed, font: font, scale: layout.scale)
                         .animation(AppMotion.control, value: revealed)
                 } else {
-                    inactiveText(section: section, words: words, revealed: revealed, font: font)
+                    inactiveText(section: section, words: words, revealed: revealed, font: font, scale: layout.scale)
                 }
             }
-            .lineSpacing(section == .verse ? verseGap : 4)
+            .lineSpacing(section == .verse ? layout.verseSpacing : layout.titleSpacing)
             .minimumScaleFactor(section == .verse ? 0.6 : 1)
 
             if isComplete {
@@ -182,9 +151,9 @@ struct FlashcardView: View, Equatable {
         }
     }
 
-    private func activeText(words: [String], revealed: Int, font: Font) -> Text {
+    private func activeText(words: [String], revealed: Int, font: Font, scale: CGFloat) -> Text {
         if faded == WordHints.mostFaded {
-            guard revealed > 0 else { return placeholder(for: activeSection) }
+            guard revealed > 0 else { return placeholder(for: activeSection, scale: scale) }
             return words.prefix(revealed).enumerated().reduce(Text("")) { acc, pair in
                 let (i, word) = pair
                 let sep = i < revealed - 1 ? " " : ""
@@ -197,18 +166,18 @@ struct FlashcardView: View, Equatable {
             if i < revealed {
                 return acc + Text(word + sep).foregroundStyle(Color.primary).font(font)
             } else if i == revealed {
-                return acc + Text(masked(word) + sep).foregroundStyle(hints(i) ? Color.accentColor : .clear).font(font)
+                return acc + Text(Self.masked(word) + sep).foregroundStyle(hints(i) ? Color.accentColor : .clear).font(font)
             } else {
                 // Semantic `.tertiary` adapts to both modes instead of the old
                 // hardcoded `.gray.opacity(0.28)`, which fell below AA in dark.
-                return acc + Text(masked(word) + sep).foregroundStyle(hints(i) ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.clear)).font(font)
+                return acc + Text(Self.masked(word) + sep).foregroundStyle(hints(i) ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.clear)).font(font)
             }
         }
     }
 
-    private func inactiveText(section: CardSection, words: [String], revealed: Int, font: Font) -> Text {
+    private func inactiveText(section: CardSection, words: [String], revealed: Int, font: Font, scale: CGFloat) -> Text {
         if faded == WordHints.mostFaded {
-            guard revealed > 0 else { return placeholder(for: section) }
+            guard revealed > 0 else { return placeholder(for: section, scale: scale) }
             return words.prefix(revealed).enumerated().reduce(Text("")) { acc, pair in
                 let (i, word) = pair
                 let sep = i < revealed - 1 ? " " : ""
@@ -224,19 +193,19 @@ struct FlashcardView: View, Equatable {
             if i < revealed {
                 return acc + Text(word + sep).foregroundStyle(.secondary).font(font)
             }
-            return acc + Text(masked(word) + sep).foregroundStyle(hints(i) ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)).font(font)
+            return acc + Text(Self.masked(word) + sep).foregroundStyle(hints(i) ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)).font(font)
         }
     }
 
-    private func placeholder(for section: CardSection) -> Text {
+    private func placeholder(for section: CardSection, scale: CGFloat) -> Text {
         Text(section == .title ? "Title" : "Verse")
-            .font(CardFont.font(.body, size: 18))
+            .font(CardFont.fixed(.body, size: 18 * scale))
             .foregroundStyle(.tertiary)
     }
 
     private func hints(_ index: Int) -> Bool { WordHints.showsBlank(word: index, faded: faded) }
 
-    private func masked(_ word: String) -> String {
+    static func masked(_ word: String) -> String {
         String(word.map { $0.isLetter ? "_" : $0 })
     }
 }
@@ -257,15 +226,17 @@ struct FlashcardView: View, Equatable {
 struct CardReference: View {
     let verse: Verse
     let size: CGFloat
+    var scale: CGFloat = 1
 
     var body: some View {
         HStack(spacing: 8) {
             Text("\(verse.book) \(verse.reference)")
-                .font(CardFont.font(.reference, size: size))
+                .font(CardFont.fixed(.reference, size: size))
+                .fixedSize(horizontal: false, vertical: true)
             if let code = verse.pinnedVersion {
                 Spacer(minLength: 0)
                 Text(VerseTranslation.badgeLabel(code))
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 11 * TypeScale.small(max(1, scale)), weight: .semibold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)

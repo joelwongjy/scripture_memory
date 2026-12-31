@@ -285,6 +285,40 @@ struct BottomActionBar<Content: View>: View {
     }
 }
 
+struct EqualButtons: Layout {
+    var spacing: CGFloat = 8
+
+    private func arrange(_ width: CGFloat?, _ subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        guard !subviews.isEmpty else { return (.zero, []) }
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        let gaps = spacing * CGFloat(subviews.count - 1)
+        let total = width ?? ideal * CGFloat(subviews.count) + gaps
+        let share = (total - gaps) / CGFloat(subviews.count)
+        let isRow = ideal <= share
+        let each = isRow ? share : total
+        let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: each, height: nil)).height }
+        let rowHeight = heights.max() ?? 0
+        var y: CGFloat = 0
+        let frames = heights.enumerated().map { i, height -> CGRect in
+            if isRow { return CGRect(x: CGFloat(i) * (each + spacing), y: 0, width: each, height: rowHeight) }
+            defer { y += height + spacing }
+            return CGRect(x: 0, y: y, width: each, height: height)
+        }
+        return (CGSize(width: total, height: frames.last?.maxY ?? 0), frames)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(proposal.width, subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrange(bounds.width, subviews).frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                          proposal: ProposedViewSize(frame.size))
+        }
+    }
+}
+
 struct PrimaryActionButton: View {
     let title: String
     var isEnabled = true

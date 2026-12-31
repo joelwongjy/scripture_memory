@@ -11,6 +11,7 @@ data class TestSession(
     val startIndex: Int = 0,
     val entry: PracticeEntry? = null,
     val book: String? = null,
+    val isLearntReview: Boolean = false,
     val id: UUID = UUID.randomUUID(),
 ) {
     companion object {
@@ -19,8 +20,10 @@ data class TestSession(
             return TestSession(verses, SessionKind.pack, startIndex = start, entry = entry)
         }
 
-        fun bookReview(book: String, verses: List<Verse>): TestSession =
-            TestSession(verses, SessionKind.pack, entry = PracticeEntry.book, book = book)
+        fun book(book: String, verses: List<Verse>, isLearntReview: Boolean): TestSession =
+            TestSession(
+                verses, SessionKind.pack, entry = PracticeEntry.book, book = book, isLearntReview = isLearntReview,
+            )
 
         fun dailyReview(
             activePacks: List<Pack>,

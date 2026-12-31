@@ -15,6 +15,7 @@ import SwiftUI
 /// would dismiss mid-review.
 struct PeekHoldButton: View {
     @Binding var isPeeking: Bool
+    var onAccessiblePeek: () -> Void = {}
 
     /// One-time discoverability hint (icon-only press-and-hold isn't obvious).
     @AppStorage("peekHintSeen") private var hintSeen = false
@@ -37,9 +38,8 @@ struct PeekHoldButton: View {
                 dismissHint()
             }
         })
-        .accessibilityLabel("Peek at answer")
-        .accessibilityHint("Press and hold to reveal the verse")
-        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(isPeeking ? "Hide answer" : "Peek at answer")
+        .accessibilityAction { togglePeek() }
         .overlay(alignment: .topLeading) {
             if showHint {
                 Text("Hold to peek")
@@ -60,6 +60,14 @@ struct PeekHoldButton: View {
             guard !hintSeen else { return }
             withAnimation(AppMotion.movement) { showHint = true }
             try? await Task.sleep(for: .seconds(4))
+            dismissHint()
+        }
+    }
+
+    private func togglePeek() {
+        withAnimation(AppMotion.control) { isPeeking.toggle() }
+        if isPeeking {
+            onAccessiblePeek()
             dismissHint()
         }
     }

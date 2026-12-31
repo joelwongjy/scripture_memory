@@ -2,13 +2,13 @@ import SwiftUI
 
 /// App-wide layout values, matched to iOS's own where iOS has one.
 ///
-/// Measured against a system `.insetGrouped` list on iOS 26: sections sit 16pt
-/// from the screen edge, their corners are 26pt, and row content is inset 16pt.
+/// Measured against a system `.insetGrouped` list on iOS 26: section corners are
+/// 26pt, and row content is inset 16pt.
 /// Every screen uses the same numbers so edges and corners line up from one
 /// screen to the next.
 enum AppLayout {
     /// Distance from the screen (or window) edge to content.
-    static let screenMargin: CGFloat = 16
+    static let screenMargin: CGFloat = 20
     /// Gap between stacked cards and panels, and between grid tiles.
     static let spacing: CGFloat = 16
 

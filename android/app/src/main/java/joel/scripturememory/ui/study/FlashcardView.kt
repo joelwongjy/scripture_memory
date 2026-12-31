@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,8 +44,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -65,7 +64,6 @@ import joel.scripturememory.ui.theme.AppType
 import joel.scripturememory.ui.theme.CardFont
 import joel.scripturememory.ui.theme.CardFontStyle
 import joel.scripturememory.ui.theme.InterText
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 fun scaledTypeSize(base: Float, extra: Float, cardWidth: Float, narrow: Float = 322f, wide: Float = 398f): Float {
@@ -73,10 +71,10 @@ fun scaledTypeSize(base: Float, extra: Float, cardWidth: Float, narrow: Float = 
     return base + extra * u
 }
 
-private val completionMarkReserve = 14.dp
+internal val completionMarkReserve = 14.dp
 private val completionMarkSize = 10.dp
-private const val footerlessReserve = 4f
-private val verseMaskTightening = (-0.064).em
+internal const val footerlessReserve = 4f
+internal val verseMaskTightening = (-0.064).em
 
 internal fun verseLineSpacing(wordCount: Int, cardWidth: Float): Float {
     val base = when {
@@ -112,15 +110,16 @@ fun FlashcardView(
     PaperAppearance {
         Box(modifier.fillMaxSize().flashcardStyle()) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val cardWidth = maxWidth
-                val cardHeight = maxHeight
                 val hasFooter = showCardLabel || isCurrentLearning
+                val density = LocalDensity.current
+                val measurer = rememberTextMeasurer(cacheSize = 0)
+                val layout = remember(verse, maxWidth, maxHeight, hasFooter, density) {
+                    StudyCardLayout(verse, maxWidth.value, maxHeight.value, density.studyGrowth, hasFooter, CardMeasure(measurer, density))
+                }
                 Column(Modifier.fillMaxSize()) {
                     ReviewContent(
                         verse = verse,
-                        cardWidth = cardWidth,
-                        cardHeight = cardHeight,
-                        hasFooter = hasFooter,
+                        layout = layout,
                         titleRevealedCount = titleRevealedCount,
                         verseRevealedCount = verseRevealedCount,
                         activeSection = activeSection,
@@ -132,6 +131,7 @@ fun FlashcardView(
                         cardLabel = cardLabel,
                         showCardLabel = showCardLabel,
                         isCurrentLearning = isCurrentLearning,
+                        scale = layout.scale,
                     )
                 }
             }
@@ -145,7 +145,9 @@ internal fun CardFooterRow(
     showCardLabel: Boolean,
     isCurrentLearning: Boolean,
     modifier: Modifier = Modifier,
+    scale: Float = 1f,
 ) {
+    val growth = TypeScale.small(scale)
     val colors = AppTheme.colors
     Row(
         modifier.fillMaxWidth(),
@@ -154,15 +156,28 @@ internal fun CardFooterRow(
     ) {
         Box(Modifier.weight(1f)) {
             if (showCardLabel) {
-                Text(cardLabel, style = cardLabelStyle, color = colors.secondaryLabel, maxLines = 1)
+                val style = cardLabelStyle.fixed(12.5f * growth)
+                val density = LocalDensity.current
+                Text(
+                    cardLabel,
+                    style = style,
+                    color = colors.secondaryLabel,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(with(density) { 10.dp.toSp() }, style.fontSize, with(density) { 0.25.dp.toSp() }),
+                )
             }
         }
-        if (isCurrentLearning) CurrentBadge()
+        if (isCurrentLearning) CurrentBadge(growth)
     }
 }
 
 @Composable
-private fun CurrentBadge() {
+private fun TextStyle.fixed(size: Float, line: Float? = null): TextStyle = with(LocalDensity.current) {
+    copy(fontSize = size.dp.toSp(), lineHeight = line?.dp?.toSp() ?: TextUnit.Unspecified)
+}
+
+@Composable
+private fun CurrentBadge(growth: Float) {
     val colors = AppTheme.colors
     Row(
         Modifier
@@ -173,13 +188,13 @@ private fun CurrentBadge() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Icon(R.drawable.ic_bookmark_fill, size = 9.dp, tint = colors.onAccent)
-        Text("Current", style = currentBadgeStyle, color = colors.onAccent, maxLines = 1)
+        Icon(R.drawable.ic_bookmark_fill, size = (9 * growth).dp, tint = colors.onAccent)
+        Text("Current", style = currentBadgeStyle.fixed(9f * growth, 11f * growth), color = colors.onAccent, maxLines = 1)
     }
 }
 
 @Composable
-internal fun CardReference(verse: Verse, size: Float) {
+internal fun CardReference(verse: Verse, size: Float, scale: Float = 1f) {
     val colors = AppTheme.colors
     Row(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -200,7 +215,7 @@ internal fun CardReference(verse: Verse, size: Float) {
                     .clip(CapsuleShape)
                     .background(colors.fill)
                     .padding(horizontal = 7.dp, vertical = 3.dp),
-                style = pinnedVersionStyle,
+                style = pinnedVersionStyle.fixed(11f * TypeScale.small(scale)),
                 color = colors.secondaryLabel,
             )
         }
@@ -210,9 +225,7 @@ internal fun CardReference(verse: Verse, size: Float) {
 @Composable
 private fun ColumnScope.ReviewContent(
     verse: Verse,
-    cardWidth: Dp,
-    cardHeight: Dp,
-    hasFooter: Boolean,
+    layout: StudyCardLayout,
     titleRevealedCount: Int,
     verseRevealedCount: Int,
     activeSection: CardSection,
@@ -220,45 +233,8 @@ private fun ColumnScope.ReviewContent(
     onSectionTap: ((CardSection) -> Unit)?,
 ) {
     val density = LocalDensity.current
-    val measurer = rememberTextMeasurer(cacheSize = 0)
-    val w = cardWidth.value
-    val refSize = scaledTypeSize(18f, 3.25f, w)
-    val titleSize = scaledTypeSize(16f, 2.75f, w)
-    val verseGap = verseLineSpacing(verse.verseWords.size, w)
-    val reference = "${verse.book} ${verse.reference}"
-    val growth = density.fontScale.coerceIn(1f, 1.3f)
-
-    val verseSize = remember(verse, cardWidth, cardHeight, hasFooter, growth, density) {
-        val refWidth = if (verse.pinnedVersion == null) cardWidth else maxOf(1.dp, cardWidth - 76.dp)
-        val refH = VerseFit.height(measurer, reference, refWidth, refSize, CardFontStyle.Reference, 0f, density)
-        val titleH = if (verse.titleWords.isEmpty()) 0f else
-            VerseFit.height(measurer, verse.title, cardWidth, titleSize, CardFontStyle.Title, 4f, density) + 8f
-        val reserved = refH + 12f + titleH + (if (hasFooter) 40f else footerlessReserve)
-        val avail = max(48f, cardHeight.value - reserved).dp
-        val fitWidth = cardWidth - completionMarkReserve
-        val largest = scaledTypeSize(16f, 3f, w) * growth
-        val widthPx = with(density) { fitWidth.roundToPx() }
-        val hidden = buildAnnotatedString {
-            verse.verseWords.forEachIndexed { i, word ->
-                if (i > 0) append(" ")
-                withStyle(SpanStyle(letterSpacing = verseMaskTightening)) { append(masked(word)) }
-            }
-        }
-        var size = VerseFit.fontSize(
-            measurer, verse.verse, fitWidth, avail, CardFontStyle.Body, verseGap, 10f, largest, density,
-        )
-        val room = with(density) { avail.roundToPx() }
-        while (size > 10f) {
-            val style = VerseFit.style(CardFontStyle.Body, size, verseGap, density)
-            val height = measurer.measure(hidden, style, constraints = Constraints(maxWidth = widthPx)).size.height
-            if (height <= room) break
-            size -= 0.5f
-        }
-        size
-    }
-
     Column(Modifier.weight(1f).fillMaxWidth()) {
-        CardReference(verse, refSize)
+        CardReference(verse, layout.referenceSize, layout.scale)
         Spacer(Modifier.height(12.dp))
         if (verse.titleWords.isNotEmpty()) {
             SectionView(
@@ -266,7 +242,8 @@ private fun ColumnScope.ReviewContent(
                 verseId = verse.id,
                 words = verse.titleWords,
                 revealed = titleRevealedCount,
-                style = VerseFit.style(CardFontStyle.Title, titleSize, 4f, density),
+                style = VerseFit.style(CardFontStyle.Title, layout.titleSize, layout.titleSpacing, density),
+                scale = layout.scale,
                 activeSection = activeSection,
                 faded = faded,
                 onSectionTap = onSectionTap,
@@ -278,7 +255,8 @@ private fun ColumnScope.ReviewContent(
             verseId = verse.id,
             words = verse.verseWords,
             revealed = verseRevealedCount,
-            style = VerseFit.style(CardFontStyle.Body, verseSize, verseGap, density),
+            style = VerseFit.style(CardFontStyle.Body, layout.verseSize, layout.verseSpacing, density),
+            scale = layout.scale,
             activeSection = activeSection,
             faded = faded,
             onSectionTap = onSectionTap,
@@ -294,6 +272,7 @@ private fun SectionView(
     words: List<String>,
     revealed: Int,
     style: TextStyle,
+    scale: Float,
     activeSection: CardSection,
     faded: Int,
     onSectionTap: ((CardSection) -> Unit)?,
@@ -338,7 +317,7 @@ private fun SectionView(
                 isComplete -> CompletedText(words.joinToString(" "), style)
                 faded == WordHints.mostFaded && revealed == 0 -> Text(
                     if (section == CardSection.title) "Title" else "Verse",
-                    style = placeholderStyle(style),
+                    style = placeholderStyle(style, scale),
                     color = colors.tertiaryLabel,
                 )
                 faded == WordHints.mostFaded -> Text(
@@ -385,9 +364,9 @@ private fun CompletedText(text: String, style: TextStyle) {
 }
 
 @Composable
-private fun placeholderStyle(base: TextStyle): TextStyle {
+private fun placeholderStyle(base: TextStyle, scale: Float): TextStyle {
     val density = LocalDensity.current
-    return CardFont.style(CardFontStyle.Body, with(density) { 18.dp.toSp() }).merge(TextStyle(lineHeight = base.lineHeight))
+    return CardFont.style(CardFontStyle.Body, with(density) { (18 * scale).dp.toSp() }).merge(TextStyle(lineHeight = base.lineHeight))
 }
 
 private fun activeText(
